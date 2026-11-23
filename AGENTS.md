@@ -1,0 +1,323 @@
+# AGENTS.md
+
+Инструкции для AI-агентов, работающих с этим репозиторием. Читается автоматически
+из корня проекта. Соблюдение обязательно для любого изменения кода.
+
+> **Обязательно перед началом работы:** прочитайте [RULES.md](./RULES.md) —
+> правила модульного разделения файлов, работы с Pydantic, аутентификации,
+> Docker и тестов. `RULES.md` дополняет этот файл; при расхождении приоритет у
+> `RULES.md`.
+
+---
+
+## 1. Что это за проект
+
+Fullstack-приложение:
+- **Backend** — FastAPI (Python 3.12), async, SQLAlchemy 2.0, PostgreSQL, Alembic
+- **Frontend** — React 18 + TypeScript + Vite, React Query, React Router, Tailwind
+- **Инфраструктура** — Docker Compose, Nginx, GitHub Actions
+
+Назначение: создание и ведение рабочих программ (учебных планов) — основа
+приложения: пользователи, роли и права, авторизация, административная панель
+управления пользователями.
+
+---
+
+## 2. Быстрый старт
+
+```bash
+cp .env.example .env
+make up              # docker compose up --build
+make migrate         # alembic upgrade head
+make seed            # (опционально) демо-данные
+
+# Backend:   http://localhost:8000/docs
+# Frontend:  http://localhost:5173
+3. Структура репозитория
+text
+.
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/endpoints/   # HTTP-роутеры (тонкие)
+│   │   ├── api/v1/router.py    # сборка всех роутеров
+│   │   ├── core/               # config, security, logging
+│   │   ├── db/                 # session, base, init_db
+│   │   ├── models/             # SQLAlchemy-модели
+│   │   ├── schemas/            # Pydantic v2
+│   │   ├── services/           # бизнес-логика (без HTTP)
+│   │   ├── repositories/       # доступ к БД
+│   │   └── main.py
+│   ├── alembic/                # миграции
+│   ├── tests/
+│   ├── pyproject.toml
+│   └── Dockerfile
+├── frontend/
+│   ├── src/
+│   │   ├── api/                # axios-клиент, базовые хуки
+│   │   ├── features/           # feature-sliced модули
+│   │   ├── entities/           # доменные модели (types + api + ui)
+│   │   ├── pages/              # композиция фич в маршруты
+│   │   ├── shared/             # ui-kit, lib, config
+│   │   └── app/                # провайдеры, роутер
+│   ├── public/
+│   ├── package.json
+│   ├── vite.config.ts
+│   ├── tsconfig.json
+│   └── Dockerfile
+├── .github/workflows/ci.yml
+├── docker-compose.yml
+├── Makefile
+└── README.md
+Правило: никогда не кладите бизнес-логику в api/v1/endpoints/ (backend)
+или в pages/ (frontend). Только композиция слоёв.
+
+4. Команды
+Все команды — через Makefile. Не выдумывайте новые, добавляйте в Makefile.
+
+Команда	Что делает
+make up	Поднять всё в Docker
+make down	Остановить
+make logs	Логи всех сервисов
+make migrate	alembic upgrade head
+make migration m=...	Создать миграцию: make migration m="add x"
+make test	Backend pytest + frontend vitest
+make lint	ruff + mypy + eslint + tsc --noEmit
+make format	ruff format + prettier
+make shell-back	Shell в backend-контейнере
+make shell-front	Shell во frontend-контейнере
+Перед коммитом обязательно: make format && make lint && make test.
+
+5. Правила backend
+5.1. Async everywhere
+Все эндпоинты, сервисы, репозитории — async def.
+
+SQLAlchemy: только AsyncSession и create_async_engine.
+
+Запрещено использовать синхронный Session / create_engine.
+
+5.2. Слои
+text
+endpoint  →  service  →  repository  →  model
+   ↑            ↑
+ schema       schema
+endpoint — валидация через Pydantic, вызов сервиса, маппинг в схему. Никаких запросов в БД.
+
+service — бизнес-логика, транзакции, вызовы нескольких репозиториев.
+
+repository — только запросы к БД, возвращает модели/скаляры.
+
+model — SQLAlchemy, без бизнес-методов.
+
+5.3. Pydantic v2
+Все схемы — model_config = ConfigDict(from_attributes=True).
+
+Разделяйте XxxCreate, XxxUpdate (все поля опциональны), XxxRead.
+
+Не отдавайте модели БД напрямую — только через XxxRead.
+
+5.4. Конфиг
+Все настройки — через app/core/config.py (pydantic-settings).
+
+Новые переменные обязательно добавляйте в .env.example с комментарием.
+
+Никогда не хардкодьте секреты, URL, пароли в коде.
+
+5.5. Ошибки
+Единый формат: {"detail": "..."}.
+
+Бизнес-ошибки — кастомные исключения в app/core/exceptions.py, ловятся глобальным handler'ом.
+
+Не возвращайте 500 для валидации.
+
+5.6. API
+Версионирование: /api/v1/.... Новые эндпоинты — через api/v1/router.py.
+
+Каждый роутер — с tags=["domain"] и summary.
+
+Пагинация: skip/limit или cursor. Возвращайте {items, total}.
+
+/health — обязателен.
+
+5.7. Миграции
+Любое изменение моделей → Alembic-миграция (make migration m="...").
+
+Миграции должны быть обратимыми (пишите downgrade).
+
+Не редактируйте применённые миграции — создавайте новые.
+
+5.8. Стиль
+ruff + mypy --strict. Никаких # type: ignore без комментария-обоснования.
+
+from __future__ import annotations — не нужно (Python 3.12).
+
+Приватные функции — _leading_underscore.
+
+6. Правила frontend
+6.1. TypeScript strict
+strict: true, noUncheckedIndexedAccess: true.
+
+Запрещено any. Используйте unknown + narrowing или дженерики.
+
+Типы API — генерируйте из OpenAPI (pnpm gen:api) или пишите в entities/*/types.ts.
+
+6.2. Данные с сервера — только React Query
+Запрещено useEffect + fetch/axios для загрузки данных.
+
+Каждый фича-модуль содержит хуки: useXxxList, useXxx, useCreateXxx, useUpdateXxx, useDeleteXxx.
+
+Инвалидация после мутаций — обязательна.
+
+6.3. HTTP-клиент
+Единственный axios-инстанс — src/api/client.ts.
+
+Не создавайте локальные axios.create в компонентах.
+
+Auth-заголовок и обработка 401 — в interceptors.
+
+6.4. Компоненты
+Только функциональные + хуки.
+
+Один компонент = один файл = один дефолтный экспорт (для pages) или named (для shared).
+
+Файлы: PascalCase.tsx. Хуки: useSomething.ts. Утилиты: kebab-case.ts.
+
+6.5. Формы
+React Hook Form + Zod resolver.
+
+Схема Zod — в entities/<entity>/schema.ts, переиспользуется в форме и в запросе.
+
+6.6. State
+Server state — React Query.
+
+URL state — React Router (useSearchParams).
+
+Клиентский глобальный — Zustand (только если реально нужен).
+
+Локальный — useState / useReducer.
+
+6.7. Стили
+Tailwind. Кастомные токены — в tailwind.config.ts.
+
+Никаких inline-стилей кроме динамических вычислений.
+
+shadcn/ui — если добавляете компонент, копируйте в shared/ui/, не импортируйте напрямую из пакета.
+
+6.8. Env
+Все переменные — VITE_* в frontend/.env.example.
+
+Доступ только через import.meta.env.VITE_*.
+
+Не кладите секреты во фронтенд (они публичны).
+
+7. Тесты
+Backend
+pytest + pytest-asyncio + httpx.AsyncClient.
+
+Фикстура БД — транзакционная с откатом.
+
+Минимум: 1 happy-path тест на каждый endpoint + 1 тест на ключевую бизнес-ошибку.
+
+Тесты — в tests/api/v1/, tests/services/, по домену.
+
+Frontend
+vitest + @testing-library/react.
+
+Тестируйте поведение, не реализацию.
+
+Минимум: 1 тест на каждый хук с данными и на ключевой UI-компонент.
+
+Общее
+Новый код без тестов не принимается.
+
+Падающие тесты → сначала фикс тестов, потом код.
+
+8. Git и коммиты
+Conventional Commits: feat:, fix:, refactor:, test:, docs:, chore:.
+
+Один коммит = одно логическое изменение.
+
+В PR-описании: что, зачем, как проверить.
+
+Никогда не коммитьте .env, node_modules/, __pycache__/, dist/, .venv/.
+
+9. CI
+.github/workflows/ci.yml прогоняет на каждый PR:
+
+make lint
+
+make test
+
+Build Docker-образов (без push)
+
+Генерация OpenAPI-типов и проверка, что frontend/src/api/schema.d.ts не изменился
+
+Если CI красный — не мержим, не отключаем проверки.
+
+10. Чек-лист перед завершением задачи
+Агент обязан пройти чек-лист перед финальным ответом:
+
+□ Код собирается: make up поднимает с нуля.
+□ make lint — без ошибок.
+□ make test — зелёный.
+□ Миграция добавлена, если менялись модели.
+□ Обновлён .env.example, если появились новые переменные.
+□ Обновлён frontend/src/api/schema.d.ts, если менялся backend API.
+□ Нет any, console.log, print, TODO в новом коде.
+□ Нет секретов в коде и коммитах.
+□ README актуален, если менялись команды запуска.
+□ CORS настроен для нового origin'а (если нужно).
+11. Запрещено
+❌ Синхронный SQLAlchemy в async-коде.
+
+❌ allow_origins=["*"] в любом env, кроме локального.
+
+❌ any в TypeScript.
+
+❌ useEffect + fetch для данных — только React Query.
+
+❌ Бизнес-логика в роутерах / страницах.
+
+❌ Секреты в репозитории.
+
+❌ God-endpoint (/crud) — только REST по ресурсам.
+
+❌ Правка применённых Alembic-миграций.
+
+❌ Импорт из пакета shadcn/ui минуя shared/ui/.
+
+❌ Отключение тестов, линтеров или CI-шагов.
+
+12. Если не уверен
+Сначала прочитай существующий код в аналогичном модуле — следуй его паттерну.
+
+Если паттерна нет — предложи решение, опиши trade-offs, спроси подтверждение.
+
+Не изобретай новую структуру/библиотеку, если в проекте уже есть решение.
+
+Любое отклонение от этих правил — с явным комментарием в коде и объяснением в PR.
+
+13. Полезные ссылки
+Backend OpenAPI: http://localhost:8000/docs
+
+Frontend: http://localhost:5173
+
+CI: .github/workflows/ci.yml
+
+Makefile: корень репозитория
+
+text
+
+---
+
+## Как использовать
+
+1. **Положите `AGENTS.md` в корень репозитория.**
+2. Заполните плейсхолдер `<заполнить при создании проекта>` — описание домена.
+3. При необходимости добавьте подпроектные файлы:
+   - `backend/AGENTS.md` — специфика backend
+   - `frontend/AGENTS.md` — специфика frontend
+   
+   Агенты (Cursor, Codex) читают ближайший `AGENTS.md` по пути файла, поэтому подпроектные файлы **переопределяют** корневой в своей зоне.
+4. Ссылку на файл добавьте в `README.md`:
+   ```markdown
+   > AI-агенты: см. [AGENTS.md](./AGENTS.md).

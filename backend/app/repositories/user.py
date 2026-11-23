@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+import uuid
+
+from sqlalchemy import Select, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.user import User
+
+
+def _like_pattern(value: str) -> str:
+    """Экранирует спецсимволы LIKE, чтобы поиск был буквальным."""
+    escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+class UserRepository:
+    """Доступ к таблице пользователей. Без бизнес-логики.
+
+    Колонки базовой таблицы fastapi-users (id, email, is_superuser) объявлены
+    в ней обычными типами ради совместимости с UserProtocol, поэтому в SQL-выражениях
+    обращаемся к ним через User.__table__.c, а не как к атрибутам модели.
+    """
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def get_by_id(self, user_id: uuid.UUID) -> User | None:
+        result = await self._session.execute(select(User).where(User.__table__.c.id == user_id))
+        return result.scalar_one_or_none()
+
+    async def get_by_login(self, login: str) -> User | None:
+        statement = select(User).where(func.lower(User.login) == login.lower())
+        result = await self._session.execute(statement)
+        return result.scalar_one_or_none()
+
+    async def get_by_email(self, email: str) -> User | None:
+        statement = select(User).where(func.lower(User.__table__.c.email) == email.lower())
+        result = await self._session.execute(statement)
+        return result.scalar_one_or_none()
+
+    def _filtered(
+        self,
+        *,
+        search: str | None,
+        role_id: uuid.UUID | None,
+    ) -> Select[tuple[User]]:
+        statement = select(User)
+        if search:
+            pattern = _like_pattern(search)
+            statement = statement.where(
+                or_(
+                    User.login.ilike(pattern, escape="\\"),
+                    User.__table__.c.email.ilike(pattern, escape="\\"),
+                )
+            )
+        if role_id is not None:
+            statement = statement.where(User.role_id == role_id)
+        return statement
+
+    async def list(
+        self,
+        *,
+        search: str | None = None,
+        role_id: uuid.UUID | None = None,
+        skip: int = 0,
+        limit: int = 20,
+    ) -> list[User]:
+        statement = (
+            self._filtered(search=search, role_id=role_id)
+            .order_by(User.created_at.desc(), User.login.asc())
+            .offset(skip)
+            .limit(limit)
+        )
+        result = await self._session.execute(statement)
+        return list(result.scalars().unique().all())
+
+    async def count(
+        self,
+        *,
+        search: str | None = None,
+        role_id: uuid.UUID | None = None,
+    ) -> int:
+        statement = select(func.count()).select_from(
+            self._filtered(search=search, role_id=role_id).subquery()
+        )
+        result = await self._session.execute(statement)
+        return int(result.scalar_one())
+
+    async def count_superusers(self) -> int:
+        statement = (
+            select(func.count()).select_from(User).where(User.__table__.c.is_superuser.is_(True))
+        )
+        result = await self._session.execute(statement)
+        return int(result.scalar_one())
