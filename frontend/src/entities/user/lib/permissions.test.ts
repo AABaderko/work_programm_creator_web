@@ -15,10 +15,13 @@ const user: User = {
   id: 'user-1',
   login: 'manager',
   email: 'manager@example.com',
+  full_name: 'Менеджер Максим',
   is_active: true,
   is_superuser: false,
   is_verified: true,
   role,
+  position: null,
+  cmk: null,
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
 }

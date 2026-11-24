@@ -16,6 +16,9 @@ from app.core.security import auth_backend
 from app.db.session import get_async_session
 from app.models.user import User
 from app.services.auth import UserManager, get_user_manager
+from app.services.cmk import CmkService
+from app.services.department import DepartmentService
+from app.services.position import PositionService
 from app.services.role import RoleService
 from app.services.user import UserService
 
@@ -53,5 +56,26 @@ async def get_role_service(
     return RoleService(session)
 
 
+async def get_position_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> PositionService:
+    return PositionService(session)
+
+
+async def get_cmk_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> CmkService:
+    return CmkService(session)
+
+
+async def get_department_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> DepartmentService:
+    return DepartmentService(session)
+
+
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
+PositionServiceDep = Annotated[PositionService, Depends(get_position_service)]
+CmkServiceDep = Annotated[CmkService, Depends(get_cmk_service)]
+DepartmentServiceDep = Annotated[DepartmentService, Depends(get_department_service)]

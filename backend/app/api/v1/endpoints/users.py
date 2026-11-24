@@ -37,7 +37,7 @@ async def update_current_user(
 )
 async def list_users(
     service: UserServiceDep,
-    search: str | None = Query(default=None, max_length=100, description="Логин или email"),
+    search: str | None = Query(default=None, max_length=100, description="Логин, email или ФИО"),
     role_id: UUID4 | None = Query(default=None, description="Фильтр по роли"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),

@@ -144,6 +144,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список должностей */
+        get: operations["list_positions_api_v1_positions_get"];
+        put?: never;
+        /** Создать должность */
+        post: operations["create_position_api_v1_positions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/positions/{position_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить должность */
+        delete: operations["delete_position_api_v1_positions__position_id__delete"];
+        options?: never;
+        head?: never;
+        /** Обновить должность */
+        patch: operations["update_position_api_v1_positions__position_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/cmks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список ЦМК */
+        get: operations["list_cmks_api_v1_cmks_get"];
+        put?: never;
+        /** Создать ЦМК */
+        post: operations["create_cmk_api_v1_cmks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cmks/{cmk_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить ЦМК */
+        delete: operations["delete_cmk_api_v1_cmks__cmk_id__delete"];
+        options?: never;
+        head?: never;
+        /** Обновить ЦМК */
+        patch: operations["update_cmk_api_v1_cmks__cmk_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список отделений */
+        get: operations["list_departments_api_v1_departments_get"];
+        put?: never;
+        /** Создать отделение */
+        post: operations["create_department_api_v1_departments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/departments/{department_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить отделение */
+        delete: operations["delete_department_api_v1_departments__department_id__delete"];
+        options?: never;
+        head?: never;
+        /** Обновить отделение */
+        patch: operations["update_department_api_v1_departments__department_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -179,6 +287,125 @@ export interface components {
              */
             client_secret?: string | null;
         };
+        /**
+         * CmkCreate
+         * @description Создание ЦМК.
+         */
+        CmkCreate: {
+            /**
+             * Code
+             * @description Краткое наименование (код)
+             */
+            code: string;
+            /**
+             * Name
+             * @description Полное наименование
+             */
+            name: string;
+            /**
+             * Chair Id
+             * @description Председатель ЦМК
+             */
+            chair_id?: string | null;
+            /**
+             * Department Id
+             * @description Отделение
+             */
+            department_id?: string | null;
+        };
+        /**
+         * CmkRead
+         * @description Цикловая методическая комиссия.
+         */
+        CmkRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** @description Председатель ЦМК */
+            chair: components["schemas"]["UserShortRead"] | null;
+            /** @description Отделение, к которому относится ЦМК */
+            department: components["schemas"]["DepartmentRead"] | null;
+            /**
+             * Is System
+             * @description Системную ЦМК нельзя удалить
+             */
+            is_system: boolean;
+        };
+        /**
+         * CmkUpdate
+         * @description Обновление ЦМК. Переданный null очищает значение.
+         */
+        CmkUpdate: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Chair Id */
+            chair_id?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+        };
+        /**
+         * DepartmentCreate
+         * @description Создание отделения.
+         */
+        DepartmentCreate: {
+            /**
+             * Code
+             * @description Краткое наименование (код)
+             */
+            code: string;
+            /**
+             * Name
+             * @description Полное наименование
+             */
+            name: string;
+            /**
+             * Head Id
+             * @description Заведующий отделением
+             */
+            head_id?: string | null;
+        };
+        /**
+         * DepartmentRead
+         * @description Отделение. Заведующий может быть не назначен.
+         */
+        DepartmentRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** @description Заведующий отделением */
+            head: components["schemas"]["UserShortRead"] | null;
+            /**
+             * Is System
+             * @description Системное отделение нельзя удалить
+             */
+            is_system: boolean;
+        };
+        /**
+         * DepartmentUpdate
+         * @description Обновление отделения. Переданный null очищает значение.
+         */
+        DepartmentUpdate: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Head Id */
+            head_id?: string | null;
+        };
         /** ErrorModel */
         ErrorModel: {
             /** Detail */
@@ -200,6 +427,52 @@ export interface components {
             code: string;
             /** Description */
             description: string;
+        };
+        /**
+         * PositionCreate
+         * @description Создание должности.
+         */
+        PositionCreate: {
+            /**
+             * Code
+             * @description Краткое наименование (код)
+             */
+            code: string;
+            /**
+             * Name
+             * @description Полное наименование
+             */
+            name: string;
+        };
+        /**
+         * PositionRead
+         * @description Должность.
+         */
+        PositionRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Is System
+             * @description Системную должность нельзя удалить
+             */
+            is_system: boolean;
+        };
+        /**
+         * PositionUpdate
+         * @description Обновление должности.
+         */
+        PositionUpdate: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
         };
         /**
          * RoleRead
@@ -271,11 +544,27 @@ export interface components {
              */
             login: string;
             /**
+             * Full Name
+             * @description ФИО
+             * @example Иванов Иван Иванович
+             */
+            full_name: string;
+            /**
              * Role Id
              * Format: uuid4
              * @description Идентификатор роли
              */
             role_id: string;
+            /**
+             * Position Id
+             * @description Должность
+             */
+            position_id?: string | null;
+            /**
+             * Cmk Id
+             * @description ЦМК (обязательна для преподавателя)
+             */
+            cmk_id?: string | null;
         };
         /**
          * UserList
@@ -319,7 +608,11 @@ export interface components {
             is_verified: boolean;
             /** Login */
             login: string;
+            /** Full Name */
+            full_name: string;
             role: components["schemas"]["RoleRead"];
+            position: components["schemas"]["PositionRead"] | null;
+            cmk: components["schemas"]["CmkRead"] | null;
             /**
              * Created At
              * Format: date-time
@@ -333,7 +626,7 @@ export interface components {
         };
         /**
          * UserSelfUpdate
-         * @description Обновление собственного профиля: email и пароль.
+         * @description Обновление собственного профиля: ФИО, email и пароль.
          */
         UserSelfUpdate: {
             /** Password */
@@ -346,6 +639,23 @@ export interface components {
             is_superuser?: boolean | null;
             /** Is Verified */
             is_verified?: boolean | null;
+            /** Full Name */
+            full_name?: string | null;
+        };
+        /**
+         * UserShortRead
+         * @description Краткое представление пользователя для ссылок (председатель, заведующий).
+         */
+        UserShortRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Login */
+            login: string;
+            /** Full Name */
+            full_name: string;
         };
         /**
          * UserUpdate
@@ -364,8 +674,14 @@ export interface components {
             is_verified?: boolean | null;
             /** Login */
             login?: string | null;
+            /** Full Name */
+            full_name?: string | null;
             /** Role Id */
             role_id?: string | null;
+            /** Position Id */
+            position_id?: string | null;
+            /** Cmk Id */
+            cmk_id?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -542,7 +858,7 @@ export interface operations {
     list_users_api_v1_users_get: {
         parameters: {
             query?: {
-                /** @description Логин или email */
+                /** @description Логин, email или ФИО */
                 search?: string | null;
                 /** @description Фильтр по роли */
                 role_id?: string | null;
@@ -739,6 +1055,357 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionRead"][];
+                };
+            };
+        };
+    };
+    list_positions_api_v1_positions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionRead"][];
+                };
+            };
+        };
+    };
+    create_position_api_v1_positions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_position_api_v1_positions__position_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                position_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_position_api_v1_positions__position_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                position_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cmks_api_v1_cmks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmkRead"][];
+                };
+            };
+        };
+    };
+    create_cmk_api_v1_cmks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmkRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cmk_api_v1_cmks__cmk_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cmk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_cmk_api_v1_cmks__cmk_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cmk_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmkUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmkRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_departments_api_v1_departments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentRead"][];
+                };
+            };
+        };
+    };
+    create_department_api_v1_departments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_department_api_v1_departments__department_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_department_api_v1_departments__department_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

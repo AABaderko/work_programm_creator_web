@@ -1,7 +1,8 @@
 # Work Program Creator — основа веб-приложения
 
 FastAPI + fastapi-users + PostgreSQL + React (shadcn/ui). Сейчас реализованы
-пользователи, роли/права, авторизация и панель управления пользователями.
+пользователи (ФИО, должность, ЦМК), справочники должностей, отделений и ЦМК,
+роли/права, авторизация и панель управления пользователями.
 
 > AI-агенты: см. [AGENTS.md](./AGENTS.md) и [RULES.md](./RULES.md).
 
@@ -78,20 +79,20 @@ backend/
   app/
     api/v1/endpoints/   # тонкие HTTP-роутеры
     api/deps.py         # зависимости: текущий пользователь, права, сервисы
-    core/               # config, security (JWT), permissions, exceptions
+    core/               # config, security (JWT), permissions, exceptions, directories
     db/                 # base, session, init_db (сиды), seed.py
-    models/             # SQLAlchemy-модели (role.py, user.py)
-    schemas/            # Pydantic v2-схемы (роль, пользователь, пагинация)
+    models/             # SQLAlchemy-модели (user, role, position, department, cmk)
+    schemas/            # Pydantic v2-схемы (пользователь, справочники, пагинация)
     repositories/       # только запросы к БД
     services/           # бизнес-логика + интеграция с fastapi-users
     main.py
-  alembic/versions/0001_initial.py
-  tests/                # pytest: auth и users
+  alembic/versions/     # миграции (0001_initial, 0002_user_structure)
+  tests/                # pytest: auth, users, directories
 frontend/
   src/
     api/                # axios-клиент, токен, ошибки, query-keys
     app/                # провайдеры, роутер, layout, стили
-    entities/           # user, role, session: типы + api + хуки + UI
+    entities/           # user, role, session, position, department, cmk: типы + api + хуки + UI
     features/           # auth, users: формы, диалоги, таблица
     pages/              # login, users, not-found
     shared/             # ui-kit (shadcn/ui), lib, config
@@ -105,16 +106,24 @@ frontend/
 | POST | `/api/v1/auth/jwt/logout` | токен | Выход |
 | GET | `/api/v1/users/me` | токен | Текущий пользователь |
 | PATCH | `/api/v1/users/me` | токен | Смена своего email/пароля |
-| GET | `/api/v1/users` | `users:read` | Список (поиск, роль, skip/limit) |
+| GET | `/api/v1/users` | `users:read` | Список (поиск по логину/email/ФИО, роль, skip/limit) |
 | POST | `/api/v1/users` | `users:create` | Создание |
 | GET | `/api/v1/users/{id}` | `users:read` | Получение |
 | PATCH | `/api/v1/users/{id}` | `users:update` | Обновление |
 | DELETE | `/api/v1/users/{id}` | `users:delete` | Удаление |
+| GET | `/api/v1/positions` | `directories:read` | Должности |
+| POST/PATCH/DELETE | `/api/v1/positions[/{id}]` | `directories:manage` | Управление должностями |
+| GET | `/api/v1/departments` | `directories:read` | Отделения |
+| POST/PATCH/DELETE | `/api/v1/departments[/{id}]` | `directories:manage` | Управление отделениями |
+| GET | `/api/v1/cmks` | `directories:read` | ЦМК |
+| POST/PATCH/DELETE | `/api/v1/cmks[/{id}]` | `directories:manage` | Управление ЦМК |
 | GET | `/api/v1/roles` | `roles:read` | Роли с правами |
 | GET | `/api/v1/permissions` | `roles:read` | Справочник прав |
 
 Роли создаются при старте: `admin` (все права), `manager` (просмотр),
 `user` (базовый доступ). Изменить набор прав можно в `app/core/permissions.py`.
+Должности, отделения и ЦМК засеиваются при старте; системные должности нельзя
+удалить, преподаватель обязан состоять в ЦМК.
 
 ## Проверка перед коммитом
 

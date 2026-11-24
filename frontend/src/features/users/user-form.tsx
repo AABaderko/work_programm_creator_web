@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import type { ZodType } from 'zod'
+import type { Cmk } from '@/entities/cmk/types'
+import type { Position } from '@/entities/position/types'
 import type { Role } from '@/entities/role/types'
 import { Button } from '@/shared/ui/button'
 import { FormError } from '@/shared/ui/form-error'
@@ -11,9 +13,12 @@ import { Switch } from '@/shared/ui/switch'
 
 export interface UserFormValues {
   login: string
+  full_name: string
   email: string
   password: string
   role_id: string
+  position_id: string
+  cmk_id: string
   is_active: boolean
 }
 
@@ -21,6 +26,8 @@ interface UserFormProps {
   schema: ZodType<UserFormValues>
   defaultValues: UserFormValues
   roles: Role[]
+  positions: Position[]
+  cmks: Cmk[]
   isSubmitting: boolean
   submitLabel: string
   showPasswordHint?: boolean
@@ -32,6 +39,8 @@ export function UserForm({
   schema,
   defaultValues,
   roles,
+  positions,
+  cmks,
   isSubmitting,
   submitLabel,
   showPasswordHint = false,
@@ -54,6 +63,16 @@ export function UserForm({
         </div>
 
         <div className="space-y-2">
+          <Label htmlFor="user-full-name">ФИО</Label>
+          <Input
+            id="user-full-name"
+            placeholder="Иванов Иван Иванович"
+            {...form.register('full_name')}
+          />
+          <FormError message={errors.full_name?.message} />
+        </div>
+
+        <div className="space-y-2">
           <Label htmlFor="user-email">Email</Label>
           <Input
             id="user-email"
@@ -63,41 +82,91 @@ export function UserForm({
           />
           <FormError message={errors.email?.message} />
         </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="user-password">Пароль</Label>
+          <Input
+            id="user-password"
+            type="password"
+            autoComplete="new-password"
+            placeholder={
+              showPasswordHint ? 'Оставьте пустым, чтобы не менять' : 'Минимум 8 символов'
+            }
+            {...form.register('password')}
+          />
+          <FormError message={errors.password?.message} />
+        </div>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="user-password">Пароль</Label>
-        <Input
-          id="user-password"
-          type="password"
-          autoComplete="new-password"
-          placeholder={showPasswordHint ? 'Оставьте пустым, чтобы не менять' : 'Минимум 8 символов'}
-          {...form.register('password')}
-        />
-        <FormError message={errors.password?.message} />
-      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="user-role">Роль</Label>
+          <Controller
+            control={form.control}
+            name="role_id"
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id="user-role">
+                  <SelectValue placeholder="Выберите роль" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((role) => (
+                    <SelectItem key={role.id} value={role.id}>
+                      {role.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <FormError message={errors.role_id?.message} />
+        </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="user-role">Роль</Label>
-        <Controller
-          control={form.control}
-          name="role_id"
-          render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger id="user-role">
-                <SelectValue placeholder="Выберите роль" />
-              </SelectTrigger>
-              <SelectContent>
-                {roles.map((role) => (
-                  <SelectItem key={role.id} value={role.id}>
-                    {role.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-        <FormError message={errors.role_id?.message} />
+        <div className="space-y-2">
+          <Label htmlFor="user-position">Должность</Label>
+          <Controller
+            control={form.control}
+            name="position_id"
+            render={({ field }) => (
+              <Select value={field.value || undefined} onValueChange={field.onChange}>
+                <SelectTrigger id="user-position">
+                  <SelectValue placeholder="Без должности" />
+                </SelectTrigger>
+                <SelectContent>
+                  {positions.map((position) => (
+                    <SelectItem key={position.id} value={position.id}>
+                      {position.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <FormError message={errors.position_id?.message} />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="user-cmk">ЦМК</Label>
+          <Controller
+            control={form.control}
+            name="cmk_id"
+            render={({ field }) => (
+              <Select value={field.value || undefined} onValueChange={field.onChange}>
+                <SelectTrigger id="user-cmk">
+                  <SelectValue placeholder="Без ЦМК" />
+                </SelectTrigger>
+                <SelectContent>
+                  {cmks.map((cmk) => (
+                    <SelectItem key={cmk.id} value={cmk.id}>
+                      {cmk.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <FormError message={errors.cmk_id?.message} />
+        </div>
       </div>
 
       <Controller

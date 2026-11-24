@@ -18,7 +18,10 @@ export function UsersTable({ users, canEdit, canDelete }: UsersTableProps): JSX.
       <TableHeader>
         <TableRow>
           <TableHead>Логин</TableHead>
+          <TableHead>ФИО</TableHead>
           <TableHead>Email</TableHead>
+          <TableHead>Должность</TableHead>
+          <TableHead>ЦМК</TableHead>
           <TableHead>Роль</TableHead>
           <TableHead>Статус</TableHead>
           <TableHead>Создан</TableHead>
@@ -29,7 +32,10 @@ export function UsersTable({ users, canEdit, canDelete }: UsersTableProps): JSX.
         {users.map((user) => (
           <TableRow key={user.id}>
             <TableCell className="font-medium">{user.login}</TableCell>
+            <TableCell>{user.full_name}</TableCell>
             <TableCell className="text-muted-foreground">{user.email}</TableCell>
+            <TableCell>{user.position?.name ?? '—'}</TableCell>
+            <TableCell>{user.cmk?.name ?? '—'}</TableCell>
             <TableCell>
               <UserRoleBadge role={user.role} />
             </TableCell>

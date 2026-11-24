@@ -6,9 +6,16 @@ from fastapi_users.password import PasswordHelper
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.core.directories import SYSTEM_CMKS, SYSTEM_DEPARTMENTS, SYSTEM_POSITIONS
 from app.core.permissions import SYSTEM_ROLES
+from app.models.cmk import Cmk
+from app.models.department import Department
+from app.models.position import Position
 from app.models.role import Role
 from app.models.user import User
+from app.repositories.cmk import CmkRepository
+from app.repositories.department import DepartmentRepository
+from app.repositories.position import PositionRepository
 from app.repositories.role import RoleRepository
 from app.repositories.user import UserRepository
 
@@ -39,6 +46,40 @@ async def seed_roles(session: AsyncSession) -> dict[str, Role]:
     return roles
 
 
+async def seed_positions(session: AsyncSession) -> None:
+    repository = PositionRepository(session)
+    for definition in SYSTEM_POSITIONS:
+        position = await repository.get_by_code(definition.code)
+        if position is None:
+            session.add(Position(code=definition.code, name=definition.name, is_system=True))
+        else:
+            position.name = definition.name
+            position.is_system = True
+    await session.commit()
+
+
+async def seed_departments(session: AsyncSession) -> None:
+    repository = DepartmentRepository(session)
+    for definition in SYSTEM_DEPARTMENTS:
+        department = await repository.get_by_code(definition.code)
+        if department is None:
+            session.add(Department(code=definition.code, name=definition.name, is_system=True))
+        else:
+            department.is_system = True
+    await session.commit()
+
+
+async def seed_cmks(session: AsyncSession) -> None:
+    repository = CmkRepository(session)
+    for definition in SYSTEM_CMKS:
+        cmk = await repository.get_by_code(definition.code)
+        if cmk is None:
+            session.add(Cmk(code=definition.code, name=definition.name, is_system=True))
+        else:
+            cmk.is_system = True
+    await session.commit()
+
+
 async def seed_admin(session: AsyncSession, settings: Settings) -> None:
     users = UserRepository(session)
     roles = await seed_roles(session)
@@ -52,6 +93,7 @@ async def seed_admin(session: AsyncSession, settings: Settings) -> None:
     admin = User(
         login=settings.admin_login,
         email=settings.admin_email,
+        full_name="Администратор системы",
         hashed_password=PasswordHelper().hash(settings.admin_password),
         role_id=admin_role.id,
         is_active=True,
@@ -65,3 +107,6 @@ async def seed_admin(session: AsyncSession, settings: Settings) -> None:
 async def init_db(session: AsyncSession, settings: Settings) -> None:
     """Вызывается при старте приложения."""
     await seed_admin(session, settings)
+    await seed_positions(session)
+    await seed_departments(session)
+    await seed_cmks(session)

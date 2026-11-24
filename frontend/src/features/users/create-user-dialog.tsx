@@ -2,9 +2,12 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
 import { getErrorMessage } from '@/api/errors'
+import { useCmksQuery } from '@/entities/cmk/hooks'
+import { usePositionsQuery } from '@/entities/position/hooks'
 import { useRolesQuery } from '@/entities/role/hooks'
 import { createUserSchema } from '@/entities/user/schema'
 import { useCreateUserMutation } from '@/entities/user/hooks'
+import type { CreateUserRequest } from '@/entities/user/types'
 import { Button } from '@/shared/ui/button'
 import {
   Dialog,
@@ -19,26 +22,35 @@ import { UserForm, type UserFormValues } from '@/features/users/user-form'
 
 const EMPTY_VALUES: UserFormValues = {
   login: '',
+  full_name: '',
   email: '',
   password: '',
   role_id: '',
+  position_id: '',
+  cmk_id: '',
   is_active: true,
 }
 
 export function CreateUserDialog(): JSX.Element {
   const [open, setOpen] = useState(false)
   const rolesQuery = useRolesQuery()
+  const positionsQuery = usePositionsQuery()
+  const cmksQuery = useCmksQuery()
   const createMutation = useCreateUserMutation()
 
   const handleSubmit = async (values: UserFormValues): Promise<void> => {
+    const payload: CreateUserRequest = {
+      login: values.login,
+      full_name: values.full_name,
+      email: values.email,
+      password: values.password,
+      role_id: values.role_id,
+      position_id: values.position_id || null,
+      cmk_id: values.cmk_id || null,
+      is_active: values.is_active,
+    }
     try {
-      await createMutation.mutateAsync({
-        login: values.login,
-        email: values.email,
-        password: values.password,
-        role_id: values.role_id,
-        is_active: values.is_active,
-      })
+      await createMutation.mutateAsync(payload)
       toast.success('Пользователь создан')
       setOpen(false)
     } catch (error) {
@@ -59,13 +71,15 @@ export function CreateUserDialog(): JSX.Element {
           <DialogTitle>Новый пользователь</DialogTitle>
           <DialogDescription>Укажите данные и роль пользователя.</DialogDescription>
         </DialogHeader>
-        {rolesQuery.isPending ? (
-          <Spinner label="Загружаем роли..." />
+        {rolesQuery.isPending || positionsQuery.isPending || cmksQuery.isPending ? (
+          <Spinner label="Загружаем справочники..." />
         ) : (
           <UserForm
             schema={createUserSchema}
             defaultValues={EMPTY_VALUES}
             roles={rolesQuery.data ?? []}
+            positions={positionsQuery.data ?? []}
+            cmks={cmksQuery.data ?? []}
             isSubmitting={createMutation.isPending}
             submitLabel="Создать"
             onCancel={() => setOpen(false)}

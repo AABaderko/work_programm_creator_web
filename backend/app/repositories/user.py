@@ -4,8 +4,18 @@ import uuid
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
+from app.models.cmk import Cmk
+from app.models.department import Department
 from app.models.user import User
+
+# Циклические связи (пользователь <-> ЦМК) загружаем явными опциями:
+# mapper-level eager loading обрывается на цикле.
+_USER_LOAD_OPTIONS = (
+    selectinload(User.cmk).selectinload(Cmk.chair),
+    selectinload(User.cmk).selectinload(Cmk.department).selectinload(Department.head),
+)
 
 
 def _like_pattern(value: str) -> str:
@@ -26,7 +36,9 @@ class UserRepository:
         self._session = session
 
     async def get_by_id(self, user_id: uuid.UUID) -> User | None:
-        result = await self._session.execute(select(User).where(User.__table__.c.id == user_id))
+        result = await self._session.execute(
+            select(User).options(*_USER_LOAD_OPTIONS).where(User.__table__.c.id == user_id)
+        )
         return result.scalar_one_or_none()
 
     async def get_by_login(self, login: str) -> User | None:
@@ -52,6 +64,7 @@ class UserRepository:
                 or_(
                     User.login.ilike(pattern, escape="\\"),
                     User.__table__.c.email.ilike(pattern, escape="\\"),
+                    User.full_name.ilike(pattern, escape="\\"),
                 )
             )
         if role_id is not None:
@@ -68,6 +81,7 @@ class UserRepository:
     ) -> list[User]:
         statement = (
             self._filtered(search=search, role_id=role_id)
+            .options(*_USER_LOAD_OPTIONS)
             .order_by(User.created_at.desc(), User.login.asc())
             .offset(skip)
             .limit(limit)

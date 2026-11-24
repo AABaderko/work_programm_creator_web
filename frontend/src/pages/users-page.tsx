@@ -70,7 +70,7 @@ export default function UsersPage(): JSX.Element {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-9"
-                placeholder="Поиск по логину или email"
+                placeholder="Поиск по логину, email или ФИО"
                 value={search}
                 onChange={(event) => setParam('search', event.target.value)}
               />

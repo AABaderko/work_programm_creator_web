@@ -1,6 +1,21 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+from typing import Annotated
+
+from pydantic import UUID4, BaseModel, ConfigDict, Field
+
+DirectoryCodeStr = Annotated[
+    str,
+    Field(
+        min_length=2,
+        max_length=50,
+        pattern=r"^[a-zA-Zа-яА-ЯёЁ0-9_-]+$",
+        description="Краткое наименование (код)",
+    ),
+]
+DirectoryNameStr = Annotated[
+    str, Field(min_length=1, max_length=150, description="Полное наименование")
+]
 
 
 class Page[T](BaseModel):
@@ -8,5 +23,15 @@ class Page[T](BaseModel):
 
     items: list[T]
     total: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserShortRead(BaseModel):
+    """Краткое представление пользователя для ссылок (председатель, заведующий)."""
+
+    id: UUID4
+    login: str
+    full_name: str
 
     model_config = ConfigDict(from_attributes=True)

@@ -7,10 +7,15 @@ import uuid
 from pydantic import EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.directories import TEACHER_POSITION_CODE
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.permissions import ADMIN_ROLE_CODE
+from app.models.cmk import Cmk
+from app.models.position import Position
 from app.models.role import Role
 from app.models.user import User
+from app.repositories.cmk import CmkRepository
+from app.repositories.position import PositionRepository
 from app.repositories.role import RoleRepository
 from app.repositories.user import UserRepository
 from app.schemas.user import UserCreate, UserSelfUpdate, UserUpdate
@@ -23,6 +28,8 @@ class UserService:
         self._manager = user_manager
         self._users = UserRepository(session)
         self._roles = RoleRepository(session)
+        self._positions = PositionRepository(session)
+        self._cmks = CmkRepository(session)
 
     async def list_users(
         self,
@@ -45,6 +52,9 @@ class UserService:
     async def create_user(self, payload: UserCreate) -> User:
         role = await self._get_role(payload.role_id)
         await self._ensure_unique(login=payload.login, email=payload.email)
+        position = await self._get_position(payload.position_id)
+        await self._ensure_cmk_exists(payload.cmk_id)
+        self._ensure_teacher_in_cmk(position, payload.cmk_id)
 
         user = await self._manager.create(payload)
         await self._sync_superuser(user, role)
@@ -68,6 +78,13 @@ class UserService:
             await self._ensure_unique(email=payload.email, exclude_id=user.id)
         if actor_id == user.id and payload.is_active is False:
             raise ConflictError("Нельзя деактивировать собственную учётную запись")
+
+        fields = payload.model_fields_set
+        position_id = payload.position_id if "position_id" in fields else user.position_id
+        cmk_id = payload.cmk_id if "cmk_id" in fields else user.cmk_id
+        position = await self._get_position(position_id)
+        await self._ensure_cmk_exists(cmk_id)
+        self._ensure_teacher_in_cmk(position, cmk_id)
 
         updated = await self._manager.update(payload, user)
         if role is not None:
@@ -96,6 +113,28 @@ class UserService:
             raise NotFoundError("Роль не найдена")
         return role
 
+    async def _get_position(self, position_id: uuid.UUID | None) -> Position | None:
+        if position_id is None:
+            return None
+        position = await self._positions.get_by_id(position_id)
+        if position is None:
+            raise NotFoundError("Должность не найдена")
+        return position
+
+    async def _ensure_cmk_exists(self, cmk_id: uuid.UUID | None) -> Cmk | None:
+        if cmk_id is None:
+            return None
+        cmk = await self._cmks.get_by_id(cmk_id)
+        if cmk is None:
+            raise NotFoundError("ЦМК не найдена")
+        return cmk
+
+    @staticmethod
+    def _ensure_teacher_in_cmk(position: Position | None, cmk_id: uuid.UUID | None) -> None:
+        """Преподаватель обязан состоять в ЦМК; администрация — нет."""
+        if position is not None and position.code == TEACHER_POSITION_CODE and cmk_id is None:
+            raise ConflictError("Преподаватель должен состоять в ЦМК")
+
     async def _ensure_unique(
         self,
         *,
@@ -120,5 +159,8 @@ class UserService:
             await self._session.commit()
 
     async def _reload(self, user: User) -> User:
-        await self._session.refresh(user, attribute_names=["role"])
-        return user
+        # Повторный запрос подтягивает связанные сущности (роль, должность, ЦМК).
+        refreshed = await self._users.get_by_id(user.id)
+        if refreshed is None:
+            raise NotFoundError("Пользователь не найден")
+        return refreshed
