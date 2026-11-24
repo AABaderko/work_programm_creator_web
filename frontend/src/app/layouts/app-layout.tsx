@@ -89,7 +89,7 @@ export function AppLayout(): JSX.Element {
                   </Button>
                 </div>
 
-                <nav className="flex flex-col gap-1" aria-label="Управление справочниками">
+                <nav className="flex flex-row gap-1 lg:flex-col" aria-label="Управление справочниками">
                   {visibleItems.map((item) => {
                     const Icon = item.icon
                     return (
@@ -100,7 +100,7 @@ export function AppLayout(): JSX.Element {
                         aria-label={item.label}
                         className={({ isActive }) =>
                           cn(
-                            'flex items-center justify-center rounded-md px-0 py-2 text-sm font-medium transition-colors lg:justify-start',
+                            'flex flex-1 items-center justify-center rounded-md px-0 py-2 text-sm font-medium transition-colors lg:flex-none lg:justify-start',
                             sidebarOpen ? 'lg:gap-3 lg:px-3' : 'lg:justify-center lg:px-0',
                             isActive
                               ? 'bg-primary text-primary-foreground'
