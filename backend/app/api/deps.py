@@ -10,11 +10,12 @@ from fastapi import Depends
 from fastapi_users import FastAPIUsers
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ForbiddenError
+from app.core.exceptions import ForbiddenError, NotFoundError
 from app.core.permissions import Permission
 from app.core.security import auth_backend
 from app.db.session import get_async_session
 from app.models.user import User
+from app.repositories.user import UserRepository
 from app.services.auth import UserManager, get_user_manager
 from app.services.cmk import CmkService
 from app.services.department import DepartmentService
@@ -27,7 +28,19 @@ fastapi_users = FastAPIUsers[User, uuid.UUID](
     [auth_backend],
 )
 
-current_active_user = fastapi_users.current_user(active=True)
+_base_current_active_user = fastapi_users.current_user(active=True)
+
+
+async def current_active_user(
+    user: Annotated[User, Depends(_base_current_active_user)],
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> User:
+    """Текущий активный пользователь с загруженными связями для сериализации."""
+    loaded = await UserRepository(session).get_by_id(user.id)
+    if loaded is None:
+        raise NotFoundError("Пользователь не найден")
+    return loaded
+
 
 CurrentUser = Annotated[User, Depends(current_active_user)]
 
