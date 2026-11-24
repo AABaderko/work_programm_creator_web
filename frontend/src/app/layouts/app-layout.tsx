@@ -31,7 +31,7 @@ export function AppLayout(): JSX.Element {
 
   return (
     <div className="min-h-screen bg-muted/30">
-      <header className="border-b bg-background">
+      <header className="sticky top-0 z-40 border-b bg-background">
         <div className="container flex h-16 items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="text-base font-semibold">Work Program Creator</span>
@@ -52,19 +52,19 @@ export function AppLayout(): JSX.Element {
         </div>
       </header>
 
-      <div className="container py-8">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-          {visibleItems.length > 0 ? (
+      <div className="flex min-h-[calc(100vh-4rem)] flex-col lg:flex-row">
+        {visibleItems.length > 0 ? (
+          <>
             <aside
               className={cn(
-                'w-full shrink-0 lg:sticky lg:top-8 lg:transition-[width] lg:duration-200',
+                'hidden shrink-0 border-r bg-card transition-[width] duration-200 lg:sticky lg:top-16 lg:flex lg:h-[calc(100vh-4rem)] lg:flex-col',
                 sidebarOpen ? 'lg:w-64' : 'lg:w-16',
               )}
             >
-              <div className="rounded-lg border bg-card p-2 shadow-sm">
+              <div className="flex h-full flex-col p-2">
                 <div
                   className={cn(
-                    'mb-2 hidden items-center lg:flex',
+                    'mb-2 flex items-center',
                     sidebarOpen ? 'justify-between px-2' : 'justify-center',
                   )}
                 >
@@ -89,7 +89,7 @@ export function AppLayout(): JSX.Element {
                   </Button>
                 </div>
 
-                <nav className="flex flex-row gap-1 lg:flex-col" aria-label="Управление справочниками">
+                <nav className="flex flex-col gap-1" aria-label="Управление справочниками">
                   {visibleItems.map((item) => {
                     const Icon = item.icon
                     return (
@@ -100,8 +100,8 @@ export function AppLayout(): JSX.Element {
                         aria-label={item.label}
                         className={({ isActive }) =>
                           cn(
-                            'flex flex-1 items-center justify-center rounded-md px-0 py-2 text-sm font-medium transition-colors lg:flex-none lg:justify-start',
-                            sidebarOpen ? 'lg:gap-3 lg:px-3' : 'lg:justify-center lg:px-0',
+                            'flex items-center rounded-md py-2 text-sm font-medium transition-colors',
+                            sidebarOpen ? 'gap-3 px-3' : 'justify-center px-0',
                             isActive
                               ? 'bg-primary text-primary-foreground'
                               : 'text-foreground hover:bg-accent hover:text-accent-foreground',
@@ -109,21 +109,47 @@ export function AppLayout(): JSX.Element {
                         }
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span className={cn('hidden', sidebarOpen && 'lg:inline')}>
-                          {item.label}
-                        </span>
+                        {sidebarOpen ? <span>{item.label}</span> : null}
                       </NavLink>
                     )
                   })}
                 </nav>
               </div>
             </aside>
-          ) : null}
 
-          <main className="min-w-0 flex-1">
+            <div className="border-b bg-card p-2 lg:hidden">
+              <nav className="flex flex-row gap-1" aria-label="Управление справочниками">
+                {visibleItems.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      title={item.label}
+                      aria-label={item.label}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex flex-1 items-center justify-center rounded-md px-0 py-2 text-sm font-medium transition-colors',
+                          isActive
+                            ? 'bg-primary text-primary-foreground'
+                            : 'text-foreground hover:bg-accent hover:text-accent-foreground',
+                        )
+                      }
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                    </NavLink>
+                  )
+                })}
+              </nav>
+            </div>
+          </>
+        ) : null}
+
+        <main className="min-w-0 flex-1">
+          <div className="container py-8">
             <Outlet />
-          </main>
-        </div>
+          </div>
+        </main>
       </div>
     </div>
   )
