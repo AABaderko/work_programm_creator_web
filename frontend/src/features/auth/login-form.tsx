@@ -29,7 +29,7 @@ export function LoginForm(): JSX.Element {
     try {
       await loginMutation.mutateAsync(values)
       toast.success('Вы вошли в систему')
-      navigate('/users', { replace: true })
+      navigate('/home', { replace: true })
     } catch (error) {
       toast.error(getErrorMessage(error, 'Не удалось войти'))
     }

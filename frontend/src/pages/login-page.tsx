@@ -8,7 +8,7 @@ export default function LoginPage(): JSX.Element {
   const meQuery = useMeQuery()
 
   if (meQuery.data) {
-    return <Navigate to="/users" replace />
+    return <Navigate to="/home" replace />
   }
 
   return (

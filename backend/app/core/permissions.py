@@ -48,18 +48,19 @@ SYSTEM_ROLES: tuple[RoleDefinition, ...] = (
     RoleDefinition(
         code="manager",
         name="Менеджер",
-        description="Просмотр пользователей и справочника ролей",
+        description="Просмотр пользователей, управление справочниками",
         permissions=[
             Permission.USERS_READ.value,
             Permission.ROLES_READ.value,
             Permission.DIRECTORIES_READ.value,
+            Permission.DIRECTORIES_MANAGE.value,
         ],
     ),
     RoleDefinition(
         code="user",
         name="Пользователь",
         description="Базовый доступ к приложению",
-        permissions=[Permission.ROLES_READ.value, Permission.DIRECTORIES_READ.value],
+        permissions=[],
     ),
 )
 

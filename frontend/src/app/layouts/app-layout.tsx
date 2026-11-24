@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Briefcase, Building2, ChevronLeft, ChevronRight, Layers, Users } from 'lucide-react'
+import { Briefcase, Building2, ChevronLeft, ChevronRight, Home, Layers, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useMeQuery } from '@/entities/session/hooks'
 import { can } from '@/entities/user/lib/permissions'
@@ -13,10 +13,11 @@ interface NavItem {
   to: string
   label: string
   icon: typeof Users
-  permission: string
+  permission?: string
 }
 
 const navItems: NavItem[] = [
+  { to: '/home', label: 'Главное меню', icon: Home },
   { to: '/users', label: 'Пользователи', icon: Users, permission: 'users:read' },
   { to: '/positions', label: 'Должности', icon: Briefcase, permission: 'directories:read' },
   { to: '/departments', label: 'Отделения', icon: Building2, permission: 'directories:read' },
@@ -26,7 +27,7 @@ const navItems: NavItem[] = [
 export function AppLayout(): JSX.Element {
   const meQuery = useMeQuery()
   const user = meQuery.data
-  const visibleItems = navItems.filter((item) => can(user, item.permission))
+  const visibleItems = navItems.filter((item) => !item.permission || can(user, item.permission))
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   return (
@@ -74,7 +75,7 @@ export function AppLayout(): JSX.Element {
                 >
                   {sidebarOpen ? (
                     <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Справочники
+                      Навигация
                     </span>
                   ) : null}
                   <Button
@@ -93,7 +94,7 @@ export function AppLayout(): JSX.Element {
                   </Button>
                 </div>
 
-                <nav className="flex flex-col gap-1" aria-label="Управление справочниками">
+                <nav className="flex flex-col gap-1" aria-label="Навигация">
                   {visibleItems.map((item) => {
                     const Icon = item.icon
                     return (
@@ -122,7 +123,7 @@ export function AppLayout(): JSX.Element {
             </aside>
 
             <div className="border-b bg-card p-2 lg:hidden">
-              <nav className="flex flex-row gap-1" aria-label="Управление справочниками">
+              <nav className="flex flex-row gap-1" aria-label="Навигация">
                 {visibleItems.map((item) => {
                   const Icon = item.icon
                   return (
