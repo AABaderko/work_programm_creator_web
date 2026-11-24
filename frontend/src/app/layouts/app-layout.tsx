@@ -3,8 +3,8 @@ import { Briefcase, Building2, ChevronLeft, ChevronRight, Layers, Users } from '
 import { NavLink, Outlet } from 'react-router-dom'
 import { useMeQuery } from '@/entities/session/hooks'
 import { can } from '@/entities/user/lib/permissions'
+import { getRoleColorClasses } from '@/entities/user/lib/role-colors'
 import { LogoutButton } from '@/features/auth/logout-button'
-import { UserRoleBadge } from '@/entities/user/ui/user-role-badge'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
@@ -39,12 +39,16 @@ export function AppLayout(): JSX.Element {
           </div>
           <div className="flex items-center gap-4">
             {user ? (
-              <div className="hidden items-center gap-3 sm:flex">
-                <div className="text-right">
-                  <div className="text-sm font-medium leading-none">{user.login}</div>
-                  <div className="mt-1 text-xs text-muted-foreground">{user.email}</div>
-                </div>
-                <UserRoleBadge role={user.role} />
+              <div
+                className={cn(
+                  'hidden rounded-md border px-3 py-1.5 text-right sm:block',
+                  getRoleColorClasses(user.role.code),
+                )}
+              >
+                <div className="text-sm font-medium leading-none">{user.full_name}</div>
+                {user.position?.name ? (
+                  <div className="mt-1 text-xs opacity-80">{user.position.name}</div>
+                ) : null}
               </div>
             ) : null}
             <LogoutButton />
