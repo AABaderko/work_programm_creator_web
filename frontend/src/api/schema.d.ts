@@ -4,1410 +4,1412 @@
  */
 
 export interface paths {
-    "/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Проверка доступности API */
-        get: operations["health_health_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/jwt/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Auth:Jwt.Login */
-        post: operations["auth_jwt_login_api_v1_auth_jwt_login_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/jwt/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Auth:Jwt.Logout */
-        post: operations["auth_jwt_logout_api_v1_auth_jwt_logout_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Текущий пользователь */
-        get: operations["read_current_user_api_v1_users_me_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Обновить собственный профиль */
-        patch: operations["update_current_user_api_v1_users_me_patch"];
-        trace?: never;
-    };
-    "/api/v1/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Список пользователей */
-        get: operations["list_users_api_v1_users_get"];
-        put?: never;
-        /** Создать пользователя */
-        post: operations["create_user_api_v1_users_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/{user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Получить пользователя */
-        get: operations["get_user_api_v1_users__user_id__get"];
-        put?: never;
-        post?: never;
-        /** Удалить пользователя */
-        delete: operations["delete_user_api_v1_users__user_id__delete"];
-        options?: never;
-        head?: never;
-        /** Обновить пользователя */
-        patch: operations["update_user_api_v1_users__user_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Список ролей */
-        get: operations["list_roles_api_v1_roles_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/permissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Список прав доступа */
-        get: operations["list_permissions_api_v1_permissions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/positions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Список должностей */
-        get: operations["list_positions_api_v1_positions_get"];
-        put?: never;
-        /** Создать должность */
-        post: operations["create_position_api_v1_positions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/positions/{position_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Удалить должность */
-        delete: operations["delete_position_api_v1_positions__position_id__delete"];
-        options?: never;
-        head?: never;
-        /** Обновить должность */
-        patch: operations["update_position_api_v1_positions__position_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/cmks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Список ЦМК */
-        get: operations["list_cmks_api_v1_cmks_get"];
-        put?: never;
-        /** Создать ЦМК */
-        post: operations["create_cmk_api_v1_cmks_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/cmks/{cmk_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Удалить ЦМК */
-        delete: operations["delete_cmk_api_v1_cmks__cmk_id__delete"];
-        options?: never;
-        head?: never;
-        /** Обновить ЦМК */
-        patch: operations["update_cmk_api_v1_cmks__cmk_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/departments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Список отделений */
-        get: operations["list_departments_api_v1_departments_get"];
-        put?: never;
-        /** Создать отделение */
-        post: operations["create_department_api_v1_departments_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/departments/{department_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Удалить отделение */
-        delete: operations["delete_department_api_v1_departments__department_id__delete"];
-        options?: never;
-        head?: never;
-        /** Обновить отделение */
-        patch: operations["update_department_api_v1_departments__department_id__patch"];
-        trace?: never;
-    };
+  '/health': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Проверка доступности API */
+    get: operations['health_health_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/jwt/login': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Auth:Jwt.Login */
+    post: operations['auth_jwt_login_api_v1_auth_jwt_login_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/auth/jwt/logout': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Auth:Jwt.Logout */
+    post: operations['auth_jwt_logout_api_v1_auth_jwt_logout_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/users/me': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Текущий пользователь */
+    get: operations['read_current_user_api_v1_users_me_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Обновить собственный профиль */
+    patch: operations['update_current_user_api_v1_users_me_patch']
+    trace?: never
+  }
+  '/api/v1/users': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Список пользователей */
+    get: operations['list_users_api_v1_users_get']
+    put?: never
+    /** Создать пользователя */
+    post: operations['create_user_api_v1_users_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/users/{user_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Получить пользователя */
+    get: operations['get_user_api_v1_users__user_id__get']
+    put?: never
+    post?: never
+    /** Удалить пользователя */
+    delete: operations['delete_user_api_v1_users__user_id__delete']
+    options?: never
+    head?: never
+    /** Обновить пользователя */
+    patch: operations['update_user_api_v1_users__user_id__patch']
+    trace?: never
+  }
+  '/api/v1/roles': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Список ролей */
+    get: operations['list_roles_api_v1_roles_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/permissions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Список прав доступа */
+    get: operations['list_permissions_api_v1_permissions_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/positions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Список должностей */
+    get: operations['list_positions_api_v1_positions_get']
+    put?: never
+    /** Создать должность */
+    post: operations['create_position_api_v1_positions_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/positions/{position_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Удалить должность */
+    delete: operations['delete_position_api_v1_positions__position_id__delete']
+    options?: never
+    head?: never
+    /** Обновить должность */
+    patch: operations['update_position_api_v1_positions__position_id__patch']
+    trace?: never
+  }
+  '/api/v1/cmks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Список ЦМК */
+    get: operations['list_cmks_api_v1_cmks_get']
+    put?: never
+    /** Создать ЦМК */
+    post: operations['create_cmk_api_v1_cmks_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/cmks/{cmk_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Удалить ЦМК */
+    delete: operations['delete_cmk_api_v1_cmks__cmk_id__delete']
+    options?: never
+    head?: never
+    /** Обновить ЦМК */
+    patch: operations['update_cmk_api_v1_cmks__cmk_id__patch']
+    trace?: never
+  }
+  '/api/v1/departments': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Список отделений */
+    get: operations['list_departments_api_v1_departments_get']
+    put?: never
+    /** Создать отделение */
+    post: operations['create_department_api_v1_departments_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/departments/{department_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Удалить отделение */
+    delete: operations['delete_department_api_v1_departments__department_id__delete']
+    options?: never
+    head?: never
+    /** Обновить отделение */
+    patch: operations['update_department_api_v1_departments__department_id__patch']
+    trace?: never
+  }
 }
-export type webhooks = Record<string, never>;
+export type webhooks = Record<string, never>
 export interface components {
-    schemas: {
-        /** BearerResponse */
-        BearerResponse: {
-            /** Access Token */
-            access_token: string;
-            /** Token Type */
-            token_type: string;
-        };
-        /** Body_auth_jwt_login_api_v1_auth_jwt_login_post */
-        Body_auth_jwt_login_api_v1_auth_jwt_login_post: {
-            /** Grant Type */
-            grant_type?: string | null;
-            /** Username */
-            username: string;
-            /**
-             * Password
-             * Format: password
-             */
-            password: string;
-            /**
-             * Scope
-             * @default
-             */
-            scope: string;
-            /** Client Id */
-            client_id?: string | null;
-            /**
-             * Client Secret
-             * Format: password
-             */
-            client_secret?: string | null;
-        };
-        /**
-         * CmkCreate
-         * @description Создание ЦМК.
-         */
-        CmkCreate: {
-            /**
-             * Code
-             * @description Краткое наименование (код)
-             */
-            code: string;
-            /**
-             * Name
-             * @description Полное наименование
-             */
-            name: string;
-            /**
-             * Chair Id
-             * @description Председатель ЦМК
-             */
-            chair_id?: string | null;
-            /**
-             * Department Id
-             * @description Отделение
-             */
-            department_id?: string | null;
-        };
-        /**
-         * CmkRead
-         * @description Цикловая методическая комиссия.
-         */
-        CmkRead: {
-            /**
-             * Id
-             * Format: uuid4
-             */
-            id: string;
-            /** Code */
-            code: string;
-            /** Name */
-            name: string;
-            /** @description Председатель ЦМК */
-            chair: components["schemas"]["UserShortRead"] | null;
-            /** @description Отделение, к которому относится ЦМК */
-            department: components["schemas"]["DepartmentRead"] | null;
-            /**
-             * Is System
-             * @description Системную ЦМК нельзя удалить
-             */
-            is_system: boolean;
-        };
-        /**
-         * CmkUpdate
-         * @description Обновление ЦМК. Переданный null очищает значение.
-         */
-        CmkUpdate: {
-            /** Code */
-            code?: string | null;
-            /** Name */
-            name?: string | null;
-            /** Chair Id */
-            chair_id?: string | null;
-            /** Department Id */
-            department_id?: string | null;
-        };
-        /**
-         * DepartmentCreate
-         * @description Создание отделения.
-         */
-        DepartmentCreate: {
-            /**
-             * Code
-             * @description Краткое наименование (код)
-             */
-            code: string;
-            /**
-             * Name
-             * @description Полное наименование
-             */
-            name: string;
-            /**
-             * Head Id
-             * @description Заведующий отделением
-             */
-            head_id?: string | null;
-        };
-        /**
-         * DepartmentRead
-         * @description Отделение. Заведующий может быть не назначен.
-         */
-        DepartmentRead: {
-            /**
-             * Id
-             * Format: uuid4
-             */
-            id: string;
-            /** Code */
-            code: string;
-            /** Name */
-            name: string;
-            /** @description Заведующий отделением */
-            head: components["schemas"]["UserShortRead"] | null;
-            /**
-             * Is System
-             * @description Системное отделение нельзя удалить
-             */
-            is_system: boolean;
-        };
-        /**
-         * DepartmentUpdate
-         * @description Обновление отделения. Переданный null очищает значение.
-         */
-        DepartmentUpdate: {
-            /** Code */
-            code?: string | null;
-            /** Name */
-            name?: string | null;
-            /** Head Id */
-            head_id?: string | null;
-        };
-        /** ErrorModel */
-        ErrorModel: {
-            /** Detail */
-            detail: string | {
-                [key: string]: string;
-            };
-        };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
-        /**
-         * PermissionRead
-         * @description Описание права доступа для UI.
-         */
-        PermissionRead: {
-            /** Code */
-            code: string;
-            /** Description */
-            description: string;
-        };
-        /**
-         * PositionCreate
-         * @description Создание должности.
-         */
-        PositionCreate: {
-            /**
-             * Code
-             * @description Краткое наименование (код)
-             */
-            code: string;
-            /**
-             * Name
-             * @description Полное наименование
-             */
-            name: string;
-        };
-        /**
-         * PositionRead
-         * @description Должность.
-         */
-        PositionRead: {
-            /**
-             * Id
-             * Format: uuid4
-             */
-            id: string;
-            /** Code */
-            code: string;
-            /** Name */
-            name: string;
-            /**
-             * Is System
-             * @description Системную должность нельзя удалить
-             */
-            is_system: boolean;
-        };
-        /**
-         * PositionUpdate
-         * @description Обновление должности.
-         */
-        PositionUpdate: {
-            /** Code */
-            code?: string | null;
-            /** Name */
-            name?: string | null;
-        };
-        /**
-         * RoleRead
-         * @description Роль с набором прав.
-         */
-        RoleRead: {
-            /**
-             * Id
-             * Format: uuid4
-             */
-            id: string;
-            /**
-             * Code
-             * @description Машинное имя роли, например admin
-             */
-            code: string;
-            /**
-             * Name
-             * @description Отображаемое имя роли
-             */
-            name: string;
-            /** Description */
-            description?: string | null;
-            /**
-             * Permissions
-             * @description Список прав роли
-             */
-            permissions: string[];
-            /**
-             * Is System
-             * @description Системную роль нельзя удалить
-             */
-            is_system: boolean;
-        };
-        /**
-         * UserCreate
-         * @description Создание пользователя администратором.
-         */
-        UserCreate: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /**
-             * Password
-             * @description Пароль (минимум 8 символов)
-             */
-            password: string;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean | null;
-            /**
-             * Is Superuser
-             * @default false
-             */
-            is_superuser: false | null;
-            /**
-             * Is Verified
-             * @default false
-             */
-            is_verified: boolean | null;
-            /**
-             * Login
-             * @description Логин: латиница, цифры, точка, дефис, подчёркивание
-             * @example ivanov
-             */
-            login: string;
-            /**
-             * Full Name
-             * @description ФИО
-             * @example Иванов Иван Иванович
-             */
-            full_name: string;
-            /**
-             * Role Id
-             * Format: uuid4
-             * @description Идентификатор роли
-             */
-            role_id: string;
-            /**
-             * Position Id
-             * @description Должность
-             */
-            position_id?: string | null;
-            /**
-             * Cmk Id
-             * @description ЦМК (обязательна для преподавателя)
-             */
-            cmk_id?: string | null;
-        };
-        /**
-         * UserList
-         * @description Постраничный список пользователей.
-         */
-        UserList: {
-            /** Items */
-            items: components["schemas"]["UserRead"][];
-            /** Total */
-            total: number;
-        };
-        /**
-         * UserRead
-         * @description Публичное представление пользователя.
-         */
-        UserRead: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
-            /**
-             * Is Superuser
-             * @default false
-             */
-            is_superuser: boolean;
-            /**
-             * Is Verified
-             * @default false
-             */
-            is_verified: boolean;
-            /** Login */
-            login: string;
-            /** Full Name */
-            full_name: string;
-            role: components["schemas"]["RoleRead"];
-            position: components["schemas"]["PositionRead"] | null;
-            cmk: components["schemas"]["CmkRead"] | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
-         * UserSelfUpdate
-         * @description Обновление собственного профиля: ФИО, email и пароль.
-         */
-        UserSelfUpdate: {
-            /** Password */
-            password?: string | null;
-            /** Email */
-            email?: string | null;
-            /** Is Active */
-            is_active?: boolean | null;
-            /** Is Superuser */
-            is_superuser?: boolean | null;
-            /** Is Verified */
-            is_verified?: boolean | null;
-            /** Full Name */
-            full_name?: string | null;
-        };
-        /**
-         * UserShortRead
-         * @description Краткое представление пользователя для ссылок (председатель, заведующий).
-         */
-        UserShortRead: {
-            /**
-             * Id
-             * Format: uuid4
-             */
-            id: string;
-            /** Login */
-            login: string;
-            /** Full Name */
-            full_name: string;
-        };
-        /**
-         * UserUpdate
-         * @description Частичное обновление пользователя администратором.
-         */
-        UserUpdate: {
-            /** Password */
-            password?: string | null;
-            /** Email */
-            email?: string | null;
-            /** Is Active */
-            is_active?: boolean | null;
-            /** Is Superuser */
-            is_superuser?: false | null;
-            /** Is Verified */
-            is_verified?: boolean | null;
-            /** Login */
-            login?: string | null;
-            /** Full Name */
-            full_name?: string | null;
-            /** Role Id */
-            role_id?: string | null;
-            /** Position Id */
-            position_id?: string | null;
-            /** Cmk Id */
-            cmk_id?: string | null;
-        };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
-        };
-    };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+  schemas: {
+    /** BearerResponse */
+    BearerResponse: {
+      /** Access Token */
+      access_token: string
+      /** Token Type */
+      token_type: string
+    }
+    /** Body_auth_jwt_login_api_v1_auth_jwt_login_post */
+    Body_auth_jwt_login_api_v1_auth_jwt_login_post: {
+      /** Grant Type */
+      grant_type?: string | null
+      /** Username */
+      username: string
+      /**
+       * Password
+       * Format: password
+       */
+      password: string
+      /**
+       * Scope
+       * @default
+       */
+      scope: string
+      /** Client Id */
+      client_id?: string | null
+      /**
+       * Client Secret
+       * Format: password
+       */
+      client_secret?: string | null
+    }
+    /**
+     * CmkCreate
+     * @description Создание ЦМК.
+     */
+    CmkCreate: {
+      /**
+       * Code
+       * @description Краткое наименование (код)
+       */
+      code: string
+      /**
+       * Name
+       * @description Полное наименование
+       */
+      name: string
+      /**
+       * Chair Id
+       * @description Председатель ЦМК
+       */
+      chair_id?: string | null
+      /**
+       * Department Id
+       * @description Отделение
+       */
+      department_id?: string | null
+    }
+    /**
+     * CmkRead
+     * @description Цикловая методическая комиссия.
+     */
+    CmkRead: {
+      /**
+       * Id
+       * Format: uuid4
+       */
+      id: string
+      /** Code */
+      code: string
+      /** Name */
+      name: string
+      /** @description Председатель ЦМК */
+      chair: components['schemas']['UserShortRead'] | null
+      /** @description Отделение, к которому относится ЦМК */
+      department: components['schemas']['DepartmentRead'] | null
+      /**
+       * Is System
+       * @description Системную ЦМК нельзя удалить
+       */
+      is_system: boolean
+    }
+    /**
+     * CmkUpdate
+     * @description Обновление ЦМК. Переданный null очищает значение.
+     */
+    CmkUpdate: {
+      /** Code */
+      code?: string | null
+      /** Name */
+      name?: string | null
+      /** Chair Id */
+      chair_id?: string | null
+      /** Department Id */
+      department_id?: string | null
+    }
+    /**
+     * DepartmentCreate
+     * @description Создание отделения.
+     */
+    DepartmentCreate: {
+      /**
+       * Code
+       * @description Краткое наименование (код)
+       */
+      code: string
+      /**
+       * Name
+       * @description Полное наименование
+       */
+      name: string
+      /**
+       * Head Id
+       * @description Заведующий отделением
+       */
+      head_id?: string | null
+    }
+    /**
+     * DepartmentRead
+     * @description Отделение. Заведующий может быть не назначен.
+     */
+    DepartmentRead: {
+      /**
+       * Id
+       * Format: uuid4
+       */
+      id: string
+      /** Code */
+      code: string
+      /** Name */
+      name: string
+      /** @description Заведующий отделением */
+      head: components['schemas']['UserShortRead'] | null
+      /**
+       * Is System
+       * @description Системное отделение нельзя удалить
+       */
+      is_system: boolean
+    }
+    /**
+     * DepartmentUpdate
+     * @description Обновление отделения. Переданный null очищает значение.
+     */
+    DepartmentUpdate: {
+      /** Code */
+      code?: string | null
+      /** Name */
+      name?: string | null
+      /** Head Id */
+      head_id?: string | null
+    }
+    /** ErrorModel */
+    ErrorModel: {
+      /** Detail */
+      detail:
+        | string
+        | {
+            [key: string]: string
+          }
+    }
+    /** HTTPValidationError */
+    HTTPValidationError: {
+      /** Detail */
+      detail?: components['schemas']['ValidationError'][]
+    }
+    /**
+     * PermissionRead
+     * @description Описание права доступа для UI.
+     */
+    PermissionRead: {
+      /** Code */
+      code: string
+      /** Description */
+      description: string
+    }
+    /**
+     * PositionCreate
+     * @description Создание должности.
+     */
+    PositionCreate: {
+      /**
+       * Code
+       * @description Краткое наименование (код)
+       */
+      code: string
+      /**
+       * Name
+       * @description Полное наименование
+       */
+      name: string
+    }
+    /**
+     * PositionRead
+     * @description Должность.
+     */
+    PositionRead: {
+      /**
+       * Id
+       * Format: uuid4
+       */
+      id: string
+      /** Code */
+      code: string
+      /** Name */
+      name: string
+      /**
+       * Is System
+       * @description Системную должность нельзя удалить
+       */
+      is_system: boolean
+    }
+    /**
+     * PositionUpdate
+     * @description Обновление должности.
+     */
+    PositionUpdate: {
+      /** Code */
+      code?: string | null
+      /** Name */
+      name?: string | null
+    }
+    /**
+     * RoleRead
+     * @description Роль с набором прав.
+     */
+    RoleRead: {
+      /**
+       * Id
+       * Format: uuid4
+       */
+      id: string
+      /**
+       * Code
+       * @description Машинное имя роли, например admin
+       */
+      code: string
+      /**
+       * Name
+       * @description Отображаемое имя роли
+       */
+      name: string
+      /** Description */
+      description?: string | null
+      /**
+       * Permissions
+       * @description Список прав роли
+       */
+      permissions: string[]
+      /**
+       * Is System
+       * @description Системную роль нельзя удалить
+       */
+      is_system: boolean
+    }
+    /**
+     * UserCreate
+     * @description Создание пользователя администратором.
+     */
+    UserCreate: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string
+      /**
+       * Password
+       * @description Пароль (минимум 8 символов)
+       */
+      password: string
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active: boolean | null
+      /**
+       * Is Superuser
+       * @default false
+       */
+      is_superuser: false | null
+      /**
+       * Is Verified
+       * @default false
+       */
+      is_verified: boolean | null
+      /**
+       * Login
+       * @description Логин: латиница, цифры, точка, дефис, подчёркивание
+       * @example ivanov
+       */
+      login: string
+      /**
+       * Full Name
+       * @description ФИО
+       * @example Иванов Иван Иванович
+       */
+      full_name: string
+      /**
+       * Role Id
+       * Format: uuid4
+       * @description Идентификатор роли
+       */
+      role_id: string
+      /**
+       * Position Id
+       * @description Должность
+       */
+      position_id?: string | null
+      /**
+       * Cmk Id
+       * @description ЦМК (обязательна для преподавателя)
+       */
+      cmk_id?: string | null
+    }
+    /**
+     * UserList
+     * @description Постраничный список пользователей.
+     */
+    UserList: {
+      /** Items */
+      items: components['schemas']['UserRead'][]
+      /** Total */
+      total: number
+    }
+    /**
+     * UserRead
+     * @description Публичное представление пользователя.
+     */
+    UserRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /**
+       * Email
+       * Format: email
+       */
+      email: string
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active: boolean
+      /**
+       * Is Superuser
+       * @default false
+       */
+      is_superuser: boolean
+      /**
+       * Is Verified
+       * @default false
+       */
+      is_verified: boolean
+      /** Login */
+      login: string
+      /** Full Name */
+      full_name: string
+      role: components['schemas']['RoleRead']
+      position: components['schemas']['PositionRead'] | null
+      cmk: components['schemas']['CmkRead'] | null
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string
+    }
+    /**
+     * UserSelfUpdate
+     * @description Обновление собственного профиля: ФИО, email и пароль.
+     */
+    UserSelfUpdate: {
+      /** Password */
+      password?: string | null
+      /** Email */
+      email?: string | null
+      /** Is Active */
+      is_active?: boolean | null
+      /** Is Superuser */
+      is_superuser?: boolean | null
+      /** Is Verified */
+      is_verified?: boolean | null
+      /** Full Name */
+      full_name?: string | null
+    }
+    /**
+     * UserShortRead
+     * @description Краткое представление пользователя для ссылок (председатель, заведующий).
+     */
+    UserShortRead: {
+      /**
+       * Id
+       * Format: uuid4
+       */
+      id: string
+      /** Login */
+      login: string
+      /** Full Name */
+      full_name: string
+    }
+    /**
+     * UserUpdate
+     * @description Частичное обновление пользователя администратором.
+     */
+    UserUpdate: {
+      /** Password */
+      password?: string | null
+      /** Email */
+      email?: string | null
+      /** Is Active */
+      is_active?: boolean | null
+      /** Is Superuser */
+      is_superuser?: false | null
+      /** Is Verified */
+      is_verified?: boolean | null
+      /** Login */
+      login?: string | null
+      /** Full Name */
+      full_name?: string | null
+      /** Role Id */
+      role_id?: string | null
+      /** Position Id */
+      position_id?: string | null
+      /** Cmk Id */
+      cmk_id?: string | null
+    }
+    /** ValidationError */
+    ValidationError: {
+      /** Location */
+      loc: (string | number)[]
+      /** Message */
+      msg: string
+      /** Error Type */
+      type: string
+      /** Input */
+      input?: unknown
+      /** Context */
+      ctx?: Record<string, never>
+    }
+  }
+  responses: never
+  parameters: never
+  requestBodies: never
+  headers: never
+  pathItems: never
 }
-export type $defs = Record<string, never>;
+export type $defs = Record<string, never>
 export interface operations {
-    health_health_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    auth_jwt_login_api_v1_auth_jwt_login_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/x-www-form-urlencoded": components["schemas"]["Body_auth_jwt_login_api_v1_auth_jwt_login_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoiOTIyMWZmYzktNjQwZi00MzcyLTg2ZDMtY2U2NDJjYmE1NjAzIiwiYXVkIjoiZmFzdGFwaS11c2VyczphdXRoIiwiZXhwIjoxNTcxNTA0MTkzfQ.M10bjOe45I5Ncu_uXvOmVV8QxnL-nZfcH96U90JaocI",
-                     *       "token_type": "bearer"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["BearerResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorModel"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    auth_jwt_logout_api_v1_auth_jwt_logout_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Missing token or inactive user. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    read_current_user_api_v1_users_me_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRead"];
-                };
-            };
-        };
-    };
-    update_current_user_api_v1_users_me_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserSelfUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_users_api_v1_users_get: {
-        parameters: {
-            query?: {
-                /** @description Логин, email или ФИО */
-                search?: string | null;
-                /** @description Фильтр по роли */
-                role_id?: string | null;
-                skip?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_user_api_v1_users_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_user_api_v1_users__user_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_user_api_v1_users__user_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_user_api_v1_users__user_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_roles_api_v1_roles_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleRead"][];
-                };
-            };
-        };
-    };
-    list_permissions_api_v1_permissions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PermissionRead"][];
-                };
-            };
-        };
-    };
-    list_positions_api_v1_positions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PositionRead"][];
-                };
-            };
-        };
-    };
-    create_position_api_v1_positions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PositionCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PositionRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_position_api_v1_positions__position_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                position_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_position_api_v1_positions__position_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                position_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PositionUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PositionRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_cmks_api_v1_cmks_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CmkRead"][];
-                };
-            };
-        };
-    };
-    create_cmk_api_v1_cmks_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CmkCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CmkRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_cmk_api_v1_cmks__cmk_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cmk_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_cmk_api_v1_cmks__cmk_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cmk_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CmkUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CmkRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_departments_api_v1_departments_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DepartmentRead"][];
-                };
-            };
-        };
-    };
-    create_department_api_v1_departments_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DepartmentCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DepartmentRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_department_api_v1_departments__department_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                department_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_department_api_v1_departments__department_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                department_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DepartmentUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DepartmentRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
+  health_health_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: string
+          }
+        }
+      }
+    }
+  }
+  auth_jwt_login_api_v1_auth_jwt_login_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': components['schemas']['Body_auth_jwt_login_api_v1_auth_jwt_login_post']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoiOTIyMWZmYzktNjQwZi00MzcyLTg2ZDMtY2U2NDJjYmE1NjAzIiwiYXVkIjoiZmFzdGFwaS11c2VyczphdXRoIiwiZXhwIjoxNTcxNTA0MTkzfQ.M10bjOe45I5Ncu_uXvOmVV8QxnL-nZfcH96U90JaocI",
+           *       "token_type": "bearer"
+           *     }
+           */
+          'application/json': components['schemas']['BearerResponse']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorModel']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  auth_jwt_logout_api_v1_auth_jwt_logout_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Missing token or inactive user. */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  read_current_user_api_v1_users_me_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserRead']
+        }
+      }
+    }
+  }
+  update_current_user_api_v1_users_me_patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UserSelfUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserRead']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_users_api_v1_users_get: {
+    parameters: {
+      query?: {
+        /** @description Логин, email или ФИО */
+        search?: string | null
+        /** @description Фильтр по роли */
+        role_id?: string | null
+        skip?: number
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserList']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  create_user_api_v1_users_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UserCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserRead']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_user_api_v1_users__user_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        user_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserRead']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_user_api_v1_users__user_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        user_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_user_api_v1_users__user_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        user_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UserUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserRead']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_roles_api_v1_roles_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RoleRead'][]
+        }
+      }
+    }
+  }
+  list_permissions_api_v1_permissions_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PermissionRead'][]
+        }
+      }
+    }
+  }
+  list_positions_api_v1_positions_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PositionRead'][]
+        }
+      }
+    }
+  }
+  create_position_api_v1_positions_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PositionCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PositionRead']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_position_api_v1_positions__position_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        position_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_position_api_v1_positions__position_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        position_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PositionUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PositionRead']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_cmks_api_v1_cmks_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CmkRead'][]
+        }
+      }
+    }
+  }
+  create_cmk_api_v1_cmks_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CmkCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CmkRead']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_cmk_api_v1_cmks__cmk_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        cmk_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_cmk_api_v1_cmks__cmk_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        cmk_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CmkUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CmkRead']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_departments_api_v1_departments_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DepartmentRead'][]
+        }
+      }
+    }
+  }
+  create_department_api_v1_departments_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DepartmentCreate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DepartmentRead']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_department_api_v1_departments__department_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        department_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_department_api_v1_departments__department_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        department_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DepartmentUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DepartmentRead']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
 }

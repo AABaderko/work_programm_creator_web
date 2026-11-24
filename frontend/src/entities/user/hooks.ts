@@ -3,10 +3,15 @@ import { queryKeys } from '@/api/query-keys'
 import { userApi } from '@/entities/user/api'
 import type { CreateUserRequest, UpdateUserRequest, UserQuery } from '@/entities/user/types'
 
-export function useUsersQuery(params: UserQuery) {
+/**
+ * Список пользователей. `enabled` позволяет не запрашивать его без права `users:read`
+ * (например, при выборе председателя ЦМК или заведующего отделением).
+ */
+export function useUsersQuery(params: UserQuery, enabled = true) {
   return useQuery({
     queryKey: queryKeys.userList(params),
     queryFn: () => userApi.list(params),
+    enabled,
   })
 }
 
