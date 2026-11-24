@@ -57,14 +57,14 @@ export function AppLayout(): JSX.Element {
           {visibleItems.length > 0 ? (
             <aside
               className={cn(
-                'w-full shrink-0 transition-[width] duration-200 lg:sticky lg:top-8',
+                'w-full shrink-0 lg:sticky lg:top-8 lg:transition-[width] lg:duration-200',
                 sidebarOpen ? 'lg:w-64' : 'lg:w-16',
               )}
             >
               <div className="rounded-lg border bg-card p-2 shadow-sm">
                 <div
                   className={cn(
-                    'mb-2 flex items-center',
+                    'mb-2 hidden items-center lg:flex',
                     sidebarOpen ? 'justify-between px-2' : 'justify-center',
                   )}
                 >
@@ -97,10 +97,11 @@ export function AppLayout(): JSX.Element {
                         key={item.to}
                         to={item.to}
                         title={item.label}
+                        aria-label={item.label}
                         className={({ isActive }) =>
                           cn(
-                            'flex items-center rounded-md py-2 text-sm font-medium transition-colors',
-                            sidebarOpen ? 'gap-3 px-3' : 'justify-center px-0',
+                            'flex items-center justify-center rounded-md px-0 py-2 text-sm font-medium transition-colors lg:justify-start',
+                            sidebarOpen ? 'lg:gap-3 lg:px-3' : 'lg:justify-center lg:px-0',
                             isActive
                               ? 'bg-primary text-primary-foreground'
                               : 'text-foreground hover:bg-accent hover:text-accent-foreground',
@@ -108,7 +109,9 @@ export function AppLayout(): JSX.Element {
                         }
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        {sidebarOpen ? <span>{item.label}</span> : null}
+                        <span className={cn('hidden', sidebarOpen && 'lg:inline')}>
+                          {item.label}
+                        </span>
                       </NavLink>
                     )
                   })}
