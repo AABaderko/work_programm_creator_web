@@ -11,6 +11,9 @@ import { Label } from '@/shared/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Switch } from '@/shared/ui/switch'
 
+/** Значение пункта «не выбрано»: Radix Select не поддерживает пустую строку. */
+const NONE_VALUE = '__none__'
+
 export interface UserFormValues {
   login: string
   full_name: string
@@ -128,11 +131,15 @@ export function UserForm({
             control={form.control}
             name="position_id"
             render={({ field }) => (
-              <Select value={field.value || undefined} onValueChange={field.onChange}>
+              <Select
+                value={field.value || NONE_VALUE}
+                onValueChange={(value) => field.onChange(value === NONE_VALUE ? '' : value)}
+              >
                 <SelectTrigger id="user-position">
                   <SelectValue placeholder="Без должности" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={NONE_VALUE}>Без должности</SelectItem>
                   {positions.map((position) => (
                     <SelectItem key={position.id} value={position.id}>
                       {position.name}
@@ -151,11 +158,15 @@ export function UserForm({
             control={form.control}
             name="cmk_id"
             render={({ field }) => (
-              <Select value={field.value || undefined} onValueChange={field.onChange}>
+              <Select
+                value={field.value || NONE_VALUE}
+                onValueChange={(value) => field.onChange(value === NONE_VALUE ? '' : value)}
+              >
                 <SelectTrigger id="user-cmk">
                   <SelectValue placeholder="Без ЦМК" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={NONE_VALUE}>Без ЦМК</SelectItem>
                   {cmks.map((cmk) => (
                     <SelectItem key={cmk.id} value={cmk.id}>
                       {cmk.name}
