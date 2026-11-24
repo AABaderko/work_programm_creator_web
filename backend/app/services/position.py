@@ -38,6 +38,8 @@ class PositionService:
     async def update_position(self, position_id: uuid.UUID, payload: PositionUpdate) -> Position:
         position = await self.get_position(position_id)
         if payload.code is not None and payload.code != position.code:
+            if position.is_system:
+                raise ConflictError("Код системной должности нельзя изменить")
             if await self._positions.get_by_code(payload.code) is not None:
                 raise ConflictError("Должность с таким кодом уже существует")
             position.code = payload.code

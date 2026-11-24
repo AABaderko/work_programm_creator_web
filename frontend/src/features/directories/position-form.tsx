@@ -12,6 +12,7 @@ interface PositionFormProps {
   submitLabel: string
   onCancel: () => void
   onSubmit: (values: PositionFormValues) => Promise<void>
+  codeReadOnly?: boolean
 }
 
 export function PositionForm({
@@ -20,6 +21,7 @@ export function PositionForm({
   submitLabel,
   onCancel,
   onSubmit,
+  codeReadOnly = false,
 }: PositionFormProps): JSX.Element {
   const form = useForm<PositionFormValues>({
     resolver: zodResolver(positionFormSchema),
@@ -31,7 +33,15 @@ export function PositionForm({
     <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
       <div className="space-y-2">
         <Label htmlFor="position-code">Код</Label>
-        <Input id="position-code" placeholder="teacher" {...form.register('code')} />
+        <Input
+          id="position-code"
+          placeholder="teacher"
+          disabled={codeReadOnly}
+          {...form.register('code')}
+        />
+        {codeReadOnly ? (
+          <p className="text-xs text-muted-foreground">Код системной должности нельзя изменить.</p>
+        ) : null}
         <FormError message={errors.code?.message} />
       </div>
 

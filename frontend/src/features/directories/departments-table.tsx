@@ -1,9 +1,6 @@
-import { Lock } from 'lucide-react'
 import { useDeleteDepartmentMutation } from '@/entities/department/hooks'
 import type { Department } from '@/entities/department/types'
 import type { UserShort } from '@/entities/user/types'
-import { Badge } from '@/shared/ui/badge'
-import { Button } from '@/shared/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { DeleteDirectoryDialog } from '@/features/directories/delete-directory-dialog'
 import { EditDepartmentDialog } from '@/features/directories/edit-department-dialog'
@@ -28,7 +25,6 @@ export function DepartmentsTable({
           <TableHead>Код</TableHead>
           <TableHead>Наименование</TableHead>
           <TableHead>Заведующий</TableHead>
-          <TableHead>Тип</TableHead>
           <TableHead className="text-right">Действия</TableHead>
         </TableRow>
       </TableHeader>
@@ -48,25 +44,9 @@ export function DepartmentsTable({
               )}
             </TableCell>
             <TableCell>
-              <Badge variant={department.is_system ? 'secondary' : 'outline'}>
-                {department.is_system ? 'Системная' : 'Пользовательская'}
-              </Badge>
-            </TableCell>
-            <TableCell>
               <div className="flex justify-end gap-1">
                 {canManage ? <EditDepartmentDialog department={department} users={users} /> : null}
-                {canManage && department.is_system ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled
-                    aria-label={`Системную запись ${department.code} нельзя удалить`}
-                    title="Системную запись нельзя удалить"
-                  >
-                    <Lock className="h-4 w-4 text-muted-foreground" />
-                  </Button>
-                ) : null}
-                {canManage && !department.is_system ? (
+                {canManage ? (
                   <DeleteDirectoryDialog
                     entityLabel="отделение"
                     name={department.name}

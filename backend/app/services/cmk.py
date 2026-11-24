@@ -65,8 +65,6 @@ class CmkService:
 
     async def delete_cmk(self, cmk_id: uuid.UUID) -> None:
         cmk = await self.get_cmk(cmk_id)
-        if cmk.is_system:
-            raise ConflictError("Системную ЦМК нельзя удалить")
         if await self._cmks.count_members(cmk_id) > 0:
             raise ConflictError("В ЦМК состоят пользователи, удаление невозможно")
         await self._session.delete(cmk)

@@ -64,8 +64,6 @@ class DepartmentService:
 
     async def delete_department(self, department_id: uuid.UUID) -> None:
         department = await self.get_department(department_id)
-        if department.is_system:
-            raise ConflictError("Системное отделение нельзя удалить")
         await self._session.delete(department)
         await self._session.commit()
 

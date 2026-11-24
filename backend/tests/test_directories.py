@@ -46,6 +46,30 @@ async def test_custom_position_crud(client: AsyncClient, admin_token: str) -> No
     assert deleted.status_code == 204
 
 
+async def test_system_position_code_cannot_be_changed(
+    client: AsyncClient, admin_token: str
+) -> None:
+    headers = auth_headers(admin_token)
+    positions = (await client.get(f"{API_PREFIX}/positions", headers=headers)).json()
+    teacher = next(position for position in positions if position["code"] == "teacher")
+
+    renamed = await client.patch(
+        f"{API_PREFIX}/positions/{teacher['id']}",
+        json={"name": "Преподаватель-методист"},
+        headers=headers,
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["name"] == "Преподаватель-методист"
+
+    denied = await client.patch(
+        f"{API_PREFIX}/positions/{teacher['id']}",
+        json={"code": "teacher_renamed"},
+        headers=headers,
+    )
+    assert denied.status_code == 409
+    assert denied.json()["detail"] == "Код системной должности нельзя изменить"
+
+
 async def test_system_cmks_and_departments_seeded(client: AsyncClient, admin_token: str) -> None:
     headers = auth_headers(admin_token)
 

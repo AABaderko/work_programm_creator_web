@@ -53,6 +53,7 @@ export function EditPositionDialog({ position }: { position: Position }): JSX.El
           submitLabel="Сохранить"
           onCancel={() => setOpen(false)}
           onSubmit={handleSubmit}
+          codeReadOnly={position.is_system}
         />
       </DialogContent>
     </Dialog>
