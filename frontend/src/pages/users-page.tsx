@@ -75,11 +75,15 @@ export default function UsersPage(): JSX.Element {
                 onChange={(event) => setParam('search', event.target.value)}
               />
             </div>
-            <Select value={roleId} onValueChange={(value) => setParam('role_id', value)}>
+            <Select
+              value={roleId || '__all__'}
+              onValueChange={(value) => setParam('role_id', value === '__all__' ? '' : value)}
+            >
               <SelectTrigger className="sm:w-56" aria-label="Фильтр по роли">
                 <SelectValue placeholder="Все роли" />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="__all__">Все роли</SelectItem>
                 {rolesQuery.data?.map((role) => (
                   <SelectItem key={role.id} value={role.id}>
                     {role.name}
