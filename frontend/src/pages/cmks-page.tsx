@@ -1,6 +1,5 @@
 import { Layers } from 'lucide-react'
 import { useCmksQuery } from '@/entities/cmk/hooks'
-import { useDepartmentsQuery } from '@/entities/department/hooks'
 import { useMeQuery } from '@/entities/session/hooks'
 import { useUsersQuery } from '@/entities/user/hooks'
 import { can } from '@/entities/user/lib/permissions'
@@ -9,11 +8,10 @@ import { CmksTable } from '@/features/directories/cmks-table'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Spinner } from '@/shared/ui/spinner'
 
-/** Справочник ЦМК: отделение и председатель комиссии. */
+/** Справочник ЦМК: наименование и председатель комиссии. */
 export default function CmksPage(): JSX.Element {
   const meQuery = useMeQuery()
   const cmksQuery = useCmksQuery()
-  const departmentsQuery = useDepartmentsQuery()
 
   const user = meQuery.data
   const canManage = can(user, 'directories:manage')
@@ -21,7 +19,6 @@ export default function CmksPage(): JSX.Element {
   const usersQuery = useUsersQuery({ limit: 100 }, canReadUsers)
 
   const cmks = cmksQuery.data ?? []
-  const departments = departmentsQuery.data ?? []
   const users = usersQuery.data?.items ?? []
 
   return (
@@ -29,7 +26,7 @@ export default function CmksPage(): JSX.Element {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">ЦМК</h1>
         <p className="mt-1 text-muted-foreground">
-          Цикловые методические комиссии: председатель и отделение.
+          Цикловые методические комиссии и их председатели.
         </p>
       </div>
 
@@ -43,7 +40,7 @@ export default function CmksPage(): JSX.Element {
               </CardTitle>
               <CardDescription>Всего: {cmks.length}</CardDescription>
             </div>
-            {canManage ? <CreateCmkDialog users={users} departments={departments} /> : null}
+            {canManage ? <CreateCmkDialog users={users} /> : null}
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -59,7 +56,7 @@ export default function CmksPage(): JSX.Element {
             </div>
           ) : null}
           {cmksQuery.data && cmks.length > 0 ? (
-            <CmksTable cmks={cmks} users={users} departments={departments} canManage={canManage} />
+            <CmksTable cmks={cmks} users={users} canManage={canManage} />
           ) : null}
         </CardContent>
       </Card>

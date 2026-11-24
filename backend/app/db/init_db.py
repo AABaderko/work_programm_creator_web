@@ -63,9 +63,9 @@ async def seed_departments(session: AsyncSession) -> None:
     for definition in SYSTEM_DEPARTMENTS:
         department = await repository.get_by_code(definition.code)
         if department is None:
-            session.add(Department(code=definition.code, name=definition.name, is_system=True))
+            session.add(Department(code=definition.code, name=definition.name, is_system=False))
         else:
-            department.is_system = True
+            department.is_system = False
     await session.commit()
 
 
@@ -74,9 +74,9 @@ async def seed_cmks(session: AsyncSession) -> None:
     for definition in SYSTEM_CMKS:
         cmk = await repository.get_by_code(definition.code)
         if cmk is None:
-            session.add(Cmk(code=definition.code, name=definition.name, is_system=True))
+            session.add(Cmk(code=definition.code, name=definition.name, is_system=False))
         else:
-            cmk.is_system = True
+            cmk.is_system = False
     await session.commit()
 
 

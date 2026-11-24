@@ -1,7 +1,6 @@
 import { Lock } from 'lucide-react'
 import { useDeleteCmkMutation } from '@/entities/cmk/hooks'
 import type { Cmk } from '@/entities/cmk/types'
-import type { Department } from '@/entities/department/types'
 import type { UserShort } from '@/entities/user/types'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -12,11 +11,10 @@ import { EditCmkDialog } from '@/features/directories/edit-cmk-dialog'
 interface CmksTableProps {
   cmks: Cmk[]
   users: UserShort[]
-  departments: Department[]
   canManage: boolean
 }
 
-export function CmksTable({ cmks, users, departments, canManage }: CmksTableProps): JSX.Element {
+export function CmksTable({ cmks, users, canManage }: CmksTableProps): JSX.Element {
   const deleteMutation = useDeleteCmkMutation()
 
   return (
@@ -25,7 +23,6 @@ export function CmksTable({ cmks, users, departments, canManage }: CmksTableProp
         <TableRow>
           <TableHead>Код</TableHead>
           <TableHead>Наименование</TableHead>
-          <TableHead>Отделение</TableHead>
           <TableHead>Председатель</TableHead>
           <TableHead>Тип</TableHead>
           <TableHead className="text-right">Действия</TableHead>
@@ -36,7 +33,6 @@ export function CmksTable({ cmks, users, departments, canManage }: CmksTableProp
           <TableRow key={cmk.id}>
             <TableCell className="font-medium">{cmk.code}</TableCell>
             <TableCell>{cmk.name}</TableCell>
-            <TableCell>{cmk.department?.name ?? '—'}</TableCell>
             <TableCell>
               {cmk.chair ? (
                 <div>
@@ -54,16 +50,14 @@ export function CmksTable({ cmks, users, departments, canManage }: CmksTableProp
             </TableCell>
             <TableCell>
               <div className="flex justify-end gap-1">
-                {canManage ? (
-                  <EditCmkDialog cmk={cmk} users={users} departments={departments} />
-                ) : null}
+                {canManage ? <EditCmkDialog cmk={cmk} users={users} /> : null}
                 {canManage && cmk.is_system ? (
                   <Button
                     variant="ghost"
                     size="icon"
                     disabled
-                    aria-label={`Системную ЦМК ${cmk.code} нельзя удалить`}
-                    title="Системную ЦМК нельзя удалить"
+                    aria-label={`Системную запись ${cmk.code} нельзя удалить`}
+                    title="Системную запись нельзя удалить"
                   >
                     <Lock className="h-4 w-4 text-muted-foreground" />
                   </Button>

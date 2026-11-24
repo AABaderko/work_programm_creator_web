@@ -7,14 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.cmk import Cmk
-from app.models.department import Department
 from app.models.user import User
 
 # Циклические связи (пользователь <-> ЦМК) загружаем явными опциями:
 # mapper-level eager loading обрывается на цикле.
 _USER_LOAD_OPTIONS = (
+    selectinload(User.role),
+    selectinload(User.position),
     selectinload(User.cmk).selectinload(Cmk.chair),
-    selectinload(User.cmk).selectinload(Cmk.department).selectinload(Department.head),
 )
 
 

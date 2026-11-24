@@ -51,12 +51,17 @@ async def test_system_cmks_and_departments_seeded(client: AsyncClient, admin_tok
 
     cmks = await client.get(f"{API_PREFIX}/cmks", headers=headers)
     assert cmks.status_code == 200
-    assert {cmk["code"] for cmk in cmks.json()} == {"АИТ", "ДИТ", "ТПОП", "СЭД", "ТиМД", "ГД"}
+    cmk_items = cmks.json()
+    assert {cmk["code"] for cmk in cmk_items} == {"АИТ", "ДИТ", "ТПОП", "СЭД", "ТиМД", "ГД"}
+    assert all(cmk["is_system"] is False for cmk in cmk_items)
+    assert all(cmk["chair"] is None for cmk in cmk_items)
 
     departments = await client.get(f"{API_PREFIX}/departments", headers=headers)
     assert departments.status_code == 200
-    assert {department["code"] for department in departments.json()} == {"АИТ", "ДИТ", "ТПОП"}
-    assert all(department["head"] is None for department in departments.json())
+    department_items = departments.json()
+    assert {department["code"] for department in department_items} == {"АИТ", "ДИТ", "ТПОП"}
+    assert all(department["is_system"] is False for department in department_items)
+    assert all(department["head"] is None for department in department_items)
 
 
 async def test_assign_cmk_chair_and_department_head(client: AsyncClient, admin_token: str) -> None:
@@ -71,12 +76,12 @@ async def test_assign_cmk_chair_and_department_head(client: AsyncClient, admin_t
 
     updated_cmk = await client.patch(
         f"{API_PREFIX}/cmks/{cmk['id']}",
-        json={"chair_id": admin_id, "department_id": department["id"]},
+        json={"chair_id": admin_id},
         headers=headers,
     )
     assert updated_cmk.status_code == 200, updated_cmk.text
     assert updated_cmk.json()["chair"]["id"] == admin_id
-    assert updated_cmk.json()["department"]["id"] == department["id"]
+    assert "department" not in updated_cmk.json()
 
     updated_department = await client.patch(
         f"{API_PREFIX}/departments/{department['id']}",
@@ -154,6 +159,7 @@ async def test_cmk_in_use_cannot_be_deleted(client: AsyncClient, admin_token: st
     )
     assert created.status_code == 201
     cmk = created.json()
+    assert cmk["is_system"] is False
 
     positions = (await client.get(f"{API_PREFIX}/positions", headers=headers)).json()
     teacher = next(position for position in positions if position["code"] == "teacher")
@@ -180,3 +186,21 @@ async def test_cmk_in_use_cannot_be_deleted(client: AsyncClient, admin_token: st
     await client.delete(f"{API_PREFIX}/users/{user.json()['id']}", headers=headers)
     deleted = await client.delete(f"{API_PREFIX}/cmks/{cmk['id']}", headers=headers)
     assert deleted.status_code == 204
+
+
+async def test_seeded_cmk_and_department_can_be_deleted(
+    client: AsyncClient, admin_token: str
+) -> None:
+    headers = auth_headers(admin_token)
+
+    cmks = (await client.get(f"{API_PREFIX}/cmks", headers=headers)).json()
+    cmk = next(item for item in cmks if item["code"] == "ГД")
+    cmk_delete = await client.delete(f"{API_PREFIX}/cmks/{cmk['id']}", headers=headers)
+    assert cmk_delete.status_code == 204
+
+    departments = (await client.get(f"{API_PREFIX}/departments", headers=headers)).json()
+    department = next(item for item in departments if item["code"] == "ТПОП")
+    department_delete = await client.delete(
+        f"{API_PREFIX}/departments/{department['id']}", headers=headers
+    )
+    assert department_delete.status_code == 204

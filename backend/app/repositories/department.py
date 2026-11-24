@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.cmk import Cmk
 from app.models.department import Department
 
 
@@ -35,9 +34,3 @@ class DepartmentRepository:
             .order_by(Department.name.asc())
         )
         return list(result.scalars().all())
-
-    async def count_cmks(self, department_id: uuid.UUID) -> int:
-        result = await self._session.execute(
-            select(func.count()).select_from(Cmk).where(Cmk.department_id == department_id)
-        )
-        return int(result.scalar_one())

@@ -5,7 +5,6 @@ import { getErrorMessage } from '@/api/errors'
 import { useCreateCmkMutation } from '@/entities/cmk/hooks'
 import type { CmkFormValues } from '@/entities/cmk/schema'
 import type { CreateCmkRequest } from '@/entities/cmk/types'
-import type { Department } from '@/entities/department/types'
 import type { UserShort } from '@/entities/user/types'
 import { Button } from '@/shared/ui/button'
 import {
@@ -18,14 +17,9 @@ import {
 } from '@/shared/ui/dialog'
 import { CmkForm } from '@/features/directories/cmk-form'
 
-const EMPTY_VALUES: CmkFormValues = { code: '', name: '', chair_id: '', department_id: '' }
+const EMPTY_VALUES: CmkFormValues = { code: '', name: '', chair_id: '' }
 
-interface CreateCmkDialogProps {
-  users: UserShort[]
-  departments: Department[]
-}
-
-export function CreateCmkDialog({ users, departments }: CreateCmkDialogProps): JSX.Element {
+export function CreateCmkDialog({ users }: { users: UserShort[] }): JSX.Element {
   const [open, setOpen] = useState(false)
   const createMutation = useCreateCmkMutation()
 
@@ -34,7 +28,6 @@ export function CreateCmkDialog({ users, departments }: CreateCmkDialogProps): J
       code: values.code,
       name: values.name,
       chair_id: values.chair_id || null,
-      department_id: values.department_id || null,
     }
     try {
       await createMutation.mutateAsync(payload)
@@ -53,17 +46,14 @@ export function CreateCmkDialog({ users, departments }: CreateCmkDialogProps): J
           Создать ЦМК
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Новая ЦМК</DialogTitle>
-          <DialogDescription>
-            Укажите наименование, председателя и отделение комиссии.
-          </DialogDescription>
+          <DialogDescription>Укажите наименование и председателя комиссии.</DialogDescription>
         </DialogHeader>
         <CmkForm
           defaultValues={EMPTY_VALUES}
           users={users}
-          departments={departments}
           isSubmitting={createMutation.isPending}
           submitLabel="Создать"
           onCancel={() => setOpen(false)}

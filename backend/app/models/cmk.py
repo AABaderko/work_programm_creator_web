@@ -10,7 +10,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
-    from app.models.department import Department
     from app.models.user import User
 
 
@@ -32,12 +31,6 @@ class Cmk(Base):
         index=True,
         nullable=True,
     )
-    department_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid,
-        ForeignKey("departments.id", ondelete="RESTRICT"),
-        index=True,
-        nullable=True,
-    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -49,5 +42,4 @@ class Cmk(Base):
     )
 
     chair: Mapped[User | None] = relationship(foreign_keys=[chair_id], lazy="selectin")
-    department: Mapped[Department | None] = relationship(back_populates="cmks", lazy="selectin")
     users: Mapped[list[User]] = relationship(back_populates="cmk", foreign_keys="User.cmk_id")

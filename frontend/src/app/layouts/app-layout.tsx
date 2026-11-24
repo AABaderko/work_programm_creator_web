@@ -1,10 +1,12 @@
-import { Briefcase, Building2, Layers, Users } from 'lucide-react'
+import { useState } from 'react'
+import { Briefcase, Building2, ChevronLeft, ChevronRight, Layers, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useMeQuery } from '@/entities/session/hooks'
 import { can } from '@/entities/user/lib/permissions'
 import { LogoutButton } from '@/features/auth/logout-button'
 import { UserRoleBadge } from '@/entities/user/ui/user-role-badge'
 import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 
 interface NavItem {
@@ -25,6 +27,7 @@ export function AppLayout(): JSX.Element {
   const meQuery = useMeQuery()
   const user = meQuery.data
   const visibleItems = navItems.filter((item) => can(user, item.permission))
+  const [sidebarOpen, setSidebarOpen] = useState(true)
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -51,16 +54,41 @@ export function AppLayout(): JSX.Element {
 
       <div className="container py-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-          <main className="min-w-0 flex-1">
-            <Outlet />
-          </main>
-
           {visibleItems.length > 0 ? (
-            <aside className="w-full shrink-0 lg:w-64">
-              <div className="rounded-lg border bg-card p-4 shadow-sm">
-                <div className="mb-3 px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Справочники
+            <aside
+              className={cn(
+                'w-full shrink-0 transition-[width] duration-200 lg:sticky lg:top-8',
+                sidebarOpen ? 'lg:w-64' : 'lg:w-16',
+              )}
+            >
+              <div className="rounded-lg border bg-card p-2 shadow-sm">
+                <div
+                  className={cn(
+                    'mb-2 flex items-center',
+                    sidebarOpen ? 'justify-between px-2' : 'justify-center',
+                  )}
+                >
+                  {sidebarOpen ? (
+                    <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Справочники
+                    </span>
+                  ) : null}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0"
+                    aria-label={sidebarOpen ? 'Свернуть меню' : 'Развернуть меню'}
+                    title={sidebarOpen ? 'Свернуть меню' : 'Развернуть меню'}
+                    onClick={() => setSidebarOpen((open) => !open)}
+                  >
+                    {sidebarOpen ? (
+                      <ChevronLeft className="h-4 w-4" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4" />
+                    )}
+                  </Button>
                 </div>
+
                 <nav className="flex flex-col gap-1" aria-label="Управление справочниками">
                   {visibleItems.map((item) => {
                     const Icon = item.icon
@@ -68,17 +96,19 @@ export function AppLayout(): JSX.Element {
                       <NavLink
                         key={item.to}
                         to={item.to}
+                        title={item.label}
                         className={({ isActive }) =>
                           cn(
-                            'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                            'flex items-center rounded-md py-2 text-sm font-medium transition-colors',
+                            sidebarOpen ? 'gap-3 px-3' : 'justify-center px-0',
                             isActive
                               ? 'bg-primary text-primary-foreground'
                               : 'text-foreground hover:bg-accent hover:text-accent-foreground',
                           )
                         }
                       >
-                        <Icon className="h-4 w-4" />
-                        {item.label}
+                        <Icon className="h-4 w-4 shrink-0" />
+                        {sidebarOpen ? <span>{item.label}</span> : null}
                       </NavLink>
                     )
                   })}
@@ -86,6 +116,10 @@ export function AppLayout(): JSX.Element {
               </div>
             </aside>
           ) : null}
+
+          <main className="min-w-0 flex-1">
+            <Outlet />
+          </main>
         </div>
       </div>
     </div>

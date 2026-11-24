@@ -3,7 +3,6 @@ from __future__ import annotations
 from pydantic import UUID4, BaseModel, ConfigDict, Field
 
 from app.schemas.common import DirectoryCodeStr, DirectoryNameStr, UserShortRead
-from app.schemas.department import DepartmentRead
 
 
 class CmkRead(BaseModel):
@@ -13,8 +12,7 @@ class CmkRead(BaseModel):
     code: str
     name: str
     chair: UserShortRead | None = Field(description="Председатель ЦМК")
-    department: DepartmentRead | None = Field(description="Отделение, к которому относится ЦМК")
-    is_system: bool = Field(description="Системную ЦМК нельзя удалить")
+    is_system: bool = Field(description="Системная запись защищена от удаления на уровне логики")
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -25,7 +23,6 @@ class CmkCreate(BaseModel):
     code: DirectoryCodeStr
     name: DirectoryNameStr
     chair_id: UUID4 | None = Field(default=None, description="Председатель ЦМК")
-    department_id: UUID4 | None = Field(default=None, description="Отделение")
 
 
 class CmkUpdate(BaseModel):
@@ -34,4 +31,3 @@ class CmkUpdate(BaseModel):
     code: DirectoryCodeStr | None = None
     name: DirectoryNameStr | None = None
     chair_id: UUID4 | None = None
-    department_id: UUID4 | None = None

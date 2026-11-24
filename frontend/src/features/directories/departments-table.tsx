@@ -49,7 +49,7 @@ export function DepartmentsTable({
             </TableCell>
             <TableCell>
               <Badge variant={department.is_system ? 'secondary' : 'outline'}>
-                {department.is_system ? 'Системное' : 'Пользовательское'}
+                {department.is_system ? 'Системная' : 'Пользовательская'}
               </Badge>
             </TableCell>
             <TableCell>
@@ -60,8 +60,8 @@ export function DepartmentsTable({
                     variant="ghost"
                     size="icon"
                     disabled
-                    aria-label={`Системное отделение ${department.code} нельзя удалить`}
-                    title="Системное отделение нельзя удалить"
+                    aria-label={`Системную запись ${department.code} нельзя удалить`}
+                    title="Системную запись нельзя удалить"
                   >
                     <Lock className="h-4 w-4 text-muted-foreground" />
                   </Button>

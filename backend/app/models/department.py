@@ -10,7 +10,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
-    from app.models.cmk import Cmk
     from app.models.user import User
 
 
@@ -40,4 +39,3 @@ class Department(Base):
     )
 
     head: Mapped[User | None] = relationship(foreign_keys=[head_id], lazy="selectin")
-    cmks: Mapped[list[Cmk]] = relationship(back_populates="department")

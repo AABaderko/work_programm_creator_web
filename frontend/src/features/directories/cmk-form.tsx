@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { cmkFormSchema, type CmkFormValues } from '@/entities/cmk/schema'
-import type { Department } from '@/entities/department/types'
 import type { UserShort } from '@/entities/user/types'
 import { Button } from '@/shared/ui/button'
 import { FormError } from '@/shared/ui/form-error'
@@ -15,7 +14,6 @@ const NONE_VALUE = '__none__'
 interface CmkFormProps {
   defaultValues: CmkFormValues
   users: UserShort[]
-  departments: Department[]
   isSubmitting: boolean
   submitLabel: string
   onCancel: () => void
@@ -25,7 +23,6 @@ interface CmkFormProps {
 export function CmkForm({
   defaultValues,
   users,
-  departments,
   isSubmitting,
   submitLabel,
   onCancel,
@@ -80,33 +77,6 @@ export function CmkForm({
           )}
         />
         <FormError message={errors.chair_id?.message} />
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="cmk-department">Отделение</Label>
-        <Controller
-          control={form.control}
-          name="department_id"
-          render={({ field }) => (
-            <Select
-              value={field.value || NONE_VALUE}
-              onValueChange={(value) => field.onChange(value === NONE_VALUE ? '' : value)}
-            >
-              <SelectTrigger id="cmk-department">
-                <SelectValue placeholder="Без отделения" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE_VALUE}>Без отделения</SelectItem>
-                {departments.map((department) => (
-                  <SelectItem key={department.id} value={department.id}>
-                    {department.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-        <FormError message={errors.department_id?.message} />
       </div>
 
       <div className="flex justify-end gap-2 pt-2">

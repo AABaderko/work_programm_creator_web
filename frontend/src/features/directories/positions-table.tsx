@@ -43,8 +43,8 @@ export function PositionsTable({ positions, canManage }: PositionsTableProps): J
                     variant="ghost"
                     size="icon"
                     disabled
-                    aria-label={`Системную должность ${position.code} нельзя удалить`}
-                    title="Системную должность нельзя удалить"
+                    aria-label={`Системную запись ${position.code} нельзя удалить`}
+                    title="Системную запись нельзя удалить"
                   >
                     <Lock className="h-4 w-4 text-muted-foreground" />
                   </Button>

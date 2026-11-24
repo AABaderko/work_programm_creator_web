@@ -66,8 +66,6 @@ class DepartmentService:
         department = await self.get_department(department_id)
         if department.is_system:
             raise ConflictError("Системное отделение нельзя удалить")
-        if await self._departments.count_cmks(department_id) > 0:
-            raise ConflictError("К отделению привязаны ЦМК, удаление невозможно")
         await self._session.delete(department)
         await self._session.commit()
 

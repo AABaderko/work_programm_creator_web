@@ -5,7 +5,6 @@ import { getErrorMessage } from '@/api/errors'
 import { useUpdateCmkMutation } from '@/entities/cmk/hooks'
 import type { CmkFormValues } from '@/entities/cmk/schema'
 import type { Cmk, UpdateCmkRequest } from '@/entities/cmk/types'
-import type { Department } from '@/entities/department/types'
 import type { UserShort } from '@/entities/user/types'
 import { Button } from '@/shared/ui/button'
 import {
@@ -21,10 +20,9 @@ import { CmkForm } from '@/features/directories/cmk-form'
 interface EditCmkDialogProps {
   cmk: Cmk
   users: UserShort[]
-  departments: Department[]
 }
 
-export function EditCmkDialog({ cmk, users, departments }: EditCmkDialogProps): JSX.Element {
+export function EditCmkDialog({ cmk, users }: EditCmkDialogProps): JSX.Element {
   const [open, setOpen] = useState(false)
   const updateMutation = useUpdateCmkMutation()
 
@@ -32,7 +30,6 @@ export function EditCmkDialog({ cmk, users, departments }: EditCmkDialogProps): 
     code: cmk.code,
     name: cmk.name,
     chair_id: cmk.chair?.id ?? '',
-    department_id: cmk.department?.id ?? '',
   }
 
   const handleSubmit = async (values: CmkFormValues): Promise<void> => {
@@ -40,7 +37,6 @@ export function EditCmkDialog({ cmk, users, departments }: EditCmkDialogProps): 
       code: values.code,
       name: values.name,
       chair_id: values.chair_id || null,
-      department_id: values.department_id || null,
     }
     try {
       await updateMutation.mutateAsync({ id: cmk.id, payload })
@@ -63,7 +59,7 @@ export function EditCmkDialog({ cmk, users, departments }: EditCmkDialogProps): 
           <Pencil className="h-4 w-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Редактирование ЦМК</DialogTitle>
           <DialogDescription>Код: {cmk.code}</DialogDescription>
@@ -71,7 +67,6 @@ export function EditCmkDialog({ cmk, users, departments }: EditCmkDialogProps): 
         <CmkForm
           defaultValues={defaultValues}
           users={users}
-          departments={departments}
           isSubmitting={updateMutation.isPending}
           submitLabel="Сохранить"
           onCancel={() => setOpen(false)}
