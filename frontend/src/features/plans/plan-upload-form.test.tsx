@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AxiosError, type AxiosResponse } from 'axios'
 import { describe, expect, it, vi } from 'vitest'
 import type {
@@ -70,6 +70,10 @@ describe('PlanUploadForm', () => {
     expect(groupFields[0]?.value).toBe('956')
     expect(groupFields[1]?.value).toBe('')
     expect(screen.getAllByText('Ожидает загрузки')).toHaveLength(2)
+    expect(screen.queryByText('Перетащите файлы .osf или .onf сюда')).toBeNull()
+    const dropZone = screen.getByRole('group', { name: 'Область загрузки файлов' })
+    expect(within(dropZone).getByRole('list', { name: 'Список файлов' })).toBeInTheDocument()
+    expect(within(dropZone).queryByRole('button', { name: 'Выбрать файлы' })).toBeNull()
   })
 
   it('открывает выбор файлов отдельной кнопкой и добавляет файлы перетаскиванием', () => {

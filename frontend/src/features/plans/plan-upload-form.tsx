@@ -112,27 +112,67 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
           addFiles(event.dataTransfer.files)
         }}
         className={cn(
-          'flex flex-col items-center gap-3 rounded-md border border-dashed p-6 text-center transition-colors',
+          'flex flex-col gap-3 rounded-md border border-dashed p-6 transition-colors',
+          fields.length === 0 ? 'items-center text-center' : 'items-stretch',
           dragging ? 'border-primary bg-accent/50' : 'border-muted-foreground/40',
         )}
       >
-        <Upload className="h-8 w-8 text-muted-foreground" />
-        <div className="space-y-1">
-          <p className="text-sm font-medium">Перетащите файлы .osf или .onf сюда</p>
-          <p className="text-sm text-muted-foreground">Можно выбрать несколько файлов</p>
-        </div>
-        <Input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          accept=".osf,.onf"
-          aria-label="Файлы учебных планов"
-          className="sr-only"
-          onChange={(event) => {
-            addFiles(event.target.files ?? [])
-            event.target.value = ''
-          }}
-        />
+        {fields.length === 0 ? (
+          <>
+            <Upload className="h-8 w-8 text-muted-foreground" />
+            <div className="space-y-1">
+              <p className="text-sm font-medium">Перетащите файлы .osf или .onf сюда</p>
+              <p className="text-sm text-muted-foreground">Можно выбрать несколько файлов</p>
+            </div>
+          </>
+        ) : (
+          <ul className="space-y-2" aria-label="Список файлов">
+            {fields.map((field, index) => {
+              const status = statuses[field.id] ?? { state: 'ready' as const }
+              const fieldId = `plan-upload-group-${field.id}`
+              return (
+                <PlanUploadFileItem
+                  key={field.id}
+                  fileName={field.file.name}
+                  status={status}
+                  onRemove={() => handleRemove(index, field.id)}
+                  removeDisabled={isUploading}
+                  groupField={
+                    <div className="space-y-1">
+                      <Label htmlFor={fieldId} className="sr-only">
+                        Группа для {field.file.name}
+                      </Label>
+                      <Input
+                        id={fieldId}
+                        placeholder="Группа"
+                        aria-invalid={status.state === 'error'}
+                        disabled={isUploading || status.state === 'success'}
+                        {...form.register(`items.${index}.group`)}
+                      />
+                    </div>
+                  }
+                />
+              )
+            })}
+          </ul>
+        )}
+        <FormError message={errors.items?.root?.message} />
+      </div>
+
+      <Input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept=".osf,.onf"
+        aria-label="Файлы учебных планов"
+        className="sr-only"
+        onChange={(event) => {
+          addFiles(event.target.files ?? [])
+          event.target.value = ''
+        }}
+      />
+
+      <div className="flex items-center gap-3">
         <Button
           type="button"
           variant="outline"
@@ -142,42 +182,6 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
           <Upload className="h-4 w-4" />
           Выбрать файлы
         </Button>
-        <FormError message={errors.items?.root?.message} />
-      </div>
-
-      {fields.length > 0 ? (
-        <ul className="space-y-2" aria-label="Список файлов">
-          {fields.map((field, index) => {
-            const status = statuses[field.id] ?? { state: 'ready' as const }
-            const fieldId = `plan-upload-group-${field.id}`
-            return (
-              <PlanUploadFileItem
-                key={field.id}
-                fileName={field.file.name}
-                status={status}
-                onRemove={() => handleRemove(index, field.id)}
-                removeDisabled={isUploading}
-                groupField={
-                  <div className="space-y-1">
-                    <Label htmlFor={fieldId} className="sr-only">
-                      Группа для {field.file.name}
-                    </Label>
-                    <Input
-                      id={fieldId}
-                      placeholder="Группа"
-                      aria-invalid={status.state === 'error'}
-                      disabled={isUploading || status.state === 'success'}
-                      {...form.register(`items.${index}.group`)}
-                    />
-                  </div>
-                }
-              />
-            )
-          })}
-        </ul>
-      ) : null}
-
-      <div className="flex items-center gap-3">
         <Button type="submit" disabled={fields.length === 0 || isUploading}>
           {finished ? <Check className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
           {finished ? 'Завершить' : isUploading ? 'Загрузка...' : 'Загрузить'}
