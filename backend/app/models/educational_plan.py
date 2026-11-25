@@ -42,14 +42,14 @@ class EducationalPlan(Base):
     changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     sections: Mapped[list[PlanSection]] = relationship(
-        back_populates="plan", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="plan", cascade="all, delete-orphan"
     )
     disciplines: Mapped[list[Discipline]] = relationship(
-        back_populates="plan", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="plan", cascade="all, delete-orphan"
     )
     practices: Mapped[list[Practice]] = relationship(
-        back_populates="plan", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="plan", cascade="all, delete-orphan"
     )
     competencies: Mapped[list[Competency]] = relationship(
-        back_populates="plan", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="plan", cascade="all, delete-orphan"
     )

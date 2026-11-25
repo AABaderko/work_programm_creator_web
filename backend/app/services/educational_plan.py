@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime, time
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.core.exceptions import NotFoundError, ValidationError
 from app.models.competency import Competency
 from app.models.discipline import (
     Discipline,
@@ -85,15 +85,30 @@ class EducationalPlanService:
         group_name: str | None = None,
         file_changed_at: datetime | None = None,
     ) -> EducationalPlan:
-        """Разобрать файл и сохранить план со всеми связанными таблицами."""
+        """Разобрать файл и сохранить план со всеми связанными таблицами.
+
+        Полное совпадение метаданных, включая год начала, обновляет существующий план.
+        """
         parsed = parse_plan(file_name, content)
         resolved_group = parsed.group_name or (group_name.strip() if group_name else None)
         if not resolved_group:
             raise ValidationError(
                 "В названии файла не указана группа. Заполните поле «Группа» и повторите загрузку"
             )
-        if await self._plans.count_by_spec_code(parsed.spec_code) > 0:
-            raise ConflictError(f"Учебный план со шифром {parsed.spec_code} уже загружен")
+        identity = {
+            "group_name": resolved_group,
+            "spec_code": parsed.spec_code,
+            "spec_name": parsed.spec_name,
+            "fgos_version": parsed.fgos_version,
+            "document_type": parsed.document_type,
+            "ed_form": parsed.ed_form,
+            "year_begin": parsed.year_begin,
+            "fgos_number": parsed.fgos_number,
+            "fgos_date": _utc(parsed.fgos_date),
+            "ratif_number": parsed.ratif_number,
+            "ratif_date": _utc(parsed.ratif_date),
+        }
+        existing = await self._plans.find_duplicate(identity)
 
         payload = EducationalPlanCreate.model_validate(
             {
@@ -116,6 +131,14 @@ class EducationalPlanService:
             key: _utc(value) if key.endswith("_date") or key == "changed_at" else value
             for key, value in payload.model_dump(exclude_unset=True).items()
         }
+        if existing is not None:
+            plan_data.update(
+                id=existing.id,
+                uploaded_at=existing.uploaded_at,
+                changed_at=datetime.now(UTC),
+            )
+            await self._session.delete(existing)
+            await self._session.flush()  # DELETE до INSERT с тем же id
         plan = EducationalPlan(**plan_data)
         self._session.add(plan)
         await self._session.flush()

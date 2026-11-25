@@ -253,6 +253,54 @@ async def test_import_uses_file_mtime_without_xml_dates(
     assert response.json()["changed_at"].startswith("2026-01-02T03:04:05")
 
 
+async def test_reimport_same_metadata_updates_existing_plan(
+    client: AsyncClient, admin_token: str
+) -> None:
+    headers = auth_headers(admin_token)
+    first = await _import(client, admin_token)
+    assert first.status_code == 201, first.text
+    first_plan = first.json()
+
+    updated_xml = PLAN_XML.replace('name="Русский язык"', 'name="Русский язык и литература"')
+    second = await _import(client, admin_token, updated_xml, "000группа 956_обновлённый.osf")
+    assert second.status_code == 201, second.text
+    updated_plan = second.json()
+
+    assert updated_plan["id"] == first_plan["id"]
+    assert updated_plan["file_name"] == "000группа 956_обновлённый.osf"
+    assert updated_plan["uploaded_at"] == first_plan["uploaded_at"]
+    assert updated_plan["changed_at"] != first_plan["changed_at"]
+
+    disciplines = await client.get(
+        f"{API_PREFIX}/disciplines",
+        params={"plan_id": updated_plan["id"], "limit": 100},
+        headers=headers,
+    )
+    assert disciplines.status_code == 200
+    names = [item["name"] for item in disciplines.json()["items"]]
+    assert "Русский язык и литература" in names
+    assert "Русский язык" not in names
+    assert disciplines.json()["total"] == 2
+
+    plans = await client.get(f"{API_PREFIX}/educational-plans", headers=headers)
+    assert plans.json()["total"] == 1
+
+
+async def test_reimport_with_other_year_creates_separate_plan(
+    client: AsyncClient, admin_token: str
+) -> None:
+    first = await _import(client, admin_token)
+    assert first.status_code == 201, first.text
+
+    other_year = PLAN_XML.replace('year_begin="2026"', 'year_begin="2027"')
+    second = await _import(client, admin_token, other_year, "000группа 956_2027.osf")
+    assert second.status_code == 201, second.text
+    assert second.json()["id"] != first.json()["id"]
+
+    plans = await client.get(f"{API_PREFIX}/educational-plans", headers=auth_headers(admin_token))
+    assert plans.json()["total"] == 2
+
+
 async def test_base_sections_seeded_and_editable(client: AsyncClient, admin_token: str) -> None:
     headers = auth_headers(admin_token)
     response = await client.get(f"{API_PREFIX}/base-sections", headers=headers)

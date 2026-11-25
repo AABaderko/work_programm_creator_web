@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.sql.selectable import Select
 
 from app.models.educational_plan import EducationalPlan
 
@@ -21,13 +20,11 @@ class EducationalPlanRepository:
         )
         return result.scalar_one_or_none()
 
-    def _filtered(
-        self, search: str | None, group_name: str | None
-    ) -> Select[tuple[EducationalPlan]]:
-        query = select(EducationalPlan)
+    def _conditions(self, search: str | None, group_name: str | None) -> list[ColumnElement[bool]]:
+        conditions: list[ColumnElement[bool]] = []
         if search:
             pattern = f"%{search}%"
-            query = query.where(
+            conditions.append(
                 or_(
                     EducationalPlan.spec_code.ilike(pattern),
                     EducationalPlan.spec_name.ilike(pattern),
@@ -36,14 +33,15 @@ class EducationalPlanRepository:
                 )
             )
         if group_name:
-            query = query.where(EducationalPlan.group_name == group_name)
-        return query
+            conditions.append(EducationalPlan.group_name == group_name)
+        return conditions
 
     async def list_plans(
         self, search: str | None, group_name: str | None, skip: int, limit: int
     ) -> list[EducationalPlan]:
         result = await self._session.execute(
-            self._filtered(search, group_name)
+            select(EducationalPlan)
+            .where(*self._conditions(search, group_name))
             .order_by(EducationalPlan.year_begin.desc(), EducationalPlan.file_name)
             .offset(skip)
             .limit(limit)
@@ -51,14 +49,18 @@ class EducationalPlanRepository:
         return list(result.scalars().all())
 
     async def count_plans(self, search: str | None, group_name: str | None) -> int:
-        query = self._filtered(search, group_name).with_only_columns(func.count())
-        result = await self._session.execute(query)
-        return int(result.scalar_one())
-
-    async def count_by_spec_code(self, spec_code: str) -> int:
         result = await self._session.execute(
             select(func.count())
             .select_from(EducationalPlan)
-            .where(EducationalPlan.spec_code == spec_code)
+            .where(*self._conditions(search, group_name))
         )
         return int(result.scalar_one())
+
+    async def find_duplicate(self, values: dict[str, object]) -> EducationalPlan | None:
+        """Найти план с теми же метаданными (включая год начала)."""
+        conditions = []
+        for field, value in values.items():
+            column = getattr(EducationalPlan, field)
+            conditions.append(column.is_(None) if value is None else column == value)
+        result = await self._session.execute(select(EducationalPlan).where(*conditions))
+        return result.scalars().first()
