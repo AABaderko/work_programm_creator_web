@@ -29,6 +29,10 @@ class ConflictError(AppError):
     detail = "Конфликт данных"
 
 
+class PlanUpdateConfirmationRequired(ConflictError):
+    detail = "Требуется подтверждение обновления учебного плана"
+
+
 class ForbiddenError(AppError):
     status_code = status.HTTP_403_FORBIDDEN
     detail = "Недостаточно прав"

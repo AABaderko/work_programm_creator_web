@@ -65,9 +65,12 @@ async def import_plan(
     file: UploadFile = File(...),
     group: str | None = Form(default=None, max_length=100),
     file_changed_at: datetime | None = Form(default=None),
+    confirm_update: bool = Form(default=False),
 ) -> EducationalPlan:
     content = await file.read()
-    return await service.import_file(file.filename or "plan.osf", content, group, file_changed_at)
+    return await service.import_file(
+        file.filename or "plan.osf", content, group, file_changed_at, confirm_update
+    )
 
 
 @router.get(

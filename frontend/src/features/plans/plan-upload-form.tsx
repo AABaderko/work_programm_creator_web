@@ -5,11 +5,13 @@ import { useFieldArray, useForm } from 'react-hook-form'
 import { getErrorMessage } from '@/api/errors'
 import { useImportEducationalPlanMutation } from '@/entities/educationalPlan/hooks'
 import { groupFromFileName } from '@/entities/educationalPlan/lib/group-from-file-name'
+import { PLAN_UPDATE_CONFIRMATION_REQUIRED } from '@/entities/educationalPlan/lib/plan-update-confirmation'
 import {
   planUploadQueueSchema,
   type PlanUploadQueueFormValues,
 } from '@/entities/educationalPlan/schema'
 import type { EducationalPlan } from '@/entities/educationalPlan/types'
+import { ConfirmPlanUpdateDialog } from '@/features/plans/confirm-plan-update-dialog'
 import { PlanUploadFileItem } from '@/features/plans/plan-upload-file-item'
 import type { PlanUploadFileStatus, PlanUploadStatus } from '@/features/plans/plan-upload-types'
 import { cn } from '@/shared/lib/utils'
@@ -22,6 +24,12 @@ interface PlanUploadFormProps {
   onUploaded?: (plan: EducationalPlan) => void
 }
 
+interface PendingUpdate {
+  id: string
+  fileName: string
+  item: PlanUploadQueueFormValues['items'][number]
+}
+
 function isFinishedState(state: PlanUploadStatus | undefined): boolean {
   return state === 'success' || state === 'error'
 }
@@ -30,6 +38,7 @@ function isFinishedState(state: PlanUploadStatus | undefined): boolean {
 export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element {
   const [dragging, setDragging] = useState(false)
   const [statuses, setStatuses] = useState<Record<string, PlanUploadFileStatus>>({})
+  const [pendingUpdates, setPendingUpdates] = useState<PendingUpdate[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const uploadMutation = useImportEducationalPlanMutation()
 
@@ -41,6 +50,7 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
   const errors = form.formState.errors
 
   const isUploading = fields.some((field) => statuses[field.id]?.state === 'uploading')
+  const busy = isUploading || pendingUpdates.length > 0
   const finished =
     fields.length > 0 && fields.every((field) => isFinishedState(statuses[field.id]?.state))
 
@@ -55,7 +65,7 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
   }
 
   const handleRemove = (index: number, id: string): void => {
-    if (isUploading) return
+    if (busy) return
     remove(index)
     setStatuses((current) => {
       const next = { ...current }
@@ -64,34 +74,68 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
     })
   }
 
+  const uploadItem = async (
+    item: PlanUploadQueueFormValues['items'][number],
+    id: string,
+    confirmUpdate: boolean,
+  ): Promise<PendingUpdate | null> => {
+    setStatus(id, { state: 'uploading' })
+    try {
+      const plan = await uploadMutation.mutateAsync({
+        file: item.file,
+        group: (item.group ?? '').trim() || undefined,
+        file_changed_at: new Date(item.file.lastModified).toISOString(),
+        confirm_update: confirmUpdate,
+      })
+      setStatus(id, { state: 'success' })
+      onUploaded?.(plan)
+      return null
+    } catch (error) {
+      const message = getErrorMessage(error, 'Не удалось загрузить учебный план')
+      if (!confirmUpdate && message === PLAN_UPDATE_CONFIRMATION_REQUIRED) {
+        setStatus(id, { state: 'confirm', message })
+        return { id, fileName: item.file.name, item }
+      }
+      setStatus(id, { state: 'error', message })
+      return null
+    }
+  }
+
   const handleSubmit = form.handleSubmit(async (values) => {
     if (finished) {
       form.reset({ items: [] })
       setStatuses({})
+      setPendingUpdates([])
       return
     }
 
+    const conflicts: PendingUpdate[] = []
     for (const [index, item] of values.items.entries()) {
       const id = fields[index]?.id
       if (!id || statuses[id]?.state === 'success') continue
-      setStatus(id, { state: 'uploading' })
+      const conflict = await uploadItem(item, id, false)
+      if (conflict) conflicts.push(conflict)
+    }
+    if (conflicts.length > 0) setPendingUpdates(conflicts)
+  })
 
-      try {
-        const plan = await uploadMutation.mutateAsync({
-          file: item.file,
-          group: item.group.trim() || undefined,
-          file_changed_at: new Date(item.file.lastModified).toISOString(),
-        })
-        setStatus(id, { state: 'success' })
-        onUploaded?.(plan)
-      } catch (error) {
-        setStatus(id, {
-          state: 'error',
-          message: getErrorMessage(error, 'Не удалось загрузить учебный план'),
-        })
+  const cancelUpdates = (): void => {
+    for (const pending of pendingUpdates) {
+      setStatus(pending.id, { state: 'error', message: 'Обновление отменено' })
+    }
+    setPendingUpdates([])
+  }
+
+  const confirmUpdates = async (): Promise<void> => {
+    const updates = pendingUpdates
+    setPendingUpdates([])
+    for (const pending of updates) {
+      const conflict = await uploadItem(pending.item, pending.id, true)
+      if (conflict) {
+        setStatus(pending.id, { state: 'error', message: 'Не удалось обновить учебный план' })
       }
     }
-  })
+  }
 
   return (
     <form className="space-y-4" onSubmit={handleSubmit} noValidate>
@@ -136,7 +180,7 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
                   fileName={field.file.name}
                   status={status}
                   onRemove={() => handleRemove(index, field.id)}
-                  removeDisabled={isUploading}
+                  removeDisabled={busy}
                   groupField={
                     <div className="space-y-1">
                       <Label htmlFor={fieldId} className="sr-only">
@@ -146,7 +190,7 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
                         id={fieldId}
                         placeholder="Группа"
                         aria-invalid={status.state === 'error'}
-                        disabled={isUploading || status.state === 'success'}
+                        disabled={busy || status.state === 'success'}
                         {...form.register(`items.${index}.group`)}
                       />
                     </div>
@@ -177,12 +221,12 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
           type="button"
           variant="outline"
           onClick={() => fileInputRef.current?.click()}
-          disabled={isUploading}
+          disabled={busy}
         >
           <Upload className="h-4 w-4" />
           Выбрать файлы
         </Button>
-        <Button type="submit" disabled={fields.length === 0 || isUploading}>
+        <Button type="submit" disabled={fields.length === 0 || busy}>
           {finished ? <Check className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
           {finished ? 'Завершить' : isUploading ? 'Загрузка...' : 'Загрузить'}
         </Button>
@@ -190,6 +234,13 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
           <span className="text-sm text-muted-foreground">Файлов: {fields.length}</span>
         ) : null}
       </div>
+
+      <ConfirmPlanUpdateDialog
+        open={pendingUpdates.length > 0}
+        fileNames={pendingUpdates.map((pending) => pending.fileName)}
+        onConfirm={confirmUpdates}
+        onCancel={cancelUpdates}
+      />
     </form>
   )
 }

@@ -67,12 +67,15 @@ async def _import(
     file_name: str = FILE_NAME,
     file_changed_at: str | None = None,
     group: str | None = None,
+    confirm_update: bool = False,
 ) -> object:
     data: dict[str, str] = {}
     if group:
         data["group"] = group
     if file_changed_at:
         data["file_changed_at"] = file_changed_at
+    if confirm_update:
+        data["confirm_update"] = "true"
     return await client.post(
         f"{API_PREFIX}/educational-plans/import",
         files={"file": (file_name, xml.encode("utf-8"), "application/xml")},
@@ -262,7 +265,18 @@ async def test_reimport_same_metadata_updates_existing_plan(
     first_plan = first.json()
 
     updated_xml = PLAN_XML.replace('name="Русский язык"', 'name="Русский язык и литература"')
-    second = await _import(client, admin_token, updated_xml, "000группа 956_обновлённый.osf")
+
+    confirmation = await _import(client, admin_token, updated_xml, "000группа 956_обновлённый.osf")
+    assert confirmation.status_code == 409, confirmation.text
+    assert confirmation.json()["detail"] == "Требуется подтверждение обновления учебного плана"
+
+    second = await _import(
+        client,
+        admin_token,
+        updated_xml,
+        "000группа 956_обновлённый.osf",
+        confirm_update=True,
+    )
     assert second.status_code == 201, second.text
     updated_plan = second.json()
 

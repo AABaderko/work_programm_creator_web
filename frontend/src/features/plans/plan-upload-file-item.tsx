@@ -15,6 +15,7 @@ interface PlanUploadFileItemProps {
 const statusLabels: Record<PlanUploadStatus, string> = {
   ready: 'Ожидает загрузки',
   uploading: 'Загрузка...',
+  confirm: 'Ожидает подтверждения',
   success: 'Загружен',
   error: 'Ошибка',
 }
@@ -22,6 +23,7 @@ const statusLabels: Record<PlanUploadStatus, string> = {
 const statusClasses: Record<PlanUploadStatus, string> = {
   ready: 'text-muted-foreground',
   uploading: 'text-muted-foreground',
+  confirm: 'text-amber-600',
   success: 'text-green-600',
   error: 'text-destructive',
 }

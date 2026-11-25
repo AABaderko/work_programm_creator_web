@@ -22,11 +22,13 @@ export const educationalPlanApi = {
     file,
     group,
     file_changed_at,
+    confirm_update,
   }: ImportEducationalPlanRequest): Promise<EducationalPlan> => {
     const formData = new FormData()
     formData.append('file', file)
     if (group) formData.append('group', group)
     if (file_changed_at) formData.append('file_changed_at', file_changed_at)
+    if (confirm_update) formData.append('confirm_update', 'true')
     return (await apiClient.post<EducationalPlan>('/educational-plans/import', formData)).data
   },
 

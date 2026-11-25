@@ -749,6 +749,11 @@ export interface components {
             group?: string | null;
             /** File Changed At */
             file_changed_at?: string | null;
+            /**
+             * Confirm Update
+             * @default false
+             */
+            confirm_update: boolean;
         };
         /**
          * CmkCreate

@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime, time
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import NotFoundError, ValidationError
+from app.core.exceptions import NotFoundError, PlanUpdateConfirmationRequired, ValidationError
 from app.models.competency import Competency
 from app.models.discipline import (
     Discipline,
@@ -84,10 +84,12 @@ class EducationalPlanService:
         content: bytes,
         group_name: str | None = None,
         file_changed_at: datetime | None = None,
+        confirm_update: bool = False,
     ) -> EducationalPlan:
         """Разобрать файл и сохранить план со всеми связанными таблицами.
 
-        Полное совпадение метаданных, включая год начала, обновляет существующий план.
+        Полное совпадение метаданных, включая год начала, обновляет существующий план,
+        но только после подтверждения пользователем.
         """
         parsed = parse_plan(file_name, content)
         resolved_group = parsed.group_name or (group_name.strip() if group_name else None)
@@ -109,6 +111,8 @@ class EducationalPlanService:
             "ratif_date": _utc(parsed.ratif_date),
         }
         existing = await self._plans.find_duplicate(identity)
+        if existing is not None and not confirm_update:
+            raise PlanUpdateConfirmationRequired()
 
         payload = EducationalPlanCreate.model_validate(
             {

@@ -69,4 +69,6 @@ export interface ImportEducationalPlanRequest {
   group?: string
   /** ISO 8601: резервное время изменения файла, если в XML нет LastWrite/PrevWrite. */
   file_changed_at?: string
+  /** Подтверждение замены содержимого уже загруженного плана. */
+  confirm_update?: boolean
 }

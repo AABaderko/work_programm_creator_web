@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AxiosError, type AxiosResponse } from 'axios'
 import { describe, expect, it, vi } from 'vitest'
+import { PLAN_UPDATE_CONFIRMATION_REQUIRED } from '@/entities/educationalPlan/lib/plan-update-confirmation'
 import type {
   EducationalPlan,
   ImportEducationalPlanRequest,
@@ -126,5 +127,43 @@ describe('PlanUploadForm', () => {
     await waitFor(() => expect(screen.queryByText('000группа 956_название.osf')).toBeNull())
     expect(screen.queryByText('план.osf')).toBeNull()
     expect(screen.getByRole('button', { name: 'Загрузить' })).toBeDisabled()
+  })
+
+  it('спрашивает подтверждение при повторной загрузке и обновляет план', async () => {
+    mutateMock.mockReset()
+    mutateMock.mockRejectedValueOnce(apiError(PLAN_UPDATE_CONFIRMATION_REQUIRED))
+    mutateMock.mockResolvedValueOnce(uploadedPlan)
+
+    render(<PlanUploadForm />)
+    fireEvent.change(fileInput(), {
+      target: { files: [planFile('000группа 956_название.osf')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Загрузить' }))
+
+    expect(await screen.findByText('Обновить учебный план?')).toBeInTheDocument()
+    expect(screen.getByText(/уже загружен/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Обновить' }))
+
+    await waitFor(() => expect(mutateMock).toHaveBeenCalledTimes(2))
+    const secondCall = mutateMock.mock.calls[1]?.[0] as ImportEducationalPlanRequest
+    expect(secondCall.confirm_update).toBe(true)
+    expect(await screen.findByText('Загружен')).toBeInTheDocument()
+  })
+
+  it('отменяет обновление существующего плана', async () => {
+    mutateMock.mockReset()
+    mutateMock.mockRejectedValueOnce(apiError(PLAN_UPDATE_CONFIRMATION_REQUIRED))
+
+    render(<PlanUploadForm />)
+    fireEvent.change(fileInput(), {
+      target: { files: [planFile('000группа 956_название.osf')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Загрузить' }))
+
+    expect(await screen.findByText('Обновить учебный план?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Отмена' }))
+
+    expect(await screen.findByText('Ошибка: Обновление отменено')).toBeInTheDocument()
+    expect(mutateMock).toHaveBeenCalledTimes(1)
   })
 })
