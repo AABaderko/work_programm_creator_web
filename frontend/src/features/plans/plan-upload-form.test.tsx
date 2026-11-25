@@ -67,7 +67,11 @@ describe('PlanUploadForm', () => {
 
     expect(screen.getByText('000группа 956_название.osf')).toBeInTheDocument()
     expect(screen.getByText('план.osf')).toBeInTheDocument()
-    const groupFields = screen.getAllByPlaceholderText('Группа') as HTMLInputElement[]
+    const groupLabels = screen.getAllByText('Группа')
+    expect(groupLabels).toHaveLength(2)
+    expect(groupLabels[0]).toBeVisible()
+    expect(groupLabels[0]).not.toHaveClass('sr-only')
+    const groupFields = screen.getAllByPlaceholderText('Например, 956') as HTMLInputElement[]
     expect(groupFields[0]?.value).toBe('956')
     expect(groupFields[1]?.value).toBe('')
     expect(screen.getAllByText('Ожидает загрузки')).toHaveLength(2)
@@ -105,7 +109,7 @@ describe('PlanUploadForm', () => {
         files: [planFile('000группа 956_название.osf'), planFile('план.osf')],
       },
     })
-    fireEvent.change(screen.getAllByPlaceholderText('Группа')[1] as HTMLInputElement, {
+    fireEvent.change(screen.getAllByPlaceholderText('Например, 956')[1] as HTMLInputElement, {
       target: { value: 'Т-101' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Загрузить' }))

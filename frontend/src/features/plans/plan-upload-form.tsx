@@ -183,12 +183,13 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
                   removeDisabled={busy}
                   groupField={
                     <div className="space-y-1">
-                      <Label htmlFor={fieldId} className="sr-only">
-                        Группа для {field.file.name}
+                      <Label htmlFor={fieldId} className="text-xs text-muted-foreground">
+                        Группа
+                        <span className="sr-only"> для {field.file.name}</span>
                       </Label>
                       <Input
                         id={fieldId}
-                        placeholder="Группа"
+                        placeholder="Например, 956"
                         aria-invalid={status.state === 'error'}
                         disabled={busy || status.state === 'success'}
                         {...form.register(`items.${index}.group`)}
