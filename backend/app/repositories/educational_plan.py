@@ -56,6 +56,12 @@ class EducationalPlanRepository:
         )
         return int(result.scalar_one())
 
+    async def exists_with_spec_code(self, spec_code: str) -> bool:
+        result = await self._session.execute(
+            select(EducationalPlan.id).where(EducationalPlan.spec_code == spec_code).limit(1)
+        )
+        return result.scalar_one_or_none() is not None
+
     async def find_duplicate(self, values: dict[str, object]) -> EducationalPlan | None:
         """Найти план с теми же метаданными (включая год начала)."""
         conditions: list[ColumnElement[bool]] = []

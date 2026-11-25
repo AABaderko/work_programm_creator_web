@@ -91,3 +91,49 @@ async def test_assign_department_validates_references(
         headers=headers,
     )
     assert missing_specialty.status_code == 404
+
+
+async def test_code_removed_only_after_last_plan_deleted(
+    client: AsyncClient, admin_token: str
+) -> None:
+    headers = auth_headers(admin_token)
+    first = await _import(client, admin_token)
+    assert first.status_code == 201, first.text
+    other_year = PLAN_XML.replace('year_begin="2026"', 'year_begin="2027"')
+    second = await _import(client, admin_token, other_year, "000группа 957_название.osf")
+    assert second.status_code == 201, second.text
+
+    codes = await client.get(f"{API_PREFIX}/specialty-departments", headers=headers)
+    assert [item["spec_code"] for item in codes.json()["items"]] == ["09.02.06"]
+
+    deleted = await client.delete(
+        f"{API_PREFIX}/educational-plans/{first.json()['id']}", headers=headers
+    )
+    assert deleted.status_code == 204
+    codes = await client.get(f"{API_PREFIX}/specialty-departments", headers=headers)
+    assert [item["spec_code"] for item in codes.json()["items"]] == ["09.02.06"]
+
+    deleted = await client.delete(
+        f"{API_PREFIX}/educational-plans/{second.json()['id']}", headers=headers
+    )
+    assert deleted.status_code == 204
+    codes = await client.get(f"{API_PREFIX}/specialty-departments", headers=headers)
+    assert codes.json()["total"] == 0
+
+
+async def test_code_removed_when_plan_spec_code_changes(
+    client: AsyncClient, admin_token: str
+) -> None:
+    headers = auth_headers(admin_token)
+    created = await _import(client, admin_token)
+    assert created.status_code == 201, created.text
+
+    updated = await client.patch(
+        f"{API_PREFIX}/educational-plans/{created.json()['id']}",
+        json={"spec_code": "44.02.02"},
+        headers=headers,
+    )
+    assert updated.status_code == 200, updated.text
+
+    codes = await client.get(f"{API_PREFIX}/specialty-departments", headers=headers)
+    assert [item["spec_code"] for item in codes.json()["items"]] == ["44.02.02"]

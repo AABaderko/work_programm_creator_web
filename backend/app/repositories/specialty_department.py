@@ -35,6 +35,11 @@ class SpecialtyDepartmentRepository:
         await self._session.flush()
         return specialty
 
+    async def delete_by_code(self, spec_code: str) -> None:
+        specialty = await self.get_by_code(spec_code)
+        if specialty is not None:
+            await self._session.delete(specialty)
+
     async def list_all(self) -> list[SpecialtyDepartment]:
         # Сначала записи без отделения, затем по коду специальности.
         result = await self._session.execute(

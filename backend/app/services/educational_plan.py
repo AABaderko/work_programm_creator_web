@@ -83,17 +83,28 @@ class EducationalPlanService:
         self, plan_id: uuid.UUID, payload: EducationalPlanUpdate
     ) -> EducationalPlan:
         plan = await self.get_plan(plan_id)
+        old_spec_code = plan.spec_code
         for key, value in payload.model_dump(exclude_unset=True).items():
             setattr(
                 plan, key, _utc(value) if key.endswith("_date") or key == "changed_at" else value
             )
+        await self._specialties.ensure_code(plan.spec_code)
+        await self._session.flush()
+        if plan.spec_code != old_spec_code and not await self._plans.exists_with_spec_code(
+            old_spec_code
+        ):
+            await self._specialties.delete_by_code(old_spec_code)
         await self._session.commit()
         await self._session.refresh(plan)
         return plan
 
     async def delete_plan(self, plan_id: uuid.UUID) -> None:
         plan = await self.get_plan(plan_id)
+        spec_code = plan.spec_code
         await self._session.delete(plan)
+        await self._session.flush()
+        if not await self._plans.exists_with_spec_code(spec_code):
+            await self._specialties.delete_by_code(spec_code)
         await self._session.commit()
 
     async def _load_plan_for_import(self, plan_id: uuid.UUID) -> EducationalPlan:
