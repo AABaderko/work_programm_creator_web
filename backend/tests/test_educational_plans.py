@@ -1,0 +1,329 @@
+"""Тесты учебных планов: импорт, справочники и права доступа."""
+
+from __future__ import annotations
+
+from httpx import AsyncClient
+
+from tests.conftest import API_PREFIX, auth_headers
+
+PLAN_XML = """<?xml version="1.0" encoding="utf-8"?>
+<Document type="РУП СПО" OST="4" FGOS4="True" LastWrite="16.06.2026 16:52:13">
+  <Title spec_shifr="09.02.06" spec_name="Сетевое и системное администрирование"
+         RYP_number="519" GOS_date="10.07.2023 0:00:00" year_begin="2026" ed_form="Очная">
+    <Ratif RatifDocNum="4" RatifDate="25.05.2026" WhoRatif="ЦМК" />
+  </Title>
+  <Plan>
+    <block code="2" index="ОП" name="ОБЩЕОБРАЗОВАТЕЛЬНАЯ ПОДГОТОВКА">
+      <disc index="ОП.01" name="Русский язык" o_maxN="84" itogo_oN="78" itogo_teory="42"
+            Cmptns="1&amp;2">
+        <semesters_info>
+          <semester num="1" itogo="34" lect="12" pr="22" att="6">
+            <control ID="1" complete="1" />
+          </semester>
+          <semester num="2" itogo="44" lect="30" pr="14" />
+        </semesters_info>
+      </disc>
+    </block>
+    <block code="3001" index="ПМ.01" name="Модуль 1">
+      <practice index="УП.01.01" name="Настройка сетевой инфраструктуры" o_maxN="72"
+                Cmptns="1">
+        <semesters_info>
+          <semester num="1" ex_type="на чел." lead_type="на подгр." />
+          <semester num="4" hours="72" weeks="2" CWE="12" ex_type="на чел.">
+            <control ID="3" complete="1" />
+          </semester>
+        </semesters_info>
+      </practice>
+    </block>
+    <block code="13" index="НО" name="Начальное общее образование" />
+    <block code="11" type="1" name="Государственная итоговая аттестация">
+      <disc index="ГИА.01" name="Государственная итоговая аттестация" o_maxN="1" Cmptns="1" />
+      <practice index="ГИА.П" name="ГИА практика" o_maxN="1" Cmptns="1" />
+    </block>
+    <block code="1" type="1" name="ВСЕГО ПО ДИСЦИПЛИНАМ И МДК">
+      <disc index="ИТОГ" name="Сводная строка" o_maxN="1" Cmptns="1" />
+      <practice index="ИТОГ.П" name="Сводная практика" o_maxN="1" Cmptns="1" />
+    </block>
+  </Plan>
+  <Competences>
+    <item code="1" index="ОК 1" name="Выбирать способы решения задач" />
+    <item code="2" index="ОК 2" name="Работать с информацией" />
+  </Competences>
+</Document>
+"""
+
+FILE_NAME = "000группа 956_название.osf"
+
+
+async def _import(
+    client: AsyncClient,
+    token: str,
+    xml: str = PLAN_XML,
+    file_name: str = FILE_NAME,
+    file_changed_at: str | None = None,
+    group: str | None = None,
+) -> object:
+    data: dict[str, str] = {}
+    if group:
+        data["group"] = group
+    if file_changed_at:
+        data["file_changed_at"] = file_changed_at
+    return await client.post(
+        f"{API_PREFIX}/educational-plans/import",
+        files={"file": (file_name, xml.encode("utf-8"), "application/xml")},
+        data=data or None,
+        headers=auth_headers(token),
+    )
+
+
+async def test_import_plan_creates_all_tables(client: AsyncClient, admin_token: str) -> None:
+    response = await _import(client, admin_token)
+    assert response.status_code == 201, response.text
+    plan = response.json()
+    assert plan["group_name"] == "956"
+    assert plan["file_name"] == FILE_NAME
+    assert plan["fgos_version"] == "4"
+    assert plan["document_type"] == "спо"
+    assert plan["ed_form"] == "очная"
+    assert plan["year_begin"] == 2026
+    assert plan["fgos_number"] == "519"
+    assert plan["ratif_number"] == "4"
+    assert plan["fgos_date"].startswith("2023-07-10")
+    assert plan["ratif_date"].startswith("2026-05-25")
+    assert plan["changed_at"].startswith("2026-06-16")
+
+    plan_id = plan["id"]
+    headers = auth_headers(admin_token)
+
+    sections = await client.get(
+        f"{API_PREFIX}/plan-sections", params={"plan_id": plan_id}, headers=headers
+    )
+    assert sections.status_code == 200
+    # Блоки 1 и 11 игнорируются вместе с их дисциплинами и практиками.
+    assert [(item["number"], item["group_code"]) for item in sections.json()["items"]] == [
+        (2, None),
+        (3001, 2),
+        (13, 2),
+    ]
+
+    disciplines = await client.get(
+        f"{API_PREFIX}/disciplines", params={"plan_id": plan_id}, headers=headers
+    )
+    assert disciplines.status_code == 200
+    assert len(disciplines.json()["items"]) == 1
+    discipline = disciplines.json()["items"][0]
+    assert discipline["index"] == "ОП.01"
+    assert discipline["total_hours"] == 84
+    assert discipline["section_id"] == sections.json()["items"][0]["id"]
+
+    semesters = await client.get(
+        f"{API_PREFIX}/discipline-semesters",
+        params={"discipline_id": discipline["id"]},
+        headers=headers,
+    )
+    assert semesters.status_code == 200
+    assert [item["number"] for item in semesters.json()["items"]] == [1, 2]
+    assert semesters.json()["items"][0]["total_hours"] == 34
+
+    controls = await client.get(
+        f"{API_PREFIX}/discipline-controls",
+        params={"discipline_id": discipline["id"]},
+        headers=headers,
+    )
+    assert controls.status_code == 200
+    assert [(item["control_type"], item["type_name"]) for item in controls.json()["items"]] == [
+        (1, "Экзамен")
+    ]
+
+    competencies = await client.get(
+        f"{API_PREFIX}/competencies", params={"plan_id": plan_id}, headers=headers
+    )
+    assert competencies.status_code == 200
+    assert len(competencies.json()["items"]) == 2
+
+    links = await client.get(
+        f"{API_PREFIX}/discipline-competencies",
+        params={"discipline_id": discipline["id"]},
+        headers=headers,
+    )
+    assert links.status_code == 200
+    assert len(links.json()["items"]) == 2
+
+    practices = await client.get(
+        f"{API_PREFIX}/practices", params={"plan_id": plan_id}, headers=headers
+    )
+    assert practices.status_code == 200
+    assert len(practices.json()["items"]) == 1
+    practice = practices.json()["items"][0]
+    assert practice["total_hours"] == 72
+
+    practice_semesters = await client.get(
+        f"{API_PREFIX}/practice-semesters",
+        params={"practice_id": practice["id"]},
+        headers=headers,
+    )
+    assert practice_semesters.status_code == 200
+    assert len(practice_semesters.json()["items"]) == 1
+    assert practice_semesters.json()["items"][0]["hours"] == 72
+
+    practice_links = await client.get(
+        f"{API_PREFIX}/practice-competencies",
+        params={"practice_id": practice["id"]},
+        headers=headers,
+    )
+    assert practice_links.status_code == 200
+    assert len(practice_links.json()["items"]) == 1
+
+
+async def test_manual_section_is_appended_after_imported_sections(
+    client: AsyncClient, admin_token: str
+) -> None:
+    created = await _import(client, admin_token)
+    assert created.status_code == 201
+    plan_id = created.json()["id"]
+    headers = auth_headers(admin_token)
+    added = await client.post(
+        f"{API_PREFIX}/plan-sections",
+        json={
+            "plan_id": plan_id,
+            "number": 4,
+            "name": "Добавленный раздел",
+            "code": "ДР",
+            "group_code": 2,
+        },
+        headers=headers,
+    )
+    assert added.status_code == 201, added.text
+    sections = await client.get(
+        f"{API_PREFIX}/plan-sections", params={"plan_id": plan_id}, headers=headers
+    )
+    assert sections.status_code == 200
+    assert [item["number"] for item in sections.json()["items"]] == [2, 3001, 13, 4]
+
+
+async def test_import_validates_version_group_and_required_fields(
+    client: AsyncClient, admin_token: str
+) -> None:
+    unsupported = await _import(client, admin_token, PLAN_XML.replace('OST="4"', 'OST="3,5"'))
+    assert unsupported.status_code == 422
+    assert "не поддерживается" in unsupported.json()["detail"]
+
+    no_group = await _import(client, admin_token, PLAN_XML, "956_testing.osf")
+    assert no_group.status_code == 422
+    assert "группа" in no_group.json()["detail"]
+
+    missing = await _import(client, admin_token, PLAN_XML.replace('spec_shifr="09.02.06"', ""))
+    assert missing.status_code == 422
+    assert "spec_shifr" in missing.json()["detail"]
+
+
+async def test_import_uses_file_mtime_without_xml_dates(
+    client: AsyncClient, admin_token: str
+) -> None:
+    xml = PLAN_XML.replace(' LastWrite="16.06.2026 16:52:13"', "")
+    response = await _import(
+        client,
+        admin_token,
+        xml,
+        "000группа 957_название.osf",
+        "2026-01-02T03:04:05",
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["changed_at"].startswith("2026-01-02T03:04:05")
+
+
+async def test_base_sections_seeded_and_editable(client: AsyncClient, admin_token: str) -> None:
+    headers = auth_headers(admin_token)
+    response = await client.get(f"{API_PREFIX}/base-sections", headers=headers)
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [2, 13, 14, 17, 3, 4, 44, 5, 6, 7, 9, 10]
+    sections = {item["id"]: item for item in response.json()}
+    assert sections[2]["code"] == "ОП"
+    assert sections[3]["parent_id"] == 17
+    assert sections[10]["parent_id"] == 5
+
+    updated = await client.patch(
+        f"{API_PREFIX}/base-sections/3",
+        json={"name": "Базовые учебные дисциплины"},
+        headers=headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["name"] == "Базовые учебные дисциплины"
+
+
+async def test_editing_and_deleting_plan(client: AsyncClient, admin_token: str) -> None:
+    headers = auth_headers(admin_token)
+    created = await _import(client, admin_token)
+    assert created.status_code == 201
+    plan_id = created.json()["id"]
+
+    patched = await client.patch(
+        f"{API_PREFIX}/educational-plans/{plan_id}",
+        json={"group_name": "957", "ratif_number": "5"},
+        headers=headers,
+    )
+    assert patched.status_code == 200
+    assert patched.json()["group_name"] == "957"
+    assert patched.json()["ratif_number"] == "5"
+
+    listed = await client.get(
+        f"{API_PREFIX}/educational-plans", params={"group_name": "957"}, headers=headers
+    )
+    assert listed.status_code == 200
+    assert listed.json()["total"] == 1
+
+    deleted = await client.delete(f"{API_PREFIX}/educational-plans/{plan_id}", headers=headers)
+    assert deleted.status_code == 204
+    missing = await client.get(f"{API_PREFIX}/educational-plans/{plan_id}", headers=headers)
+    assert missing.status_code == 404
+
+
+async def test_permissions_for_plan_tables(client: AsyncClient, admin_token: str) -> None:
+    headers = auth_headers(admin_token)
+    roles = await client.get(f"{API_PREFIX}/roles", headers=headers)
+    manager_role = next(role for role in roles.json() if role["code"] == "manager")
+    user_role = next(role for role in roles.json() if role["code"] == "user")
+    created = await client.post(
+        f"{API_PREFIX}/users",
+        json={
+            "login": "planner",
+            "email": "planner@example.com",
+            "full_name": "Планировщик",
+            "password": "secure-pass-123",
+            "role_id": manager_role["id"],
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+    login = await client.post(
+        f"{API_PREFIX}/auth/jwt/login",
+        data={"username": "planner", "password": "secure-pass-123"},
+    )
+    assert login.status_code == 200
+    manager_headers = auth_headers(login.json()["access_token"])
+    assert (
+        await client.get(f"{API_PREFIX}/base-sections", headers=manager_headers)
+    ).status_code == 200
+    forbidden = await client.get(f"{API_PREFIX}/educational-plans", headers=manager_headers)
+    assert forbidden.status_code == 200
+
+    created_user = await client.post(
+        f"{API_PREFIX}/users",
+        json={
+            "login": "viewer",
+            "email": "viewer@example.com",
+            "full_name": "Наблюдатель",
+            "password": "secure-pass-123",
+            "role_id": user_role["id"],
+        },
+        headers=headers,
+    )
+    assert created_user.status_code == 201
+    login_user = await client.post(
+        f"{API_PREFIX}/auth/jwt/login",
+        data={"username": "viewer", "password": "secure-pass-123"},
+    )
+    denied = await client.get(
+        f"{API_PREFIX}/educational-plans", headers=auth_headers(login_user.json()["access_token"])
+    )
+    assert denied.status_code == 403

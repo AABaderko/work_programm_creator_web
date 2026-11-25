@@ -2,8 +2,11 @@ import { Navigate, createBrowserRouter } from 'react-router-dom'
 import { AppLayout } from '@/app/layouts/app-layout'
 import { ProtectedRoute } from '@/features/auth/protected-route'
 import { RequirePermission } from '@/features/auth/require-permission'
+import BaseSectionsPage from '@/pages/base-sections-page'
 import CmksPage from '@/pages/cmks-page'
 import DepartmentsPage from '@/pages/departments-page'
+import EducationalPlanDetailPage from '@/pages/educational-plan-detail-page'
+import EducationalPlansPage from '@/pages/educational-plans-page'
 import HomePage from '@/pages/home-page'
 import LoginPage from '@/pages/login-page'
 import NotFoundPage from '@/pages/not-found-page'
@@ -50,6 +53,30 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission="directories:read">
             <CmksPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/educational-plans',
+        element: (
+          <RequirePermission permission="plans:read">
+            <EducationalPlansPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/educational-plans/:planId',
+        element: (
+          <RequirePermission permission="plans:read">
+            <EducationalPlanDetailPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/base-sections',
+        element: (
+          <RequirePermission permission="plans:read">
+            <BaseSectionsPage />
           </RequirePermission>
         ),
       },

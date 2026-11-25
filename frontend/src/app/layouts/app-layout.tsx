@@ -1,13 +1,23 @@
 import { useState } from 'react'
-import { Briefcase, Building2, ChevronLeft, ChevronRight, Home, Layers, Users } from 'lucide-react'
+import {
+  BookOpen,
+  Briefcase,
+  Building2,
+  ChevronLeft,
+  ChevronRight,
+  Home,
+  Layers,
+  ListTree,
+  Users,
+} from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useMeQuery } from '@/entities/session/hooks'
 import { can } from '@/entities/user/lib/permissions'
 import { getRoleColorClasses } from '@/entities/user/lib/role-colors'
 import { LogoutButton } from '@/features/auth/logout-button'
+import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { cn } from '@/shared/lib/utils'
 
 interface NavItem {
   to: string
@@ -16,18 +26,50 @@ interface NavItem {
   permission?: string
 }
 
-const navItems: NavItem[] = [
-  { to: '/home', label: 'Главное меню', icon: Home },
-  { to: '/users', label: 'Пользователи', icon: Users, permission: 'users:read' },
-  { to: '/positions', label: 'Должности', icon: Briefcase, permission: 'directories:read' },
-  { to: '/departments', label: 'Отделения', icon: Building2, permission: 'directories:read' },
-  { to: '/cmks', label: 'ЦМК', icon: Layers, permission: 'directories:read' },
+interface NavGroup {
+  label: string
+  items: NavItem[]
+}
+
+const navGroups: NavGroup[] = [
+  {
+    label: 'Колледж',
+    items: [
+      { to: '/home', label: 'Главное меню', icon: Home },
+      { to: '/users', label: 'Пользователи', icon: Users, permission: 'users:read' },
+      { to: '/positions', label: 'Должности', icon: Briefcase, permission: 'directories:read' },
+      { to: '/departments', label: 'Отделения', icon: Building2, permission: 'directories:read' },
+      { to: '/cmks', label: 'ЦМК', icon: Layers, permission: 'directories:read' },
+    ],
+  },
+  {
+    label: 'Учебный план',
+    items: [
+      {
+        to: '/educational-plans',
+        label: 'Учебные планы',
+        icon: BookOpen,
+        permission: 'plans:read',
+      },
+      {
+        to: '/base-sections',
+        label: 'Базовые разделы',
+        icon: ListTree,
+        permission: 'plans:read',
+      },
+    ],
+  },
 ]
 
 export function AppLayout(): JSX.Element {
   const meQuery = useMeQuery()
   const user = meQuery.data
-  const visibleItems = navItems.filter((item) => !item.permission || can(user, item.permission))
+  const visibleGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.permission || can(user, item.permission)),
+    }))
+    .filter((group) => group.items.length > 0)
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   return (
@@ -58,7 +100,7 @@ export function AppLayout(): JSX.Element {
       </header>
 
       <div className="flex min-h-[calc(100vh-4rem)] flex-col lg:flex-row">
-        {visibleItems.length > 0 ? (
+        {visibleGroups.length > 0 ? (
           <>
             <aside
               className={cn(
@@ -95,57 +137,75 @@ export function AppLayout(): JSX.Element {
                 </div>
 
                 <nav className="flex flex-col gap-1" aria-label="Навигация">
-                  {visibleItems.map((item) => {
-                    const Icon = item.icon
-                    return (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        title={item.label}
-                        aria-label={item.label}
-                        className={({ isActive }) =>
-                          cn(
-                            'flex items-center rounded-md py-2 text-sm font-medium transition-colors',
-                            sidebarOpen ? 'gap-3 px-3' : 'justify-center px-0',
-                            isActive
-                              ? 'bg-primary text-primary-foreground'
-                              : 'text-foreground hover:bg-accent hover:text-accent-foreground',
-                          )
-                        }
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        {sidebarOpen ? <span>{item.label}</span> : null}
-                      </NavLink>
-                    )
-                  })}
+                  {visibleGroups.map((group) => (
+                    <div key={group.label} className="space-y-1">
+                      {sidebarOpen ? (
+                        <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          {group.label}
+                        </p>
+                      ) : (
+                        <div className="mx-2 border-t" />
+                      )}
+                      {group.items.map((item) => {
+                        const Icon = item.icon
+                        return (
+                          <NavLink
+                            key={item.to}
+                            to={item.to}
+                            title={item.label}
+                            aria-label={item.label}
+                            className={({ isActive }) =>
+                              cn(
+                                'flex items-center rounded-md py-2 text-sm font-medium transition-colors',
+                                sidebarOpen ? 'gap-3 px-3' : 'justify-center px-0',
+                                isActive
+                                  ? 'bg-primary text-primary-foreground'
+                                  : 'text-foreground hover:bg-accent hover:text-accent-foreground',
+                              )
+                            }
+                          >
+                            <Icon className="h-4 w-4 shrink-0" />
+                            {sidebarOpen ? <span>{item.label}</span> : null}
+                          </NavLink>
+                        )
+                      })}
+                    </div>
+                  ))}
                 </nav>
               </div>
             </aside>
 
             <div className="border-b bg-card p-2 lg:hidden">
-              <nav className="flex flex-row gap-1" aria-label="Навигация">
-                {visibleItems.map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      title={item.label}
-                      aria-label={item.label}
-                      className={({ isActive }) =>
-                        cn(
-                          'flex flex-1 items-center justify-center rounded-md px-0 py-2 text-sm font-medium transition-colors',
-                          isActive
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-foreground hover:bg-accent hover:text-accent-foreground',
-                        )
-                      }
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                    </NavLink>
-                  )
-                })}
-              </nav>
+              {visibleGroups.map((group) => (
+                <div key={group.label} className="mb-1 last:mb-0">
+                  <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {group.label}
+                  </p>
+                  <nav className="flex flex-row gap-1" aria-label={group.label}>
+                    {group.items.map((item) => {
+                      const Icon = item.icon
+                      return (
+                        <NavLink
+                          key={item.to}
+                          to={item.to}
+                          title={item.label}
+                          aria-label={item.label}
+                          className={({ isActive }) =>
+                            cn(
+                              'flex flex-1 items-center justify-center rounded-md px-0 py-2 text-sm font-medium transition-colors',
+                              isActive
+                                ? 'bg-primary text-primary-foreground'
+                                : 'text-foreground hover:bg-accent hover:text-accent-foreground',
+                            )
+                          }
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                        </NavLink>
+                      )
+                    })}
+                  </nav>
+                </div>
+              ))}
             </div>
           </>
         ) : null}

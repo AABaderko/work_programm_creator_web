@@ -14,6 +14,8 @@ class Permission(StrEnum):
     ROLES_READ = "roles:read"
     DIRECTORIES_READ = "directories:read"
     DIRECTORIES_MANAGE = "directories:manage"
+    PLANS_READ = "plans:read"
+    PLANS_MANAGE = "plans:manage"
 
 
 ALL_PERMISSIONS: list[str] = [permission.value for permission in Permission]
@@ -26,6 +28,8 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
     Permission.ROLES_READ.value: "Просмотр ролей и прав",
     Permission.DIRECTORIES_READ.value: "Просмотр справочников (должности, ЦМК, отделения)",
     Permission.DIRECTORIES_MANAGE.value: "Управление справочниками (должности, ЦМК, отделения)",
+    Permission.PLANS_READ.value: "Просмотр учебных планов и их справочников",
+    Permission.PLANS_MANAGE.value: "Управление учебными планами и их справочниками",
 }
 
 
@@ -48,12 +52,14 @@ SYSTEM_ROLES: tuple[RoleDefinition, ...] = (
     RoleDefinition(
         code="manager",
         name="Менеджер",
-        description="Просмотр пользователей, управление справочниками",
+        description="Просмотр пользователей, управление справочниками и учебными планами",
         permissions=[
             Permission.USERS_READ.value,
             Permission.ROLES_READ.value,
             Permission.DIRECTORIES_READ.value,
             Permission.DIRECTORIES_MANAGE.value,
+            Permission.PLANS_READ.value,
+            Permission.PLANS_MANAGE.value,
         ],
     ),
     RoleDefinition(

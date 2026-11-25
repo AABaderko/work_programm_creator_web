@@ -252,10 +252,464 @@ export interface paths {
         patch: operations["update_department_api_v1_departments__department_id__patch"];
         trace?: never;
     };
+    "/api/v1/educational-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список учебных планов */
+        get: operations["list_plans_api_v1_educational_plans_get"];
+        put?: never;
+        /** Создать учебный план вручную */
+        post: operations["create_plan_api_v1_educational_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/educational-plans/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Загрузить учебный план из файла .osf/.onf */
+        post: operations["import_plan_api_v1_educational_plans_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/educational-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Получить учебный план */
+        get: operations["get_plan_api_v1_educational_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        /** Удалить учебный план */
+        delete: operations["delete_plan_api_v1_educational_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        /** Редактировать учебный план */
+        patch: operations["update_plan_api_v1_educational_plans__plan_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/base-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Базовые разделы */
+        get: operations["list_base_sections_api_v1_base_sections_get"];
+        put?: never;
+        /** Создать базовый раздел */
+        post: operations["create_base_section_api_v1_base_sections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/base-sections/{section_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить базовый раздел */
+        delete: operations["delete_base_section_api_v1_base_sections__section_id__delete"];
+        options?: never;
+        head?: never;
+        /** Редактировать базовый раздел */
+        patch: operations["update_base_section_api_v1_base_sections__section_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/plan-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Разделы учебного плана */
+        get: operations["list_plan_sections_api_v1_plan_sections_get"];
+        put?: never;
+        /** Создать раздел учебного плана */
+        post: operations["create_plan_section_api_v1_plan_sections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plan-sections/{section_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить раздел учебного плана */
+        delete: operations["delete_plan_section_api_v1_plan_sections__section_id__delete"];
+        options?: never;
+        head?: never;
+        /** Редактировать раздел учебного плана */
+        patch: operations["update_plan_section_api_v1_plan_sections__section_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/competencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Компетенции плана */
+        get: operations["list_competencies_api_v1_competencies_get"];
+        put?: never;
+        /** Создать компетенцию */
+        post: operations["create_competency_api_v1_competencies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/competencies/{competency_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить компетенцию */
+        delete: operations["delete_competency_api_v1_competencies__competency_id__delete"];
+        options?: never;
+        head?: never;
+        /** Редактировать компетенцию */
+        patch: operations["update_competency_api_v1_competencies__competency_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/disciplines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Дисциплины плана */
+        get: operations["list_disciplines_api_v1_disciplines_get"];
+        put?: never;
+        /** Создать дисциплину */
+        post: operations["create_discipline_api_v1_disciplines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disciplines/{discipline_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить дисциплину */
+        delete: operations["delete_discipline_api_v1_disciplines__discipline_id__delete"];
+        options?: never;
+        head?: never;
+        /** Редактировать дисциплину */
+        patch: operations["update_discipline_api_v1_disciplines__discipline_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/discipline-semesters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Семестры дисциплины */
+        get: operations["list_discipline_semesters_api_v1_discipline_semesters_get"];
+        put?: never;
+        /** Создать семестр дисциплины */
+        post: operations["create_discipline_semester_api_v1_discipline_semesters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discipline-semesters/{semester_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить семестр дисциплины */
+        delete: operations["delete_discipline_semester_api_v1_discipline_semesters__semester_id__delete"];
+        options?: never;
+        head?: never;
+        /** Редактировать семестр дисциплины */
+        patch: operations["update_discipline_semester_api_v1_discipline_semesters__semester_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/discipline-controls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Аттестации дисциплины */
+        get: operations["list_discipline_controls_api_v1_discipline_controls_get"];
+        put?: never;
+        /** Создать аттестацию дисциплины */
+        post: operations["create_discipline_control_api_v1_discipline_controls_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discipline-controls/{control_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить аттестацию дисциплины */
+        delete: operations["delete_discipline_control_api_v1_discipline_controls__control_id__delete"];
+        options?: never;
+        head?: never;
+        /** Редактировать аттестацию дисциплины */
+        patch: operations["update_discipline_control_api_v1_discipline_controls__control_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/discipline-competencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Компетенции дисциплины */
+        get: operations["list_discipline_competencies_api_v1_discipline_competencies_get"];
+        put?: never;
+        /** Добавить компетенцию дисциплине */
+        post: operations["create_discipline_competency_api_v1_discipline_competencies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discipline-competencies/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить компетенцию дисциплины */
+        delete: operations["delete_discipline_competency_api_v1_discipline_competencies__link_id__delete"];
+        options?: never;
+        head?: never;
+        /** Редактировать компетенцию дисциплины */
+        patch: operations["update_discipline_competency_api_v1_discipline_competencies__link_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/practices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Практики плана */
+        get: operations["list_practices_api_v1_practices_get"];
+        put?: never;
+        /** Создать практику */
+        post: operations["create_practice_api_v1_practices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practices/{practice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить практику */
+        delete: operations["delete_practice_api_v1_practices__practice_id__delete"];
+        options?: never;
+        head?: never;
+        /** Редактировать практику */
+        patch: operations["update_practice_api_v1_practices__practice_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/practice-semesters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Семестры практики */
+        get: operations["list_practice_semesters_api_v1_practice_semesters_get"];
+        put?: never;
+        /** Создать семестр практики */
+        post: operations["create_practice_semester_api_v1_practice_semesters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-semesters/{semester_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить семестр практики */
+        delete: operations["delete_practice_semester_api_v1_practice_semesters__semester_id__delete"];
+        options?: never;
+        head?: never;
+        /** Редактировать семестр практики */
+        patch: operations["update_practice_semester_api_v1_practice_semesters__semester_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/practice-competencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Компетенции практики */
+        get: operations["list_practice_competencies_api_v1_practice_competencies_get"];
+        put?: never;
+        /** Добавить компетенцию практике */
+        post: operations["create_practice_competency_api_v1_practice_competencies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-competencies/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Удалить компетенцию практики */
+        delete: operations["delete_practice_competency_api_v1_practice_competencies__link_id__delete"];
+        options?: never;
+        head?: never;
+        /** Редактировать компетенцию практики */
+        patch: operations["update_practice_competency_api_v1_practice_competencies__link_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * BaseSectionCreate
+         * @description Создание базового раздела (id — код из файла).
+         */
+        BaseSectionCreate: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Parent Id */
+            parent_id?: number | null;
+        };
+        /**
+         * BaseSectionRead
+         * @description Базовый раздел (постоянный справочник).
+         */
+        BaseSectionRead: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Parent Id */
+            parent_id: number | null;
+        };
+        /**
+         * BaseSectionUpdate
+         * @description Редактирование базового раздела.
+         */
+        BaseSectionUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Parent Id */
+            parent_id?: number | null;
+        };
         /** BearerResponse */
         BearerResponse: {
             /** Access Token */
@@ -286,6 +740,15 @@ export interface components {
              * Format: password
              */
             client_secret?: string | null;
+        };
+        /** Body_import_plan_api_v1_educational_plans_import_post */
+        Body_import_plan_api_v1_educational_plans_import_post: {
+            /** File */
+            file: string;
+            /** Group */
+            group?: string | null;
+            /** File Changed At */
+            file_changed_at?: string | null;
         };
         /**
          * CmkCreate
@@ -342,6 +805,55 @@ export interface components {
             /** Chair Id */
             chair_id?: string | null;
         };
+        /** CompetencyCreate */
+        CompetencyCreate: {
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /** Code */
+            code: string;
+            /** Index */
+            index: string;
+            /** Name */
+            name: string;
+        };
+        /** CompetencyList */
+        CompetencyList: {
+            /** Items */
+            items: components["schemas"]["CompetencyRead"][];
+            /** Total */
+            total: number;
+        };
+        /** CompetencyRead */
+        CompetencyRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /** Code */
+            code: string;
+            /** Index */
+            index: string;
+            /** Name */
+            name: string;
+        };
+        /** CompetencyUpdate */
+        CompetencyUpdate: {
+            /** Code */
+            code?: string | null;
+            /** Index */
+            index?: string | null;
+            /** Name */
+            name?: string | null;
+        };
         /**
          * DepartmentCreate
          * @description Создание отделения.
@@ -397,6 +909,463 @@ export interface components {
             /** Head Id */
             head_id?: string | null;
         };
+        /** DisciplineCompetencyCreate */
+        DisciplineCompetencyCreate: {
+            /**
+             * Discipline Id
+             * Format: uuid4
+             */
+            discipline_id: string;
+            /**
+             * Competency Id
+             * Format: uuid4
+             */
+            competency_id: string;
+        };
+        /** DisciplineCompetencyList */
+        DisciplineCompetencyList: {
+            /** Items */
+            items: components["schemas"]["DisciplineCompetencyRead"][];
+            /** Total */
+            total: number;
+        };
+        /** DisciplineCompetencyRead */
+        DisciplineCompetencyRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Discipline Id
+             * Format: uuid4
+             */
+            discipline_id: string;
+            /**
+             * Competency Id
+             * Format: uuid4
+             */
+            competency_id: string;
+        };
+        /** DisciplineCompetencyUpdate */
+        DisciplineCompetencyUpdate: {
+            /** Competency Id */
+            competency_id?: string | null;
+        };
+        /** DisciplineControlCreate */
+        DisciplineControlCreate: {
+            /**
+             * Discipline Id
+             * Format: uuid4
+             */
+            discipline_id: string;
+            /**
+             * Semester Id
+             * Format: uuid4
+             */
+            semester_id: string;
+            /**
+             * Control Type
+             * @enum {integer}
+             */
+            control_type: 1 | 2 | 3 | 4 | 5 | 100;
+        };
+        /** DisciplineControlList */
+        DisciplineControlList: {
+            /** Items */
+            items: components["schemas"]["DisciplineControlRead"][];
+            /** Total */
+            total: number;
+        };
+        /** DisciplineControlRead */
+        DisciplineControlRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Discipline Id
+             * Format: uuid4
+             */
+            discipline_id: string;
+            /**
+             * Semester Id
+             * Format: uuid4
+             */
+            semester_id: string;
+            /** Control Type */
+            control_type: number;
+            /** Type Name */
+            readonly type_name: string;
+        };
+        /** DisciplineControlUpdate */
+        DisciplineControlUpdate: {
+            /** Semester Id */
+            semester_id?: string | null;
+            /** Control Type */
+            control_type?: (1 | 2 | 3 | 4 | 5 | 100) | null;
+        };
+        /** DisciplineCreate */
+        DisciplineCreate: {
+            /** Total Hours */
+            total_hours?: number | null;
+            /** Self Study Hours */
+            self_study_hours?: number | null;
+            /** Consultation Hours */
+            consultation_hours?: number | null;
+            /** Mandatory Hours */
+            mandatory_hours?: number | null;
+            /** Theory Hours */
+            theory_hours?: number | null;
+            /** Practice Hours */
+            practice_hours?: number | null;
+            /** Lab Hours */
+            lab_hours?: number | null;
+            /** Seminar Hours */
+            seminar_hours?: number | null;
+            /** Individual Hours */
+            individual_hours?: number | null;
+            /** Group Hours */
+            group_hours?: number | null;
+            /** Course Project Hours */
+            course_project_hours?: number | null;
+            /** Attestation Hours */
+            attestation_hours?: number | null;
+            /** Project Hours */
+            project_hours?: number | null;
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /** Section Id */
+            section_id?: string | null;
+            /** Index */
+            index?: string | null;
+            /** Name */
+            name: string;
+        };
+        /** DisciplineList */
+        DisciplineList: {
+            /** Items */
+            items: components["schemas"]["DisciplineRead"][];
+            /** Total */
+            total: number;
+        };
+        /** DisciplineRead */
+        DisciplineRead: {
+            /** Total Hours */
+            total_hours?: number | null;
+            /** Self Study Hours */
+            self_study_hours?: number | null;
+            /** Consultation Hours */
+            consultation_hours?: number | null;
+            /** Mandatory Hours */
+            mandatory_hours?: number | null;
+            /** Theory Hours */
+            theory_hours?: number | null;
+            /** Practice Hours */
+            practice_hours?: number | null;
+            /** Lab Hours */
+            lab_hours?: number | null;
+            /** Seminar Hours */
+            seminar_hours?: number | null;
+            /** Individual Hours */
+            individual_hours?: number | null;
+            /** Group Hours */
+            group_hours?: number | null;
+            /** Course Project Hours */
+            course_project_hours?: number | null;
+            /** Attestation Hours */
+            attestation_hours?: number | null;
+            /** Project Hours */
+            project_hours?: number | null;
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /** Section Id */
+            section_id: string | null;
+            /** Index */
+            index: string | null;
+            /** Name */
+            name: string;
+        };
+        /** DisciplineSemesterCreate */
+        DisciplineSemesterCreate: {
+            /** Self Study Hours */
+            self_study_hours?: number | null;
+            /** Consultation Hours */
+            consultation_hours?: number | null;
+            /** Total Hours */
+            total_hours?: number | null;
+            /** Lecture Hours */
+            lecture_hours?: number | null;
+            /** Practice Hours */
+            practice_hours?: number | null;
+            /** Lab Hours */
+            lab_hours?: number | null;
+            /** Seminar Hours */
+            seminar_hours?: number | null;
+            /** Individual Hours */
+            individual_hours?: number | null;
+            /** Group Hours */
+            group_hours?: number | null;
+            /** Course Project Hours */
+            course_project_hours?: number | null;
+            /** Attestation Hours */
+            attestation_hours?: number | null;
+            /** Project Hours */
+            project_hours?: number | null;
+            /**
+             * Discipline Id
+             * Format: uuid4
+             */
+            discipline_id: string;
+            /** Number */
+            number: number;
+        };
+        /** DisciplineSemesterList */
+        DisciplineSemesterList: {
+            /** Items */
+            items: components["schemas"]["DisciplineSemesterRead"][];
+            /** Total */
+            total: number;
+        };
+        /** DisciplineSemesterRead */
+        DisciplineSemesterRead: {
+            /** Self Study Hours */
+            self_study_hours?: number | null;
+            /** Consultation Hours */
+            consultation_hours?: number | null;
+            /** Total Hours */
+            total_hours?: number | null;
+            /** Lecture Hours */
+            lecture_hours?: number | null;
+            /** Practice Hours */
+            practice_hours?: number | null;
+            /** Lab Hours */
+            lab_hours?: number | null;
+            /** Seminar Hours */
+            seminar_hours?: number | null;
+            /** Individual Hours */
+            individual_hours?: number | null;
+            /** Group Hours */
+            group_hours?: number | null;
+            /** Course Project Hours */
+            course_project_hours?: number | null;
+            /** Attestation Hours */
+            attestation_hours?: number | null;
+            /** Project Hours */
+            project_hours?: number | null;
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Discipline Id
+             * Format: uuid4
+             */
+            discipline_id: string;
+            /** Number */
+            number: number;
+        };
+        /** DisciplineSemesterUpdate */
+        DisciplineSemesterUpdate: {
+            /** Self Study Hours */
+            self_study_hours?: number | null;
+            /** Consultation Hours */
+            consultation_hours?: number | null;
+            /** Total Hours */
+            total_hours?: number | null;
+            /** Lecture Hours */
+            lecture_hours?: number | null;
+            /** Practice Hours */
+            practice_hours?: number | null;
+            /** Lab Hours */
+            lab_hours?: number | null;
+            /** Seminar Hours */
+            seminar_hours?: number | null;
+            /** Individual Hours */
+            individual_hours?: number | null;
+            /** Group Hours */
+            group_hours?: number | null;
+            /** Course Project Hours */
+            course_project_hours?: number | null;
+            /** Attestation Hours */
+            attestation_hours?: number | null;
+            /** Project Hours */
+            project_hours?: number | null;
+            /** Number */
+            number?: number | null;
+        };
+        /** DisciplineUpdate */
+        DisciplineUpdate: {
+            /** Total Hours */
+            total_hours?: number | null;
+            /** Self Study Hours */
+            self_study_hours?: number | null;
+            /** Consultation Hours */
+            consultation_hours?: number | null;
+            /** Mandatory Hours */
+            mandatory_hours?: number | null;
+            /** Theory Hours */
+            theory_hours?: number | null;
+            /** Practice Hours */
+            practice_hours?: number | null;
+            /** Lab Hours */
+            lab_hours?: number | null;
+            /** Seminar Hours */
+            seminar_hours?: number | null;
+            /** Individual Hours */
+            individual_hours?: number | null;
+            /** Group Hours */
+            group_hours?: number | null;
+            /** Course Project Hours */
+            course_project_hours?: number | null;
+            /** Attestation Hours */
+            attestation_hours?: number | null;
+            /** Project Hours */
+            project_hours?: number | null;
+            /** Section Id */
+            section_id?: string | null;
+            /** Index */
+            index?: string | null;
+            /** Name */
+            name?: string | null;
+        };
+        /**
+         * EducationalPlanCreate
+         * @description Создание учебного плана вручную.
+         */
+        EducationalPlanCreate: {
+            /** File Name */
+            file_name: string;
+            /** Group Name */
+            group_name?: string | null;
+            /** Spec Code */
+            spec_code: string;
+            /** Spec Name */
+            spec_name: string;
+            /**
+             * Fgos Version
+             * @default 4
+             * @constant
+             */
+            fgos_version: "4";
+            /**
+             * Document Type
+             * @enum {string}
+             */
+            document_type: "спо" | "нпо";
+            /**
+             * Ed Form
+             * @enum {string}
+             */
+            ed_form: "очная" | "заочная";
+            /** Year Begin */
+            year_begin: number;
+            /** Fgos Number */
+            fgos_number?: string | null;
+            /** Fgos Date */
+            fgos_date?: string | null;
+            /** Ratif Number */
+            ratif_number?: string | null;
+            /** Ratif Date */
+            ratif_date?: string | null;
+            /** Changed At */
+            changed_at?: string | null;
+        };
+        /**
+         * EducationalPlanList
+         * @description Список учебных планов с пагинацией.
+         */
+        EducationalPlanList: {
+            /** Items */
+            items: components["schemas"]["EducationalPlanRead"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * EducationalPlanRead
+         * @description Учебный план в таблице справочников.
+         */
+        EducationalPlanRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** File Name */
+            file_name: string;
+            /** Group Name */
+            group_name: string | null;
+            /** Spec Code */
+            spec_code: string;
+            /** Spec Name */
+            spec_name: string;
+            /** Fgos Version */
+            fgos_version: string;
+            /** Document Type */
+            document_type: string;
+            /** Ed Form */
+            ed_form: string;
+            /** Year Begin */
+            year_begin: number;
+            /** Fgos Number */
+            fgos_number: string | null;
+            /** Fgos Date */
+            fgos_date: string | null;
+            /** Ratif Number */
+            ratif_number: string | null;
+            /** Ratif Date */
+            ratif_date: string | null;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /** Changed At */
+            changed_at: string | null;
+        };
+        /**
+         * EducationalPlanUpdate
+         * @description Редактирование метаданных учебного плана.
+         */
+        EducationalPlanUpdate: {
+            /** File Name */
+            file_name?: string | null;
+            /** Group Name */
+            group_name?: string | null;
+            /** Spec Code */
+            spec_code?: string | null;
+            /** Spec Name */
+            spec_name?: string | null;
+            /** Document Type */
+            document_type?: ("спо" | "нпо") | null;
+            /** Ed Form */
+            ed_form?: ("очная" | "заочная") | null;
+            /** Year Begin */
+            year_begin?: number | null;
+            /** Fgos Number */
+            fgos_number?: string | null;
+            /** Fgos Date */
+            fgos_date?: string | null;
+            /** Ratif Number */
+            ratif_number?: string | null;
+            /** Ratif Date */
+            ratif_date?: string | null;
+            /** Changed At */
+            changed_at?: string | null;
+        };
         /** ErrorModel */
         ErrorModel: {
             /** Detail */
@@ -418,6 +1387,70 @@ export interface components {
             code: string;
             /** Description */
             description: string;
+        };
+        /**
+         * PlanSectionCreate
+         * @description Создание раздела учебного плана.
+         */
+        PlanSectionCreate: {
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /** Number */
+            number: number;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Group Code */
+            group_code?: number | null;
+        };
+        /** PlanSectionList */
+        PlanSectionList: {
+            /** Items */
+            items: components["schemas"]["PlanSectionRead"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * PlanSectionRead
+         * @description Раздел учебного плана.
+         */
+        PlanSectionRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /** Number */
+            number: number;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Group Code */
+            group_code: number | null;
+        };
+        /**
+         * PlanSectionUpdate
+         * @description Редактирование раздела учебного плана.
+         */
+        PlanSectionUpdate: {
+            /** Number */
+            number?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Group Code */
+            group_code?: number | null;
         };
         /**
          * PositionCreate
@@ -464,6 +1497,159 @@ export interface components {
             code?: string | null;
             /** Name */
             name?: string | null;
+        };
+        /** PracticeCompetencyCreate */
+        PracticeCompetencyCreate: {
+            /**
+             * Practice Id
+             * Format: uuid4
+             */
+            practice_id: string;
+            /**
+             * Competency Id
+             * Format: uuid4
+             */
+            competency_id: string;
+        };
+        /** PracticeCompetencyList */
+        PracticeCompetencyList: {
+            /** Items */
+            items: components["schemas"]["PracticeCompetencyRead"][];
+            /** Total */
+            total: number;
+        };
+        /** PracticeCompetencyRead */
+        PracticeCompetencyRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Practice Id
+             * Format: uuid4
+             */
+            practice_id: string;
+            /**
+             * Competency Id
+             * Format: uuid4
+             */
+            competency_id: string;
+        };
+        /** PracticeCompetencyUpdate */
+        PracticeCompetencyUpdate: {
+            /** Competency Id */
+            competency_id?: string | null;
+        };
+        /** PracticeCreate */
+        PracticeCreate: {
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /** Section Id */
+            section_id?: string | null;
+            /** Index */
+            index?: string | null;
+            /** Name */
+            name: string;
+            /** Total Hours */
+            total_hours?: number | null;
+        };
+        /** PracticeList */
+        PracticeList: {
+            /** Items */
+            items: components["schemas"]["PracticeRead"][];
+            /** Total */
+            total: number;
+        };
+        /** PracticeRead */
+        PracticeRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /** Section Id */
+            section_id: string | null;
+            /** Index */
+            index: string | null;
+            /** Name */
+            name: string;
+            /** Total Hours */
+            total_hours: number | null;
+        };
+        /** PracticeSemesterCreate */
+        PracticeSemesterCreate: {
+            /**
+             * Practice Id
+             * Format: uuid4
+             */
+            practice_id: string;
+            /** Number */
+            number: number;
+            /** Hours */
+            hours?: number | null;
+            /** Weeks */
+            weeks?: number | null;
+            /** Cwe */
+            cwe?: number | null;
+        };
+        /** PracticeSemesterList */
+        PracticeSemesterList: {
+            /** Items */
+            items: components["schemas"]["PracticeSemesterRead"][];
+            /** Total */
+            total: number;
+        };
+        /** PracticeSemesterRead */
+        PracticeSemesterRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Practice Id
+             * Format: uuid4
+             */
+            practice_id: string;
+            /** Number */
+            number: number;
+            /** Hours */
+            hours: number | null;
+            /** Weeks */
+            weeks: number | null;
+            /** Cwe */
+            cwe: number | null;
+        };
+        /** PracticeSemesterUpdate */
+        PracticeSemesterUpdate: {
+            /** Number */
+            number?: number | null;
+            /** Hours */
+            hours?: number | null;
+            /** Weeks */
+            weeks?: number | null;
+            /** Cwe */
+            cwe?: number | null;
+        };
+        /** PracticeUpdate */
+        PracticeUpdate: {
+            /** Section Id */
+            section_id?: string | null;
+            /** Index */
+            index?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Total Hours */
+            total_hours?: number | null;
         };
         /**
          * RoleRead
@@ -1388,6 +2574,1488 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DepartmentRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_educational_plans_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                group_name?: string | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EducationalPlanList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_api_v1_educational_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EducationalPlanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EducationalPlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_plan_api_v1_educational_plans_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_plan_api_v1_educational_plans_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EducationalPlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_api_v1_educational_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EducationalPlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_api_v1_educational_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_api_v1_educational_plans__plan_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EducationalPlanUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EducationalPlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_base_sections_api_v1_base_sections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseSectionRead"][];
+                };
+            };
+        };
+    };
+    create_base_section_api_v1_base_sections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BaseSectionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseSectionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_base_section_api_v1_base_sections__section_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_base_section_api_v1_base_sections__section_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BaseSectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseSectionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plan_sections_api_v1_plan_sections_get: {
+        parameters: {
+            query: {
+                plan_id: string;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanSectionList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_section_api_v1_plan_sections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanSectionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanSectionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_plan_section_api_v1_plan_sections__section_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_section_api_v1_plan_sections__section_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanSectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanSectionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_competencies_api_v1_competencies_get: {
+        parameters: {
+            query: {
+                plan_id: string;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetencyList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_competency_api_v1_competencies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompetencyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetencyRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_competency_api_v1_competencies__competency_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_competency_api_v1_competencies__competency_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompetencyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetencyRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_disciplines_api_v1_disciplines_get: {
+        parameters: {
+            query: {
+                plan_id: string;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_discipline_api_v1_disciplines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisciplineCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_discipline_api_v1_disciplines__discipline_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discipline_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_discipline_api_v1_disciplines__discipline_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discipline_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisciplineUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_discipline_semesters_api_v1_discipline_semesters_get: {
+        parameters: {
+            query: {
+                discipline_id: string;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineSemesterList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_discipline_semester_api_v1_discipline_semesters_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisciplineSemesterCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineSemesterRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_discipline_semester_api_v1_discipline_semesters__semester_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                semester_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_discipline_semester_api_v1_discipline_semesters__semester_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                semester_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisciplineSemesterUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineSemesterRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_discipline_controls_api_v1_discipline_controls_get: {
+        parameters: {
+            query: {
+                discipline_id: string;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineControlList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_discipline_control_api_v1_discipline_controls_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisciplineControlCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineControlRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_discipline_control_api_v1_discipline_controls__control_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                control_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_discipline_control_api_v1_discipline_controls__control_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                control_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisciplineControlUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineControlRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_discipline_competencies_api_v1_discipline_competencies_get: {
+        parameters: {
+            query: {
+                discipline_id: string;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineCompetencyList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_discipline_competency_api_v1_discipline_competencies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisciplineCompetencyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineCompetencyRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_discipline_competency_api_v1_discipline_competencies__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_discipline_competency_api_v1_discipline_competencies__link_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisciplineCompetencyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisciplineCompetencyRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_practices_api_v1_practices_get: {
+        parameters: {
+            query: {
+                plan_id: string;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_practice_api_v1_practices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_practice_api_v1_practices__practice_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_practice_api_v1_practices__practice_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_practice_semesters_api_v1_practice_semesters_get: {
+        parameters: {
+            query: {
+                practice_id: string;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSemesterList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_practice_semester_api_v1_practice_semesters_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeSemesterCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSemesterRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_practice_semester_api_v1_practice_semesters__semester_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                semester_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_practice_semester_api_v1_practice_semesters__semester_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                semester_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeSemesterUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSemesterRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_practice_competencies_api_v1_practice_competencies_get: {
+        parameters: {
+            query: {
+                practice_id: string;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeCompetencyList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_practice_competency_api_v1_practice_competencies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeCompetencyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeCompetencyRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_practice_competency_api_v1_practice_competencies__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_practice_competency_api_v1_practice_competencies__link_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeCompetencyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeCompetencyRead"];
                 };
             };
             /** @description Validation Error */

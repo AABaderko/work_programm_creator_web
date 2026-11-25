@@ -18,6 +18,7 @@ from app.repositories.department import DepartmentRepository
 from app.repositories.position import PositionRepository
 from app.repositories.role import RoleRepository
 from app.repositories.user import UserRepository
+from app.services.plan_section import seed_base_sections
 
 
 async def seed_roles(session: AsyncSession) -> dict[str, Role]:
@@ -110,3 +111,4 @@ async def init_db(session: AsyncSession, settings: Settings) -> None:
     await seed_positions(session)
     await seed_departments(session)
     await seed_cmks(session)
+    await seed_base_sections(session)
