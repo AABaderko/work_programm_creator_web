@@ -30,6 +30,7 @@ export function useCreateEducationalPlanMutation() {
     mutationFn: (payload: CreateEducationalPlanRequest) => educationalPlanApi.create(payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.educationalPlans })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.specialtyDepartments })
     },
   })
 }
@@ -40,6 +41,7 @@ export function useImportEducationalPlanMutation() {
     mutationFn: (payload: ImportEducationalPlanRequest) => educationalPlanApi.import(payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.educationalPlans })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.specialtyDepartments })
     },
   })
 }
@@ -51,6 +53,7 @@ export function useUpdateEducationalPlanMutation() {
       educationalPlanApi.update(id, payload),
     onSuccess: async (_plan, variables) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.educationalPlans })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.specialtyDepartments })
       await queryClient.invalidateQueries({ queryKey: queryKeys.educationalPlan(variables.id) })
     },
   })
@@ -62,6 +65,7 @@ export function useDeleteEducationalPlanMutation() {
     mutationFn: (id: string) => educationalPlanApi.remove(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.educationalPlans })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.specialtyDepartments })
     },
   })
 }

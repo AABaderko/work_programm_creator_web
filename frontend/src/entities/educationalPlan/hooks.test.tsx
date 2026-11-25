@@ -3,21 +3,30 @@ import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-const { listMock, createMock } = vi.hoisted(() => ({
+const { listMock, createMock, importMock, updateMock, removeMock } = vi.hoisted(() => ({
   listMock: vi.fn(),
   createMock: vi.fn(),
+  importMock: vi.fn(),
+  updateMock: vi.fn(),
+  removeMock: vi.fn(),
 }))
 
 vi.mock('@/entities/educationalPlan/api', () => ({
   educationalPlanApi: {
     list: listMock,
     create: createMock,
+    import: importMock,
+    update: updateMock,
+    remove: removeMock,
   },
 }))
 
 import {
   useCreateEducationalPlanMutation,
+  useDeleteEducationalPlanMutation,
   useEducationalPlansQuery,
+  useImportEducationalPlanMutation,
+  useUpdateEducationalPlanMutation,
 } from '@/entities/educationalPlan/hooks'
 
 function createWrapper(queryClient: QueryClient) {
@@ -81,5 +90,45 @@ describe('educationalPlan hooks', () => {
     })
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['educational-plans'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['specialty-departments'] })
+  })
+
+  it('обновляет коды специальностей после импорта плана', async () => {
+    importMock.mockResolvedValueOnce({ id: 'plan-imported' })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useImportEducationalPlanMutation(), {
+      wrapper: createWrapper(queryClient),
+    })
+
+    await result.current.mutateAsync({ file: new File(['x'], 'plan.osf') })
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['specialty-departments'] })
+  })
+
+  it('обновляет коды специальностей после редактирования плана', async () => {
+    updateMock.mockResolvedValueOnce({ id: 'plan-3' })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useUpdateEducationalPlanMutation(), {
+      wrapper: createWrapper(queryClient),
+    })
+
+    await result.current.mutateAsync({ id: 'plan-3', payload: { spec_code: '09.02.06' } })
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['specialty-departments'] })
+  })
+
+  it('обновляет коды специальностей после удаления плана', async () => {
+    removeMock.mockResolvedValueOnce(undefined)
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useDeleteEducationalPlanMutation(), {
+      wrapper: createWrapper(queryClient),
+    })
+
+    await result.current.mutateAsync('plan-4')
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['specialty-departments'] })
   })
 })
