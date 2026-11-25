@@ -19,6 +19,7 @@ from app.services.practice import (
     PracticeService,
 )
 from app.services.role import RoleService
+from app.services.specialty_department import SpecialtyDepartmentService
 from app.services.user import UserService
 
 __all__ = [
@@ -37,6 +38,7 @@ __all__ = [
     "PracticeSemesterService",
     "PracticeService",
     "RoleService",
+    "SpecialtyDepartmentService",
     "UserManager",
     "UserService",
 ]

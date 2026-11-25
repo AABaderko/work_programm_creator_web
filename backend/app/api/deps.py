@@ -35,6 +35,7 @@ from app.services.practice import (
     PracticeService,
 )
 from app.services.role import RoleService
+from app.services.specialty_department import SpecialtyDepartmentService
 from app.services.user import UserService
 
 fastapi_users = FastAPIUsers[User, uuid.UUID](
@@ -107,6 +108,12 @@ async def get_educational_plan_service(
     return EducationalPlanService(session)
 
 
+async def get_specialty_department_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> SpecialtyDepartmentService:
+    return SpecialtyDepartmentService(session)
+
+
 async def get_base_section_service(
     session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> BaseSectionService:
@@ -172,6 +179,9 @@ RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
 PositionServiceDep = Annotated[PositionService, Depends(get_position_service)]
 CmkServiceDep = Annotated[CmkService, Depends(get_cmk_service)]
 DepartmentServiceDep = Annotated[DepartmentService, Depends(get_department_service)]
+SpecialtyDepartmentServiceDep = Annotated[
+    SpecialtyDepartmentService, Depends(get_specialty_department_service)
+]
 EducationalPlanServiceDep = Annotated[EducationalPlanService, Depends(get_educational_plan_service)]
 BaseSectionServiceDep = Annotated[BaseSectionService, Depends(get_base_section_service)]
 PlanSectionServiceDep = Annotated[PlanSectionService, Depends(get_plan_section_service)]

@@ -14,6 +14,7 @@ from app.models.plan_section import BaseSection, PlanSection
 from app.models.position import Position
 from app.models.practice import Practice, PracticeCompetency, PracticeSemester
 from app.models.role import Role
+from app.models.specialty_department import SpecialtyDepartment
 from app.models.user import User
 
 __all__ = [
@@ -32,5 +33,6 @@ __all__ = [
     "PracticeCompetency",
     "PracticeSemester",
     "Role",
+    "SpecialtyDepartment",
     "User",
 ]

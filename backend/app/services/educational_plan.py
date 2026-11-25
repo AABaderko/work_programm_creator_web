@@ -19,6 +19,7 @@ from app.models.educational_plan import EducationalPlan
 from app.models.plan_section import PlanSection
 from app.models.practice import Practice, PracticeCompetency, PracticeSemester
 from app.repositories.educational_plan import EducationalPlanRepository
+from app.repositories.specialty_department import SpecialtyDepartmentRepository
 from app.schemas.educational_plan import EducationalPlanCreate, EducationalPlanUpdate
 from app.schemas.plan_import import DisciplineImport, PracticeImport
 from app.services.plan_import import parse_plan
@@ -36,6 +37,7 @@ class EducationalPlanService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
         self._plans = EducationalPlanRepository(session)
+        self._specialties = SpecialtyDepartmentRepository(session)
 
     async def list_plans(
         self,
@@ -60,6 +62,7 @@ class EducationalPlanService:
         for key in ("fgos_date", "ratif_date", "changed_at"):
             if data.get(key) is not None:
                 data[key] = _utc(data[key])
+        await self._specialties.ensure_code(payload.spec_code)
         plan = EducationalPlan(**data)
         self._session.add(plan)
         await self._session.commit()
@@ -102,6 +105,7 @@ class EducationalPlanService:
             raise ValidationError(
                 "В названии файла не указана группа. Заполните поле «Группа» и повторите загрузку"
             )
+        await self._specialties.ensure_code(parsed.spec_code)
         identity = {
             "group_name": resolved_group,
             "spec_code": parsed.spec_code,

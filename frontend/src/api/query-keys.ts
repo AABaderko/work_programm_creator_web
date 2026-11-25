@@ -8,6 +8,7 @@ export const queryKeys = {
   positions: ['positions'] as const,
   cmks: ['cmks'] as const,
   departments: ['departments'] as const,
+  specialtyDepartments: ['specialty-departments'] as const,
   userList: (params: UserQuery) => [...queryKeys.users, 'list', params] as const,
   educationalPlans: ['educational-plans'] as const,
   educationalPlanList: (params: EducationalPlanQuery) =>

@@ -11,6 +11,7 @@ import HomePage from '@/pages/home-page'
 import LoginPage from '@/pages/login-page'
 import NotFoundPage from '@/pages/not-found-page'
 import PositionsPage from '@/pages/positions-page'
+import SpecialtyDepartmentsPage from '@/pages/specialty-departments-page'
 import UsersPage from '@/pages/users-page'
 
 export const router = createBrowserRouter([
@@ -53,6 +54,14 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission="directories:read">
             <CmksPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/specialty-departments',
+        element: (
+          <RequirePermission permission="directories:read">
+            <SpecialtyDepartmentsPage />
           </RequirePermission>
         ),
       },

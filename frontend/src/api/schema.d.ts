@@ -252,6 +252,40 @@ export interface paths {
         patch: operations["update_department_api_v1_departments__department_id__patch"];
         trace?: never;
     };
+    "/api/v1/specialty-departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список кодов специальностей */
+        get: operations["list_specialties_api_v1_specialty_departments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialty-departments/{specialty_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Назначить отделение коду специальности */
+        patch: operations["assign_department_api_v1_specialty_departments__specialty_id__patch"];
+        trace?: never;
+    };
     "/api/v1/educational-plans": {
         parameters: {
             query?: never;
@@ -1692,6 +1726,39 @@ export interface components {
             is_system: boolean;
         };
         /**
+         * SpecialtyDepartmentList
+         * @description Список кодов специальностей.
+         */
+        SpecialtyDepartmentList: {
+            /** Items */
+            items: components["schemas"]["SpecialtyDepartmentRead"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * SpecialtyDepartmentRead
+         * @description Код специальности с отделением.
+         */
+        SpecialtyDepartmentRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Spec Code */
+            spec_code: string;
+            /** Department Id */
+            department_id: string | null;
+        };
+        /**
+         * SpecialtyDepartmentUpdate
+         * @description Назначение отделения. Явный null сбрасывает отделение.
+         */
+        SpecialtyDepartmentUpdate: {
+            /** Department Id */
+            department_id?: string | null;
+        };
+        /**
          * UserCreate
          * @description Создание пользователя администратором.
          */
@@ -2581,6 +2648,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DepartmentRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_specialties_api_v1_specialty_departments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyDepartmentList"];
+                };
+            };
+        };
+    };
+    assign_department_api_v1_specialty_departments__specialty_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                specialty_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpecialtyDepartmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpecialtyDepartmentRead"];
                 };
             };
             /** @description Validation Error */
