@@ -9,24 +9,18 @@ import type {
 const { mutateMock } = vi.hoisted(() => ({ mutateMock: vi.fn() }))
 
 vi.mock('@/entities/educationalPlan/hooks', () => ({
-  useImportEducationalPlanMutation: () => ({ mutateAsync: mutateMock, isPending: false }),
-}))
-
-vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  useImportEducationalPlanMutation: () => ({ mutateAsync: mutateMock }),
 }))
 
 import { PlanUploadForm } from '@/features/plans/plan-upload-form'
 
-function groupError(): AxiosError {
+function apiError(message: string): AxiosError {
   const response = {
     status: 400,
     statusText: 'Bad Request',
     headers: {},
     config: {},
-    data: {
-      detail: 'В названии файла не указана группа. Заполните поле «Группа» и повторите загрузку',
-    },
+    data: { detail: message },
   } as unknown as AxiosResponse<{ detail: string }>
   return new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, response)
 }
@@ -49,34 +43,84 @@ const uploadedPlan = {
   changed_at: null,
 } as EducationalPlan
 
+function planFile(name: string): File {
+  return new File(['<Document />'], name, {
+    type: 'application/xml',
+    lastModified: 1_700_000_000_000,
+  })
+}
+
+function fileInput(): HTMLInputElement {
+  return screen.getByLabelText('Файлы учебных планов')
+}
+
 describe('PlanUploadForm', () => {
-  it('highlights the group field after a group error and retries with file_changed_at', async () => {
+  it('показывает выбранные файлы списком и подставляет группу из имени', () => {
+    render(<PlanUploadForm />)
+
+    fireEvent.change(fileInput(), {
+      target: {
+        files: [planFile('000группа 956_название.osf'), planFile('план.osf')],
+      },
+    })
+
+    expect(screen.getByText('000группа 956_название.osf')).toBeInTheDocument()
+    expect(screen.getByText('план.osf')).toBeInTheDocument()
+    const groupFields = screen.getAllByPlaceholderText('Группа') as HTMLInputElement[]
+    expect(groupFields[0]?.value).toBe('956')
+    expect(groupFields[1]?.value).toBe('')
+    expect(screen.getAllByText('Ожидает загрузки')).toHaveLength(2)
+  })
+
+  it('открывает выбор файлов отдельной кнопкой и добавляет файлы перетаскиванием', () => {
+    const clickSpy = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    render(<PlanUploadForm />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Выбрать файлы' }))
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+    clickSpy.mockRestore()
+
+    const dropZone = screen.getByRole('group', { name: 'Область загрузки файлов' })
+    fireEvent.drop(dropZone, { dataTransfer: { files: [planFile('план.osf')] } })
+    expect(screen.getByText('план.osf')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Убрать план.osf' }))
+    expect(screen.queryByText('план.osf')).toBeNull()
+  })
+
+  it('загружает файлы, показывает ошибки, завершает и очищает список', async () => {
     mutateMock.mockReset()
-    mutateMock.mockRejectedValueOnce(groupError())
     mutateMock.mockResolvedValueOnce(uploadedPlan)
+    mutateMock.mockRejectedValueOnce(apiError('Неверный XML'))
 
     render(<PlanUploadForm />)
 
-    const file = new File(['<Document />'], 'plan.osf', {
-      type: 'application/xml',
-      lastModified: 1_700_000_000_000,
+    fireEvent.change(fileInput(), {
+      target: {
+        files: [planFile('000группа 956_название.osf'), planFile('план.osf')],
+      },
     })
-    fireEvent.change(screen.getByLabelText(/Файл учебного плана/i), {
-      target: { files: [file] },
+    fireEvent.change(screen.getAllByPlaceholderText('Группа')[1] as HTMLInputElement, {
+      target: { value: 'Т-101' },
     })
-    fireEvent.click(screen.getByRole('button', { name: /Загрузить план/i }))
-
-    const groupInput = await screen.findByLabelText(/Группа/i)
-    await waitFor(() => expect(groupInput).toHaveAttribute('aria-invalid', 'true'))
-    expect(screen.getByText(/Укажите группу и повторите загрузку/i)).toBeInTheDocument()
-
-    fireEvent.change(groupInput, { target: { value: 'Т-101' } })
-    fireEvent.click(screen.getByRole('button', { name: /Загрузить план/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Загрузить' }))
 
     await waitFor(() => expect(mutateMock).toHaveBeenCalledTimes(2))
-    const secondCall = mutateMock.mock.calls[1]?.[0] as ImportEducationalPlanRequest
-    expect(secondCall.file).toBe(file)
-    expect(secondCall.group).toBe('Т-101')
-    expect(secondCall.file_changed_at).toBe(new Date(file.lastModified).toISOString())
+    expect(screen.getByText('Загружен')).toBeInTheDocument()
+    expect(screen.getByText(/Ошибка: Неверный XML/)).toBeInTheDocument()
+
+    const calls = mutateMock.mock.calls.map((call) => call[0] as ImportEducationalPlanRequest)
+    expect(calls[0]?.group).toBe('956')
+    expect(calls[1]?.group).toBe('Т-101')
+    expect(calls[0]?.file_changed_at).toBe(new Date(1_700_000_000_000).toISOString())
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Завершить' })).toBeInTheDocument(),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Завершить' }))
+
+    await waitFor(() => expect(screen.queryByText('000группа 956_название.osf')).toBeNull())
+    expect(screen.queryByText('план.osf')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Загрузить' })).toBeDisabled()
   })
 })

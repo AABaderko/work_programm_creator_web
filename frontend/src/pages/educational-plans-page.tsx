@@ -56,7 +56,8 @@ export default function EducationalPlansPage(): JSX.Element {
           <CardHeader>
             <CardTitle className="text-xl">Загрузить учебный план</CardTitle>
             <CardDescription>
-              Если группа не указана в имени файла, заполните поле группы и повторите загрузку
+              Перетащите файлы или выберите их кнопкой. Группа подставится из имени файла — при
+              необходимости её можно изменить перед загрузкой
             </CardDescription>
           </CardHeader>
           <CardContent>

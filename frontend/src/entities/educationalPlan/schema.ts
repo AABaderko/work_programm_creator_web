@@ -25,18 +25,17 @@ export const educationalPlanFormSchema = z.object({
 
 export type EducationalPlanFormValues = z.infer<typeof educationalPlanFormSchema>
 
-/** Форма загрузки файла; группа обязательна только после ошибки импорта «не указана группа». */
-export const planUploadSchema = z.object({
-  file: z.custom<File | null>(
-    (value) => typeof File !== 'undefined' && value instanceof File,
-    'Выберите файл .osf или .onf',
+/** Очередь загрузки: каждый файл со своим полем группы. */
+export const planUploadQueueSchema = z.object({
+  items: z.array(
+    z.object({
+      file: z.custom<File>(
+        (value) => typeof File !== 'undefined' && value instanceof File,
+        'Выберите файл .osf или .onf',
+      ),
+      group: optionalText(100),
+    }),
   ),
-  group: optionalText(100),
 })
 
-export type PlanUploadFormValues = z.infer<typeof planUploadSchema>
-
-/** Та же форма после ошибки импорта: группа становится обязательной. */
-export const requiredGroupSchema = planUploadSchema.extend({
-  group: requiredText(100, 'группу'),
-})
+export type PlanUploadQueueFormValues = z.infer<typeof planUploadQueueSchema>

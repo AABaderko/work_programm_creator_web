@@ -1,16 +1,18 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Upload } from 'lucide-react'
-import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
+import { Check, Upload } from 'lucide-react'
+import { useFieldArray, useForm } from 'react-hook-form'
 import { getErrorMessage } from '@/api/errors'
 import { useImportEducationalPlanMutation } from '@/entities/educationalPlan/hooks'
+import { groupFromFileName } from '@/entities/educationalPlan/lib/group-from-file-name'
 import {
-  planUploadSchema,
-  requiredGroupSchema,
-  type PlanUploadFormValues,
+  planUploadQueueSchema,
+  type PlanUploadQueueFormValues,
 } from '@/entities/educationalPlan/schema'
 import type { EducationalPlan } from '@/entities/educationalPlan/types'
+import { PlanUploadFileItem } from '@/features/plans/plan-upload-file-item'
+import type { PlanUploadFileStatus, PlanUploadStatus } from '@/features/plans/plan-upload-types'
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { FormError } from '@/shared/ui/form-error'
 import { Input } from '@/shared/ui/input'
@@ -20,94 +22,170 @@ interface PlanUploadFormProps {
   onUploaded?: (plan: EducationalPlan) => void
 }
 
-/** Загрузка .osf/.onf; при ошибке «не указана группа» поле группы выделяется для повтора. */
-export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element {
-  const [groupRequired, setGroupRequired] = useState(false)
-  const [fileInputKey, setFileInputKey] = useState(0)
-  const uploadMutation = useImportEducationalPlanMutation()
-  const schema = groupRequired ? requiredGroupSchema : planUploadSchema
+function isFinishedState(state: PlanUploadStatus | undefined): boolean {
+  return state === 'success' || state === 'error'
+}
 
-  const form = useForm<PlanUploadFormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { file: null, group: '' },
+/** Очередь загрузки .osf/.onf: drag & drop, несколько файлов, статусы и завершение. */
+export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element {
+  const [dragging, setDragging] = useState(false)
+  const [statuses, setStatuses] = useState<Record<string, PlanUploadFileStatus>>({})
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const uploadMutation = useImportEducationalPlanMutation()
+
+  const form = useForm<PlanUploadQueueFormValues>({
+    resolver: zodResolver(planUploadQueueSchema),
+    defaultValues: { items: [] },
   })
+  const { fields, append, remove } = useFieldArray({ control: form.control, name: 'items' })
   const errors = form.formState.errors
 
-  const handleSubmit = async (values: PlanUploadFormValues): Promise<void> => {
-    const file = values.file
-    if (!(file instanceof File)) {
-      form.setError('file', { type: 'manual', message: 'Выберите файл .osf или .onf' })
+  const isUploading = fields.some((field) => statuses[field.id]?.state === 'uploading')
+  const finished =
+    fields.length > 0 && fields.every((field) => isFinishedState(statuses[field.id]?.state))
+
+  const setStatus = (id: string, status: PlanUploadFileStatus): void => {
+    setStatuses((current) => ({ ...current, [id]: status }))
+  }
+
+  const addFiles = (files: FileList | File[]): void => {
+    const incoming = Array.from(files)
+    if (incoming.length === 0) return
+    append(incoming.map((file) => ({ file, group: groupFromFileName(file.name) })))
+  }
+
+  const handleRemove = (index: number, id: string): void => {
+    if (isUploading) return
+    remove(index)
+    setStatuses((current) => {
+      const next = { ...current }
+      delete next[id]
+      return next
+    })
+  }
+
+  const handleSubmit = form.handleSubmit(async (values) => {
+    if (finished) {
+      form.reset({ items: [] })
+      setStatuses({})
       return
     }
 
-    try {
-      const plan = await uploadMutation.mutateAsync({
-        file,
-        group: values.group.trim() || undefined,
-        file_changed_at: new Date(file.lastModified).toISOString(),
-      })
-      toast.success('Учебный план загружен')
-      setGroupRequired(false)
-      form.reset({ file: null, group: '' })
-      form.clearErrors()
-      setFileInputKey((key) => key + 1)
-      onUploaded?.(plan)
-    } catch (error) {
-      const message = getErrorMessage(error, 'Не удалось загрузить учебный план')
-      toast.error(message)
-      if (message.toLowerCase().includes('группа')) {
-        setGroupRequired(true)
-        form.setError('group', {
-          type: 'server',
-          message: 'Укажите группу и повторите загрузку файла',
+    for (const [index, item] of values.items.entries()) {
+      const id = fields[index]?.id
+      if (!id || statuses[id]?.state === 'success') continue
+      setStatus(id, { state: 'uploading' })
+
+      try {
+        const plan = await uploadMutation.mutateAsync({
+          file: item.file,
+          group: item.group.trim() || undefined,
+          file_changed_at: new Date(item.file.lastModified).toISOString(),
         })
-        form.setFocus('group')
-      } else {
-        form.setError('file', { type: 'server', message })
+        setStatus(id, { state: 'success' })
+        onUploaded?.(plan)
+      } catch (error) {
+        setStatus(id, {
+          state: 'error',
+          message: getErrorMessage(error, 'Не удалось загрузить учебный план'),
+        })
       }
     }
-  }
+  })
 
   return (
-    <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)} noValidate>
-      <div className="space-y-2">
-        <Label htmlFor="plan-upload-file">Файл учебного плана (.osf, .onf)</Label>
+    <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+      <div
+        role="group"
+        aria-label="Область загрузки файлов"
+        onDragOver={(event) => {
+          event.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={(event) => {
+          event.preventDefault()
+          setDragging(false)
+        }}
+        onDrop={(event) => {
+          event.preventDefault()
+          setDragging(false)
+          addFiles(event.dataTransfer.files)
+        }}
+        className={cn(
+          'flex flex-col items-center gap-3 rounded-md border border-dashed p-6 text-center transition-colors',
+          dragging ? 'border-primary bg-accent/50' : 'border-muted-foreground/40',
+        )}
+      >
+        <Upload className="h-8 w-8 text-muted-foreground" />
+        <div className="space-y-1">
+          <p className="text-sm font-medium">Перетащите файлы .osf или .onf сюда</p>
+          <p className="text-sm text-muted-foreground">Можно выбрать несколько файлов</p>
+        </div>
         <Input
-          key={fileInputKey}
-          id="plan-upload-file"
+          ref={fileInputRef}
           type="file"
+          multiple
           accept=".osf,.onf"
-          aria-invalid={Boolean(errors.file)}
-          className={errors.file ? 'border-destructive' : undefined}
+          aria-label="Файлы учебных планов"
+          className="sr-only"
           onChange={(event) => {
-            const file = event.target.files?.[0] ?? null
-            form.setValue('file', file, { shouldValidate: true })
+            addFiles(event.target.files ?? [])
+            event.target.value = ''
           }}
         />
-        <FormError message={errors.file?.message} />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploading}
+        >
+          <Upload className="h-4 w-4" />
+          Выбрать файлы
+        </Button>
+        <FormError message={errors.items?.root?.message} />
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="plan-upload-group">
-          Группа {groupRequired ? <span className="text-destructive">*</span> : null}
-          <span className="ml-1 font-normal text-muted-foreground">
-            {groupRequired ? '' : '(необязательно)'}
-          </span>
-        </Label>
-        <Input
-          id="plan-upload-group"
-          placeholder="Например, Т-101"
-          aria-invalid={groupRequired || Boolean(errors.group)}
-          className={groupRequired || errors.group ? 'border-destructive' : undefined}
-          {...form.register('group')}
-        />
-        <FormError message={errors.group?.message} />
-      </div>
+      {fields.length > 0 ? (
+        <ul className="space-y-2" aria-label="Список файлов">
+          {fields.map((field, index) => {
+            const status = statuses[field.id] ?? { state: 'ready' as const }
+            const fieldId = `plan-upload-group-${field.id}`
+            return (
+              <PlanUploadFileItem
+                key={field.id}
+                fileName={field.file.name}
+                status={status}
+                onRemove={() => handleRemove(index, field.id)}
+                removeDisabled={isUploading}
+                groupField={
+                  <div className="space-y-1">
+                    <Label htmlFor={fieldId} className="sr-only">
+                      Группа для {field.file.name}
+                    </Label>
+                    <Input
+                      id={fieldId}
+                      placeholder="Группа"
+                      aria-invalid={status.state === 'error'}
+                      disabled={isUploading || status.state === 'success'}
+                      {...form.register(`items.${index}.group`)}
+                    />
+                  </div>
+                }
+              />
+            )
+          })}
+        </ul>
+      ) : null}
 
-      <Button type="submit" disabled={uploadMutation.isPending}>
-        <Upload className="h-4 w-4" />
-        {uploadMutation.isPending ? 'Загрузка...' : 'Загрузить план'}
-      </Button>
+      <div className="flex items-center gap-3">
+        <Button type="submit" disabled={fields.length === 0 || isUploading}>
+          {finished ? <Check className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
+          {finished ? 'Завершить' : isUploading ? 'Загрузка...' : 'Загрузить'}
+        </Button>
+        {fields.length > 0 && !finished ? (
+          <span className="text-sm text-muted-foreground">Файлов: {fields.length}</span>
+        ) : null}
+      </div>
     </form>
   )
 }
