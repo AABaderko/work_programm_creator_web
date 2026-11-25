@@ -25,7 +25,7 @@ export function DepartmentsTable({
           <TableHead>Код</TableHead>
           <TableHead>Наименование</TableHead>
           <TableHead>Заведующий</TableHead>
-          <TableHead className="text-right">Действия</TableHead>
+          {canManage ? <TableHead className="text-right">Действия</TableHead> : null}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -43,10 +43,10 @@ export function DepartmentsTable({
                 <span className="text-muted-foreground">Не назначен</span>
               )}
             </TableCell>
-            <TableCell>
-              <div className="flex justify-end gap-1">
-                {canManage ? <EditDepartmentDialog department={department} users={users} /> : null}
-                {canManage ? (
+            {canManage ? (
+              <TableCell>
+                <div className="flex justify-end gap-1">
+                  <EditDepartmentDialog department={department} users={users} />
                   <DeleteDirectoryDialog
                     entityLabel="отделение"
                     name={department.name}
@@ -58,10 +58,9 @@ export function DepartmentsTable({
                       await deleteMutation.mutateAsync(department.id)
                     }}
                   />
-                ) : null}
-                {!canManage ? <span className="text-sm text-muted-foreground">—</span> : null}
-              </div>
-            </TableCell>
+                </div>
+              </TableCell>
+            ) : null}
           </TableRow>
         ))}
       </TableBody>

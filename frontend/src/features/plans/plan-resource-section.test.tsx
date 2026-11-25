@@ -95,8 +95,10 @@ describe('PlanResourceSection hierarchy', () => {
       />,
     )
     const cells = screen.getAllByRole('cell')
+    expect(cells).toHaveLength(2)
     expect(cells[0]?.textContent).toBe('0')
-    expect(cells[2]?.textContent).toBe('—')
+    expect(cells[1]?.textContent).toBe('—')
+    expect(screen.queryByText('Действия')).toBeNull()
   })
   it('не показывает кнопку редактирования при canEdit: false', () => {
     interface LinkRow {

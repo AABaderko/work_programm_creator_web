@@ -21,7 +21,7 @@ export function CmksTable({ cmks, users, canManage }: CmksTableProps): JSX.Eleme
           <TableHead>Код</TableHead>
           <TableHead>Наименование</TableHead>
           <TableHead>Председатель</TableHead>
-          <TableHead className="text-right">Действия</TableHead>
+          {canManage ? <TableHead className="text-right">Действия</TableHead> : null}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -39,10 +39,10 @@ export function CmksTable({ cmks, users, canManage }: CmksTableProps): JSX.Eleme
                 <span className="text-muted-foreground">Не назначен</span>
               )}
             </TableCell>
-            <TableCell>
-              <div className="flex justify-end gap-1">
-                {canManage ? <EditCmkDialog cmk={cmk} users={users} /> : null}
-                {canManage ? (
+            {canManage ? (
+              <TableCell>
+                <div className="flex justify-end gap-1">
+                  <EditCmkDialog cmk={cmk} users={users} />
                   <DeleteDirectoryDialog
                     entityLabel="ЦМК"
                     name={cmk.name}
@@ -54,10 +54,9 @@ export function CmksTable({ cmks, users, canManage }: CmksTableProps): JSX.Eleme
                       await deleteMutation.mutateAsync(cmk.id)
                     }}
                   />
-                ) : null}
-                {!canManage ? <span className="text-sm text-muted-foreground">—</span> : null}
-              </div>
-            </TableCell>
+                </div>
+              </TableCell>
+            ) : null}
           </TableRow>
         ))}
       </TableBody>

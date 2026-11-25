@@ -13,6 +13,8 @@ interface UsersTableProps {
 }
 
 export function UsersTable({ users, canEdit, canDelete }: UsersTableProps): JSX.Element {
+  const showActions = canEdit || canDelete
+
   return (
     <Table>
       <TableHeader>
@@ -25,7 +27,7 @@ export function UsersTable({ users, canEdit, canDelete }: UsersTableProps): JSX.
           <TableHead>Роль</TableHead>
           <TableHead>Статус</TableHead>
           <TableHead>Создан</TableHead>
-          <TableHead className="text-right">Действия</TableHead>
+          {showActions ? <TableHead className="text-right">Действия</TableHead> : null}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -47,15 +49,14 @@ export function UsersTable({ users, canEdit, canDelete }: UsersTableProps): JSX.
             <TableCell className="text-muted-foreground">
               {formatDateTime(user.created_at)}
             </TableCell>
-            <TableCell>
-              <div className="flex justify-end gap-1">
-                {canEdit ? <EditUserDialog user={user} /> : null}
-                {canDelete ? <DeleteUserDialog user={user} /> : null}
-                {!canEdit && !canDelete ? (
-                  <span className="text-sm text-muted-foreground">—</span>
-                ) : null}
-              </div>
-            </TableCell>
+            {showActions ? (
+              <TableCell>
+                <div className="flex justify-end gap-1">
+                  {canEdit ? <EditUserDialog user={user} /> : null}
+                  {canDelete ? <DeleteUserDialog user={user} /> : null}
+                </div>
+              </TableCell>
+            ) : null}
           </TableRow>
         ))}
       </TableBody>

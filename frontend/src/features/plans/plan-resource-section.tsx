@@ -71,8 +71,8 @@ export function PlanResourceSection<TRow, TForm extends PlanFormValues>({
       return next
     })
   }
-  const renderActions = (row: TRow, rowId: string, rowLabel: string): JSX.Element => {
-    if (!canManage) return <span className="text-sm text-muted-foreground">—</span>
+  const renderActions = (row: TRow, rowId: string, rowLabel: string): JSX.Element | null => {
+    if (!canManage) return null
     return (
       <div className="flex justify-end gap-1">
         {config.canEdit !== false ? (
@@ -174,7 +174,7 @@ export function PlanResourceSection<TRow, TForm extends PlanFormValues>({
                 {config.columns.map((column) => (
                   <TableHead key={column.columnId ?? column.key}>{column.label}</TableHead>
                 ))}
-                <TableHead className="text-right">Действия</TableHead>
+                {canManage ? <TableHead className="text-right">Действия</TableHead> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -188,7 +188,9 @@ export function PlanResourceSection<TRow, TForm extends PlanFormValues>({
                         {column.render ? column.render(row) : formatCell(row[column.key])}
                       </TableCell>
                     ))}
-                    <TableCell>{renderActions(row, rowId, rowLabel)}</TableCell>
+                    {canManage ? (
+                      <TableCell>{renderActions(row, rowId, rowLabel)}</TableCell>
+                    ) : null}
                   </TableRow>
                 )
               })}
