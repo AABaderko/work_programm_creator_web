@@ -41,12 +41,6 @@ const navGroups: NavGroup[] = [
       { to: '/positions', label: 'Должности', icon: Briefcase, permission: 'directories:read' },
       { to: '/departments', label: 'Отделения', icon: Building2, permission: 'directories:read' },
       { to: '/cmks', label: 'ЦМК', icon: Layers, permission: 'directories:read' },
-      {
-        to: '/specialty-departments',
-        label: 'Коды специальностей',
-        icon: Hash,
-        permission: 'directories:read',
-      },
     ],
   },
   {
@@ -63,6 +57,12 @@ const navGroups: NavGroup[] = [
         label: 'Базовые разделы',
         icon: ListTree,
         permission: 'plans:read',
+      },
+      {
+        to: '/specialty-departments',
+        label: 'Коды специальностей',
+        icon: Hash,
+        permission: 'directories:read',
       },
     ],
   },
