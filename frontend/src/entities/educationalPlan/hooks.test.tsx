@@ -46,7 +46,6 @@ describe('educationalPlan hooks', () => {
           ratif_date: null,
           uploaded_at: '2024-09-01T10:00:00Z',
           changed_at: null,
-          is_active: true,
         },
       ],
       total: 1,
@@ -61,16 +60,6 @@ describe('educationalPlan hooks', () => {
     expect(result.current.data?.total).toBe(1)
     expect(result.current.data?.items[0]?.spec_code).toBe('09.02.07')
     expect(listMock).toHaveBeenCalledWith({ limit: 20 })
-  })
-
-  it('passes the archive flag to the list API', async () => {
-    listMock.mockResolvedValueOnce({ items: [], total: 0 })
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const { result } = renderHook(() => useEducationalPlansQuery({ include_archived: true }), {
-      wrapper: createWrapper(queryClient),
-    })
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(listMock).toHaveBeenCalledWith({ include_archived: true })
   })
 
   it('invalidates the list after creating a plan', async () => {

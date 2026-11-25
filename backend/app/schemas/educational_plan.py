@@ -73,7 +73,6 @@ class EducationalPlanRead(BaseModel):
     ratif_date: date | None
     uploaded_at: datetime
     changed_at: datetime | None
-    is_active: bool
 
     model_config = ConfigDict(from_attributes=True)
 

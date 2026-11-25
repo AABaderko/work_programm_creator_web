@@ -256,16 +256,42 @@ async def test_import_uses_file_mtime_without_xml_dates(
     assert response.json()["changed_at"].startswith("2026-01-02T03:04:05")
 
 
-async def test_reimport_same_metadata_archives_old_version_and_creates_new_one(
+async def test_reimport_updates_existing_plan_and_adds_missing_items(
     client: AsyncClient, admin_token: str
 ) -> None:
     headers = auth_headers(admin_token)
     first = await _import(client, admin_token)
     assert first.status_code == 201, first.text
     first_plan = first.json()
-    assert first_plan["is_active"] is True
 
-    updated_xml = PLAN_XML.replace('name="Русский язык"', 'name="Русский язык и литература"')
+    initial_disciplines = await client.get(
+        f"{API_PREFIX}/disciplines",
+        params={"plan_id": first_plan["id"], "limit": 100},
+        headers=headers,
+    )
+    initial_items = initial_disciplines.json()["items"]
+    initial_id_by_index = {item["index"]: item["id"] for item in initial_items}
+
+    added = await client.post(
+        f"{API_PREFIX}/plan-sections",
+        json={
+            "plan_id": first_plan["id"],
+            "number": 4,
+            "name": "Добавленный раздел",
+            "code": "ДР",
+            "group_code": 2,
+        },
+        headers=headers,
+    )
+    assert added.status_code == 201, added.text
+
+    updated_xml = PLAN_XML.replace(
+        'name="Русский язык"', 'name="Русский язык и литература"'
+    ).replace(
+        '<disc index="ОП.02" name="Вторая дисциплина" o_maxN="1" Cmptns="1" />',
+        '<disc index="ОП.02" name="Вторая дисциплина" o_maxN="1" Cmptns="1" />\n'
+        '      <disc index="ОП.03" name="Новая дисциплина" o_maxN="2" Cmptns="2" />',
+    )
 
     confirmation = await _import(client, admin_token, updated_xml, "000группа 956_обновлённый.osf")
     assert confirmation.status_code == 409, confirmation.text
@@ -281,23 +307,9 @@ async def test_reimport_same_metadata_archives_old_version_and_creates_new_one(
     assert second.status_code == 201, second.text
     updated_plan = second.json()
 
-    assert updated_plan["id"] != first_plan["id"]
-    assert updated_plan["is_active"] is True
+    assert updated_plan["id"] == first_plan["id"]
+    assert updated_plan["uploaded_at"] == first_plan["uploaded_at"]
     assert updated_plan["file_name"] == "000группа 956_обновлённый.osf"
-
-    old_version = await client.get(
-        f"{API_PREFIX}/educational-plans/{first_plan['id']}", headers=headers
-    )
-    assert old_version.status_code == 200
-    assert old_version.json()["is_active"] is False
-
-    old_disciplines = await client.get(
-        f"{API_PREFIX}/disciplines",
-        params={"plan_id": first_plan["id"], "limit": 100},
-        headers=headers,
-    )
-    assert old_disciplines.status_code == 200
-    assert "Русский язык" in [item["name"] for item in old_disciplines.json()["items"]]
 
     disciplines = await client.get(
         f"{API_PREFIX}/disciplines",
@@ -305,24 +317,27 @@ async def test_reimport_same_metadata_archives_old_version_and_creates_new_one(
         headers=headers,
     )
     assert disciplines.status_code == 200
-    names = [item["name"] for item in disciplines.json()["items"]]
-    assert "Русский язык и литература" in names
-    assert "Русский язык" not in names
-    assert disciplines.json()["total"] == 2
+    items = disciplines.json()["items"]
+    assert disciplines.json()["total"] == 3
+    assert [item["name"] for item in items] == [
+        "Русский язык и литература",
+        "Вторая дисциплина",
+        "Новая дисциплина",
+    ]
+    id_by_index = {item["index"]: item["id"] for item in items}
+    assert id_by_index["ОП.01"] == initial_id_by_index["ОП.01"]
+    assert id_by_index["ОП.02"] == initial_id_by_index["ОП.02"]
+
+    sections = await client.get(
+        f"{API_PREFIX}/plan-sections", params={"plan_id": updated_plan["id"]}, headers=headers
+    )
+    assert sections.status_code == 200
+    assert [item["number"] for item in sections.json()["items"]] == [2, 3001, 13, 4]
 
     plans = await client.get(f"{API_PREFIX}/educational-plans", headers=headers)
     assert plans.json()["total"] == 1
     assert plans.json()["items"][0]["id"] == updated_plan["id"]
 
-    archived = await client.get(
-        f"{API_PREFIX}/educational-plans",
-        params={"include_archived": "true"},
-        headers=headers,
-    )
-    assert archived.status_code == 200
-    assert archived.json()["total"] == 2
-
-    # Подтверждение требуется снова: архивная версия не считается текущей.
     repeated = await _import(client, admin_token, updated_xml, "000группа 956_третий.osf")
     assert repeated.status_code == 409, repeated.text
 

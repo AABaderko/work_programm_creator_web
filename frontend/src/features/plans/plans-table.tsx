@@ -34,12 +34,7 @@ export function PlansTable({ plans, canManage }: PlansTableProps): JSX.Element {
       <TableBody>
         {plans.map((plan) => (
           <TableRow key={plan.id}>
-            <TableCell className="font-medium">
-              <span className="flex items-center gap-2">
-                {plan.group_name ?? '—'}
-                {!plan.is_active ? <Badge variant="outline">Архив</Badge> : null}
-              </span>
-            </TableCell>
+            <TableCell className="font-medium">{plan.group_name ?? '—'}</TableCell>
             <TableCell>{plan.spec_name}</TableCell>
             <TableCell>{plan.spec_code}</TableCell>
             <TableCell>{plan.year_begin}</TableCell>

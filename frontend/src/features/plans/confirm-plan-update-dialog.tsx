@@ -43,7 +43,7 @@ export function ConfirmPlanUpdateDialog({
             {fileNames.length === 1
               ? `Файл ${fileNames[0]} уже загружен.`
               : `Файлы уже загружены: ${fileNames.join(', ')}.`}{' '}
-            Текущая версия уйдёт в архив, а из файла будет создана новая.
+            Существующие данные будут обновлены, а недостающие элементы добавлены.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -5,7 +5,9 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, date, datetime, time
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import NotFoundError, PlanUpdateConfirmationRequired, ValidationError
 from app.models.competency import Competency
@@ -21,8 +23,14 @@ from app.models.practice import Practice, PracticeCompetency, PracticeSemester
 from app.repositories.educational_plan import EducationalPlanRepository
 from app.repositories.specialty_department import SpecialtyDepartmentRepository
 from app.schemas.educational_plan import EducationalPlanCreate, EducationalPlanUpdate
-from app.schemas.plan_import import DisciplineImport, PracticeImport
+from app.schemas.plan_import import (
+    DisciplineImport,
+    PracticeImport,
+    SectionImport,
+)
 from app.services.plan_import import parse_plan
+
+ChildKey = tuple[str, str | int | None, str | int | None]
 
 
 def _utc(value: date | datetime | None) -> datetime | None:
@@ -33,6 +41,13 @@ def _utc(value: date | datetime | None) -> datetime | None:
     return datetime.combine(value, time.min, tzinfo=UTC)
 
 
+def _child_key(index: str | None, name: str, section_number: int | None) -> ChildKey:
+    """Ключ дисциплины или практики: индекс из файла либо название и раздел."""
+    if index:
+        return ("index", index, None)
+    return ("name", name, section_number)
+
+
 class EducationalPlanService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -40,15 +55,10 @@ class EducationalPlanService:
         self._specialties = SpecialtyDepartmentRepository(session)
 
     async def list_plans(
-        self,
-        search: str | None,
-        group_name: str | None,
-        skip: int,
-        limit: int,
-        include_archived: bool = False,
+        self, search: str | None, group_name: str | None, skip: int, limit: int
     ) -> tuple[list[EducationalPlan], int]:
-        items = await self._plans.list_plans(search, group_name, skip, limit, include_archived)
-        total = await self._plans.count_plans(search, group_name, include_archived)
+        items = await self._plans.list_plans(search, group_name, skip, limit)
+        total = await self._plans.count_plans(search, group_name)
         return items, total
 
     async def get_plan(self, plan_id: uuid.UUID) -> EducationalPlan:
@@ -86,6 +96,127 @@ class EducationalPlanService:
         await self._session.delete(plan)
         await self._session.commit()
 
+    async def _load_plan_for_import(self, plan_id: uuid.UUID) -> EducationalPlan:
+        result = await self._session.execute(
+            select(EducationalPlan)
+            .where(EducationalPlan.id == plan_id)
+            .options(
+                selectinload(EducationalPlan.sections),
+                selectinload(EducationalPlan.competencies),
+                selectinload(EducationalPlan.disciplines)
+                .selectinload(Discipline.semesters)
+                .selectinload(DisciplineSemester.controls),
+                selectinload(EducationalPlan.disciplines).selectinload(Discipline.competencies),
+                selectinload(EducationalPlan.practices).selectinload(Practice.semesters),
+                selectinload(EducationalPlan.practices).selectinload(Practice.competencies),
+            )
+        )
+        plan = result.scalar_one_or_none()
+        if plan is None:
+            raise NotFoundError("Учебный план не найден")
+        return plan
+
+    async def _upsert_sections(
+        self, plan: EducationalPlan, items: list[SectionImport]
+    ) -> dict[int, uuid.UUID]:
+        existing = {section.number: section for section in plan.sections}
+        result: dict[int, PlanSection] = {}
+        for position, item in enumerate(items):
+            section = existing.get(item.number)
+            if section is None:
+                section = PlanSection(plan_id=plan.id, number=item.number)
+                plan.sections.append(section)
+                self._session.add(section)
+            section.position = position
+            section.name = item.name
+            section.code = item.code
+            section.group_code = item.group_code
+            result[item.number] = section
+        await self._session.flush()
+        return {number: section.id for number, section in result.items()}
+
+    async def _competency_ids(self, plan: EducationalPlan) -> dict[int, uuid.UUID]:
+        await self._session.flush()
+        return {competency.code: competency.id for competency in plan.competencies}
+
+    async def _upsert_discipline_children(
+        self,
+        discipline: Discipline,
+        item: DisciplineImport,
+        competency_ids: dict[int, uuid.UUID],
+    ) -> None:
+        existing_semesters = {semester.number: semester for semester in discipline.semesters}
+        semester_pairs: list[tuple[DisciplineSemester, list[int]]] = []
+        for semester_item in item.semesters:
+            values = semester_item.model_dump(exclude={"controls"})
+            semester = existing_semesters.get(semester_item.number)
+            if semester is None:
+                semester = DisciplineSemester(discipline_id=discipline.id, controls=[], **values)
+                discipline.semesters.append(semester)
+                self._session.add(semester)
+            else:
+                for field, value in values.items():
+                    setattr(semester, field, value)
+            semester_pairs.append((semester, semester_item.controls))
+        await self._session.flush()
+
+        known_controls = {
+            (control.semester_id, control.control_type)
+            for semester in discipline.semesters
+            for control in semester.controls
+        }
+        for semester, control_types in semester_pairs:
+            for control_type in control_types:
+                key = (semester.id, control_type)
+                if key in known_controls:
+                    continue
+                control = DisciplineControl(
+                    discipline_id=discipline.id,
+                    semester_id=semester.id,
+                    control_type=control_type,
+                )
+                semester.controls.append(control)
+                self._session.add(control)
+                known_controls.add(key)
+
+        known_links = {link.competency_id for link in discipline.competencies}
+        for code in item.competency_codes:
+            competency_id = competency_ids[code]
+            if competency_id in known_links:
+                continue
+            link = DisciplineCompetency(discipline_id=discipline.id, competency_id=competency_id)
+            discipline.competencies.append(link)
+            self._session.add(link)
+            known_links.add(competency_id)
+
+    async def _upsert_practice_children(
+        self,
+        practice: Practice,
+        item: PracticeImport,
+        competency_ids: dict[int, uuid.UUID],
+    ) -> None:
+        existing_semesters = {semester.number: semester for semester in practice.semesters}
+        for semester_item in item.semesters:
+            values = semester_item.model_dump()
+            semester = existing_semesters.get(semester_item.number)
+            if semester is None:
+                semester = PracticeSemester(practice_id=practice.id, **values)
+                practice.semesters.append(semester)
+                self._session.add(semester)
+            else:
+                for field, value in values.items():
+                    setattr(semester, field, value)
+
+        known_links = {link.competency_id for link in practice.competencies}
+        for code in item.competency_codes:
+            competency_id = competency_ids[code]
+            if competency_id in known_links:
+                continue
+            link = PracticeCompetency(practice_id=practice.id, competency_id=competency_id)
+            practice.competencies.append(link)
+            self._session.add(link)
+            known_links.add(competency_id)
+
     async def import_file(
         self,
         file_name: str,
@@ -94,10 +225,10 @@ class EducationalPlanService:
         file_changed_at: datetime | None = None,
         confirm_update: bool = False,
     ) -> EducationalPlan:
-        """Разобрать файл и сохранить план со всеми связанными таблицами.
+        """Разобрать файл и обновить план целиком, добавив недостающие записи.
 
-        Полное совпадение метаданных, включая год начала, архивирует текущую версию
-        и создаёт новую — но только после подтверждения пользователем.
+        Повторная загрузка с теми же метаданными требует подтверждения, но сохраняет
+        ID плана и дочерних записей: совпавшие строки обновляются, новые создаются.
         """
         parsed = parse_plan(file_name, content)
         resolved_group = parsed.group_name or (group_name.strip() if group_name else None)
@@ -144,143 +275,118 @@ class EducationalPlanService:
             key: _utc(value) if key.endswith("_date") or key == "changed_at" else value
             for key, value in payload.model_dump(exclude_unset=True).items()
         }
-        if existing is not None:
-            # Старая версия остаётся в базе со всеми связями: рабочие программы
-            # ссылаются на её записи, поэтому удалять её нельзя.
-            existing.is_active = False
-        plan = EducationalPlan(**plan_data)
-        self._session.add(plan)
-        await self._session.flush()
 
-        sections: list[PlanSection] = []
-        for position, section_item in enumerate(parsed.sections):
-            sections.append(
-                PlanSection(
-                    plan_id=plan.id,
-                    number=section_item.number,
-                    position=position,
-                    name=section_item.name,
-                    code=section_item.code,
-                    group_code=section_item.group_code,
-                )
-            )
-        self._session.add_all(sections)
+        plan = existing if existing is not None else EducationalPlan(**plan_data)
+        if existing is None:
+            self._session.add(plan)
+        else:
+            for field, value in plan_data.items():
+                setattr(plan, field, value)
         await self._session.flush()
-        section_ids = {
-            section_item.number: section.id
-            for section_item, section in zip(parsed.sections, sections, strict=True)
-        }
+        # Загружаем все дочерние коллекции сразу: в async-сессии нельзя
+        # обращаться к незагруженным связям через lazy loading.
+        plan = await self._load_plan_for_import(plan.id)
 
-        competencies: list[Competency] = []
+        section_ids = await self._upsert_sections(plan, parsed.sections)
+
+        existing_competencies = {item.code: item for item in plan.competencies}
         for competency_item in parsed.competencies:
-            competencies.append(
-                Competency(
-                    plan_id=plan.id,
-                    code=competency_item.code,
-                    index=competency_item.index,
-                    name=competency_item.name,
-                )
-            )
-        self._session.add_all(competencies)
-        await self._session.flush()
-        competency_ids = {
-            competency_item.code: competency.id
-            for competency_item, competency in zip(parsed.competencies, competencies, strict=True)
-        }
+            competency = existing_competencies.get(competency_item.code)
+            if competency is None:
+                competency = Competency(plan_id=plan.id, code=competency_item.code)
+                plan.competencies.append(competency)
+                self._session.add(competency)
+            competency.index = competency_item.index
+            competency.name = competency_item.name
+        competency_ids = await self._competency_ids(plan)
 
-        disciplines: list[tuple[Discipline, DisciplineImport]] = []
+        number_by_section_id = {section.id: section.number for section in plan.sections}
+        existing_disciplines: dict[ChildKey, Discipline] = {}
+        for existing_discipline in plan.disciplines:
+            section_number = (
+                number_by_section_id.get(existing_discipline.section_id)
+                if existing_discipline.section_id is not None
+                else None
+            )
+            key = _child_key(existing_discipline.index, existing_discipline.name, section_number)
+            existing_disciplines[key] = existing_discipline
+
+        discipline_pairs: list[tuple[Discipline, DisciplineImport]] = []
         for position, discipline_item in enumerate(parsed.disciplines):
             values = discipline_item.model_dump(
                 exclude={"section_number", "semesters", "competency_codes"}
             )
-            discipline = Discipline(
-                plan_id=plan.id,
-                position=position,
-                section_id=(
-                    section_ids.get(discipline_item.section_number)
-                    if discipline_item.section_number is not None
-                    else None
-                ),
-                **values,
+            section_id = (
+                section_ids.get(discipline_item.section_number)
+                if discipline_item.section_number is not None
+                else None
             )
-            disciplines.append((discipline, discipline_item))
-        self._session.add_all([discipline for discipline, _ in disciplines])
-        await self._session.flush()
-
-        discipline_semesters: list[tuple[DisciplineSemester, list[int]]] = []
-        for discipline, discipline_item in disciplines:
-            for semester_item in discipline_item.semesters:
-                values = semester_item.model_dump(exclude={"controls"})
-                semester = DisciplineSemester(
-                    discipline_id=discipline.id,
+            key = _child_key(
+                discipline_item.index, discipline_item.name, discipline_item.section_number
+            )
+            discipline = existing_disciplines.get(key)
+            if discipline is None:
+                discipline = Discipline(
+                    plan_id=plan.id,
+                    position=position,
+                    section_id=section_id,
+                    semesters=[],
+                    competencies=[],
                     **values,
                 )
-                discipline_semesters.append((semester, semester_item.controls))
-        self._session.add_all([semester for semester, _ in discipline_semesters])
+                plan.disciplines.append(discipline)
+                self._session.add(discipline)
+            else:
+                discipline.position = position
+                discipline.section_id = section_id
+                for field, value in values.items():
+                    setattr(discipline, field, value)
+            discipline_pairs.append((discipline, discipline_item))
         await self._session.flush()
 
-        self._session.add_all(
-            [
-                DisciplineControl(
-                    discipline_id=discipline.id,
-                    semester_id=semester.id,
-                    control_type=control_type,
-                )
-                for discipline, _ in disciplines
-                for semester, controls in discipline_semesters
-                if semester.discipline_id == discipline.id
-                for control_type in controls
-            ]
-        )
-        self._session.add_all(
-            [
-                DisciplineCompetency(
-                    discipline_id=discipline.id, competency_id=competency_ids[code]
-                )
-                for discipline, discipline_item in disciplines
-                for code in discipline_item.competency_codes
-            ]
-        )
+        for discipline, discipline_item in discipline_pairs:
+            await self._upsert_discipline_children(discipline, discipline_item, competency_ids)
 
-        practices: list[tuple[Practice, PracticeImport]] = []
+        number_by_section_id = {section.id: section.number for section in plan.sections}
+        existing_practices: dict[ChildKey, Practice] = {}
+        for existing_practice in plan.practices:
+            section_number = (
+                number_by_section_id.get(existing_practice.section_id)
+                if existing_practice.section_id is not None
+                else None
+            )
+            key = _child_key(existing_practice.index, existing_practice.name, section_number)
+            existing_practices[key] = existing_practice
+
         for position, practice_item in enumerate(parsed.practices):
             values = practice_item.model_dump(
                 exclude={"section_number", "semesters", "competency_codes"}
             )
-            practice = Practice(
-                plan_id=plan.id,
-                position=position,
-                section_id=(
-                    section_ids.get(practice_item.section_number)
-                    if practice_item.section_number is not None
-                    else None
-                ),
-                **values,
+            section_id = (
+                section_ids.get(practice_item.section_number)
+                if practice_item.section_number is not None
+                else None
             )
-            practices.append((practice, practice_item))
-        self._session.add_all([practice for practice, _ in practices])
-        await self._session.flush()
-
-        self._session.add_all(
-            [
-                PracticeSemester(
-                    practice_id=practice.id,
-                    number=practice_semester.number,
-                    hours=practice_semester.hours,
-                    weeks=practice_semester.weeks,
-                    cwe=practice_semester.cwe,
+            key = _child_key(practice_item.index, practice_item.name, practice_item.section_number)
+            practice = existing_practices.get(key)
+            if practice is None:
+                practice = Practice(
+                    plan_id=plan.id,
+                    position=position,
+                    section_id=section_id,
+                    semesters=[],
+                    competencies=[],
+                    **values,
                 )
-                for practice, practice_item in practices
-                for practice_semester in practice_item.semesters
-            ]
-        )
-        self._session.add_all(
-            [
-                PracticeCompetency(practice_id=practice.id, competency_id=competency_ids[code])
-                for practice, practice_item in practices
-                for code in practice_item.competency_codes
-            ]
-        )
+                plan.practices.append(practice)
+                self._session.add(practice)
+            else:
+                practice.position = position
+                practice.section_id = section_id
+                for field, value in values.items():
+                    setattr(practice, field, value)
+            await self._upsert_practice_children(practice, practice_item, competency_ids)
+
         await self._session.commit()
         await self._session.refresh(plan)
         return plan
