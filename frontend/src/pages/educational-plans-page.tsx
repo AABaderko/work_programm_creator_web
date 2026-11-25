@@ -9,7 +9,9 @@ import { PlansTable } from '@/features/plans/plans-table'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
 import { Spinner } from '@/shared/ui/spinner'
+import { Switch } from '@/shared/ui/switch'
 
 const PAGE_SIZE = 20
 
@@ -21,6 +23,7 @@ export default function EducationalPlansPage(): JSX.Element {
   const search = searchParams.get('search') ?? ''
   const group = searchParams.get('group_name') ?? ''
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
+  const showArchived = searchParams.get('archived') === '1'
   const canManage = can(meQuery.data, 'plans:manage')
 
   const plansQuery = useEducationalPlansQuery({
@@ -28,6 +31,7 @@ export default function EducationalPlansPage(): JSX.Element {
     group_name: group || undefined,
     skip: (page - 1) * PAGE_SIZE,
     limit: PAGE_SIZE,
+    include_archived: showArchived,
   })
 
   const setParam = (key: string, value: string): void => {
@@ -96,6 +100,14 @@ export default function EducationalPlansPage(): JSX.Element {
               value={group}
               onChange={(event) => setParam('group_name', event.target.value)}
             />
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch
+              id="show-archived"
+              checked={showArchived}
+              onCheckedChange={(checked) => setParam('archived', checked ? '1' : '')}
+            />
+            <Label htmlFor="show-archived">Показать архив</Label>
           </div>
 
           {plansQuery.isPending ? <Spinner label="Загружаем учебные планы..." /> : null}

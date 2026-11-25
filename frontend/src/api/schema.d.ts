@@ -1340,6 +1340,8 @@ export interface components {
             uploaded_at: string;
             /** Changed At */
             changed_at: string | null;
+            /** Is Active */
+            is_active: boolean;
         };
         /**
          * EducationalPlanUpdate
@@ -2599,6 +2601,8 @@ export interface operations {
                 group_name?: string | null;
                 skip?: number;
                 limit?: number;
+                /** @description Включить архивные версии */
+                include_archived?: boolean;
             };
             header?: never;
             path?: never;

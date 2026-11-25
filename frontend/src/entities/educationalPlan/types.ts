@@ -19,6 +19,8 @@ export interface EducationalPlan {
   ratif_date: string | null
   uploaded_at: string
   changed_at: string | null
+  /** false — архивная версия, заменённая новой загрузкой того же плана. */
+  is_active: boolean
 }
 
 export interface EducationalPlanListResponse {
@@ -31,6 +33,7 @@ export interface EducationalPlanQuery {
   group_name?: string
   skip?: number
   limit?: number
+  include_archived?: boolean
 }
 
 export interface CreateEducationalPlanRequest {
@@ -69,6 +72,6 @@ export interface ImportEducationalPlanRequest {
   group?: string
   /** ISO 8601: резервное время изменения файла, если в XML нет LastWrite/PrevWrite. */
   file_changed_at?: string
-  /** Подтверждение замены содержимого уже загруженного плана. */
+  /** Подтверждение архивации текущей версии и создания новой из файла. */
   confirm_update?: boolean
 }

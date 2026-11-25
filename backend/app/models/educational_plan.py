@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Integer, String, Uuid, func
+from sqlalchemy import Boolean, DateTime, Integer, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -40,6 +40,9 @@ class EducationalPlan(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=func.true(), index=True
+    )
 
     sections: Mapped[list[PlanSection]] = relationship(
         back_populates="plan", cascade="all, delete-orphan"

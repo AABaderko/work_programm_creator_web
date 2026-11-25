@@ -42,6 +42,7 @@ const uploadedPlan = {
   ratif_date: null,
   uploaded_at: '2024-09-01T10:00:00Z',
   changed_at: null,
+  is_active: true,
 } as EducationalPlan
 
 function planFile(name: string): File {

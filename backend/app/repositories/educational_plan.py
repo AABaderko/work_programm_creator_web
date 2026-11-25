@@ -20,8 +20,12 @@ class EducationalPlanRepository:
         )
         return result.scalar_one_or_none()
 
-    def _conditions(self, search: str | None, group_name: str | None) -> list[ColumnElement[bool]]:
+    def _conditions(
+        self, search: str | None, group_name: str | None, include_archived: bool
+    ) -> list[ColumnElement[bool]]:
         conditions: list[ColumnElement[bool]] = []
+        if not include_archived:
+            conditions.append(EducationalPlan.is_active.is_(True))
         if search:
             pattern = f"%{search}%"
             conditions.append(
@@ -37,28 +41,35 @@ class EducationalPlanRepository:
         return conditions
 
     async def list_plans(
-        self, search: str | None, group_name: str | None, skip: int, limit: int
+        self,
+        search: str | None,
+        group_name: str | None,
+        skip: int,
+        limit: int,
+        include_archived: bool = False,
     ) -> list[EducationalPlan]:
         result = await self._session.execute(
             select(EducationalPlan)
-            .where(*self._conditions(search, group_name))
+            .where(*self._conditions(search, group_name, include_archived))
             .order_by(EducationalPlan.year_begin.desc(), EducationalPlan.file_name)
             .offset(skip)
             .limit(limit)
         )
         return list(result.scalars().all())
 
-    async def count_plans(self, search: str | None, group_name: str | None) -> int:
+    async def count_plans(
+        self, search: str | None, group_name: str | None, include_archived: bool = False
+    ) -> int:
         result = await self._session.execute(
             select(func.count())
             .select_from(EducationalPlan)
-            .where(*self._conditions(search, group_name))
+            .where(*self._conditions(search, group_name, include_archived))
         )
         return int(result.scalar_one())
 
     async def find_duplicate(self, values: dict[str, object]) -> EducationalPlan | None:
-        """Найти план с теми же метаданными (включая год начала)."""
-        conditions = []
+        """Найти текущую версию плана с теми же метаданными."""
+        conditions: list[ColumnElement[bool]] = [EducationalPlan.is_active.is_(True)]
         for field, value in values.items():
             column = getattr(EducationalPlan, field)
             conditions.append(column.is_(None) if value is None else column == value)

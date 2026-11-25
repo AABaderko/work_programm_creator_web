@@ -38,10 +38,15 @@ class EducationalPlanService:
         self._plans = EducationalPlanRepository(session)
 
     async def list_plans(
-        self, search: str | None, group_name: str | None, skip: int, limit: int
+        self,
+        search: str | None,
+        group_name: str | None,
+        skip: int,
+        limit: int,
+        include_archived: bool = False,
     ) -> tuple[list[EducationalPlan], int]:
-        items = await self._plans.list_plans(search, group_name, skip, limit)
-        total = await self._plans.count_plans(search, group_name)
+        items = await self._plans.list_plans(search, group_name, skip, limit, include_archived)
+        total = await self._plans.count_plans(search, group_name, include_archived)
         return items, total
 
     async def get_plan(self, plan_id: uuid.UUID) -> EducationalPlan:
@@ -88,8 +93,8 @@ class EducationalPlanService:
     ) -> EducationalPlan:
         """Разобрать файл и сохранить план со всеми связанными таблицами.
 
-        Полное совпадение метаданных, включая год начала, обновляет существующий план,
-        но только после подтверждения пользователем.
+        Полное совпадение метаданных, включая год начала, архивирует текущую версию
+        и создаёт новую — но только после подтверждения пользователем.
         """
         parsed = parse_plan(file_name, content)
         resolved_group = parsed.group_name or (group_name.strip() if group_name else None)
@@ -136,13 +141,9 @@ class EducationalPlanService:
             for key, value in payload.model_dump(exclude_unset=True).items()
         }
         if existing is not None:
-            plan_data.update(
-                id=existing.id,
-                uploaded_at=existing.uploaded_at,
-                changed_at=datetime.now(UTC),
-            )
-            await self._session.delete(existing)
-            await self._session.flush()  # DELETE до INSERT с тем же id
+            # Старая версия остаётся в базе со всеми связями: рабочие программы
+            # ссылаются на её записи, поэтому удалять её нельзя.
+            existing.is_active = False
         plan = EducationalPlan(**plan_data)
         self._session.add(plan)
         await self._session.flush()

@@ -32,8 +32,9 @@ async def list_plans(
     group_name: str | None = Query(default=None, max_length=100),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
+    include_archived: bool = Query(default=False, description="Включить архивные версии"),
 ) -> EducationalPlanList:
-    plans, total = await service.list_plans(search, group_name, skip, limit)
+    plans, total = await service.list_plans(search, group_name, skip, limit, include_archived)
     return EducationalPlanList(
         items=[EducationalPlanRead.model_validate(plan) for plan in plans], total=total
     )
