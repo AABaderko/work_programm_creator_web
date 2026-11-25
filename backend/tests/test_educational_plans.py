@@ -153,6 +153,7 @@ async def test_import_plan_creates_all_tables(client: AsyncClient, admin_token: 
     assert competencies.status_code == 200
     competency_items = competencies.json()["items"]
     assert [item["code"] for item in competency_items] == [1, 2, 10]
+    assert [item["index"] for item in competency_items] == ["ОК 1", "ОК 2", "ОК 10"]
     id_by_code = {item["code"]: item["id"] for item in competency_items}
 
     links = await client.get(
@@ -196,6 +197,30 @@ async def test_import_plan_creates_all_tables(client: AsyncClient, admin_token: 
     assert [item["competency_id"] for item in practice_links.json()["items"]] == [
         id_by_code[1],
         id_by_code[10],
+    ]
+
+
+async def test_import_competency_index_without_trailing_dot(
+    client: AsyncClient, admin_token: str
+) -> None:
+    xml = (
+        PLAN_XML.replace('index="ОК 1"', 'index="ОК 1."')
+        .replace('index="ОК 2"', 'index="ОК 2. "')
+        .replace('index="ОК 10"', 'index="ОК 10.."')
+    )
+    created = await _import(client, admin_token, xml)
+    assert created.status_code == 201, created.text
+
+    competencies = await client.get(
+        f"{API_PREFIX}/competencies",
+        params={"plan_id": created.json()["id"]},
+        headers=auth_headers(admin_token),
+    )
+    assert competencies.status_code == 200
+    assert [item["index"] for item in competencies.json()["items"]] == [
+        "ОК 1",
+        "ОК 2",
+        "ОК 10",
     ]
 
 

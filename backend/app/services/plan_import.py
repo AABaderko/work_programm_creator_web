@@ -166,7 +166,8 @@ def _parse_competencies(root: ET.Element) -> tuple[list[CompetencyImport], set[i
     codes: set[int] = set()
     for item in container.findall("item"):
         code = _parse_int(_text(item, "code"), "item/@code")
-        index = _text(item, "index")
+        # Индекс в файле может заканчиваться точкой, в приложении она не нужна.
+        index = _text(item, "index").rstrip(".")
         name = _text(item, "name")
         if code is None or not name:
             raise ValidationError("У компетенции не указаны code (число) или name")
