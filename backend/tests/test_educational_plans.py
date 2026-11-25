@@ -17,10 +17,12 @@ PLAN_XML = """<?xml version="1.0" encoding="utf-8"?>
       <disc index="ОП.01" name="Русский язык" o_maxN="84" itogo_oN="78" itogo_teory="42"
             Cmptns="1&amp;2&amp;10">
         <semesters_info>
+          <semester num="2" itogo="44" lect="30" pr="14" att="6">
+            <control ID="2" complete="1" />
+          </semester>
           <semester num="1" itogo="34" lect="12" pr="22" att="6">
             <control ID="1" complete="1" />
           </semester>
-          <semester num="2" itogo="44" lect="30" pr="14" />
         </semesters_info>
       </disc>
       <disc index="ОП.02" name="Вторая дисциплина" o_maxN="1" Cmptns="1" />
@@ -138,7 +140,8 @@ async def test_import_plan_creates_all_tables(client: AsyncClient, admin_token: 
     )
     assert controls.status_code == 200
     assert [(item["control_type"], item["type_name"]) for item in controls.json()["items"]] == [
-        (1, "Экзамен")
+        (1, "Экзамен"),
+        (2, "Зачет"),
     ]
 
     competencies = await client.get(

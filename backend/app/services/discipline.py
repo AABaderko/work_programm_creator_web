@@ -11,6 +11,7 @@ from app.models.discipline import (
     DisciplineControl,
     DisciplineSemester,
 )
+from app.repositories.discipline_control import DisciplineControlRepository
 from app.repositories.plan_base import PlanEntityRepository
 from app.repositories.plan_competency_link import CompetencyLinkRepository
 from app.services.plan_base import PlanEntityService
@@ -48,12 +49,7 @@ class DisciplineSemesterService(PlanEntityService[DisciplineSemester]):
 
 class DisciplineControlService(PlanEntityService[DisciplineControl]):
     def __init__(self, session: AsyncSession) -> None:
-        repository = PlanEntityRepository(
-            session,
-            DisciplineControl,
-            lambda discipline_id: DisciplineControl.discipline_id == discipline_id,
-            DisciplineControl.id,
-        )
+        repository = DisciplineControlRepository(session)
         super().__init__(session, DisciplineControl, repository, "Аттестация дисциплины")
 
 
