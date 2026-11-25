@@ -75,12 +75,14 @@ export function PlanResourceSection<TRow, TForm extends PlanFormValues>({
     if (!canManage) return <span className="text-sm text-muted-foreground">—</span>
     return (
       <div className="flex justify-end gap-1">
-        <PlanEditDialog<TRow, TForm>
-          config={config}
-          row={row}
-          isPending={isPending}
-          onSubmit={onUpdate}
-        />
+        {config.canEdit !== false ? (
+          <PlanEditDialog<TRow, TForm>
+            config={config}
+            row={row}
+            isPending={isPending}
+            onSubmit={onUpdate}
+          />
+        ) : null}
         <DeleteDirectoryDialog
           entityLabel={config.deleteLabel}
           name={rowLabel}

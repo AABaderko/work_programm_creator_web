@@ -35,6 +35,8 @@ export interface PlanResourceConfig<TRow, TForm extends PlanFormValues> {
   deleteLabel: string
   fields: PlanFieldDescriptor[]
   editFields?: PlanFieldDescriptor[]
+  /** false — только создание и удаление, без кнопки редактирования. */
+  canEdit?: boolean
   columns: Array<PlanColumn<TRow>>
   schema: z.ZodType<TForm>
   emptyValues: TForm

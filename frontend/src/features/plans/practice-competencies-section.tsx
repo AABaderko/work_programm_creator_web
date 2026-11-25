@@ -5,7 +5,6 @@ import {
   useDeletePracticeCompetencyMutation,
   usePracticeCompetenciesQuery,
   usePracticesQuery,
-  useUpdatePracticeCompetencyMutation,
 } from '@/entities/practice/hooks'
 import {
   practiceCompetencyFormSchema,
@@ -33,7 +32,6 @@ export function PracticeCompetenciesSection({
   const practiceId = selectedId || parents[0]?.id || ''
   const listQuery = usePracticeCompetenciesQuery(practiceId, Boolean(practiceId))
   const createMutation = useCreatePracticeCompetencyMutation()
-  const updateMutation = useUpdatePracticeCompetencyMutation()
   const deleteMutation = useDeletePracticeCompetencyMutation()
 
   const competencies = competenciesQuery.data?.items ?? []
@@ -49,6 +47,7 @@ export function PracticeCompetenciesSection({
     description: 'Связи выбранной практики с компетенциями плана',
     entityLabel: 'Связь с компетенцией',
     deleteLabel: 'связь с компетенцией',
+    canEdit: false,
     fields: [
       { name: 'competency_id', label: 'Компетенция', kind: 'select', options: competencyOptions },
     ],
@@ -94,7 +93,6 @@ export function PracticeCompetenciesSection({
         competenciesQuery.isPending ||
         listQuery.isPending ||
         createMutation.isPending ||
-        updateMutation.isPending ||
         deleteMutation.isPending
       }
       onCreate={async (values) => {
@@ -103,13 +101,7 @@ export function PracticeCompetenciesSection({
           competency_id: values.competency_id,
         })
       }}
-      onUpdate={async (id, values) => {
-        await updateMutation.mutateAsync({
-          id,
-          practiceId,
-          payload: { competency_id: values.competency_id },
-        })
-      }}
+      onUpdate={async () => undefined}
       onDelete={async (id) => {
         await deleteMutation.mutateAsync({ id, practiceId })
       }}

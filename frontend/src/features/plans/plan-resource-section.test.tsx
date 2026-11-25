@@ -98,4 +98,34 @@ describe('PlanResourceSection hierarchy', () => {
     expect(cells[0]?.textContent).toBe('0')
     expect(cells[2]?.textContent).toBe('—')
   })
+  it('не показывает кнопку редактирования при canEdit: false', () => {
+    interface LinkRow {
+      id: string
+    }
+    const linkConfig: PlanResourceConfig<LinkRow, Record<string, string>> = {
+      title: 'Связи',
+      entityLabel: 'Связь',
+      deleteLabel: 'связь',
+      canEdit: false,
+      fields: [],
+      columns: [{ key: 'id', label: 'Запись' }],
+      schema: z.record(z.string()),
+      emptyValues: {},
+      toFormValues: () => ({}),
+      getRowId: (row) => row.id,
+      getRowLabel: (row) => row.id,
+    }
+    render(
+      <PlanResourceSection
+        config={linkConfig}
+        rows={[{ id: 'link-1' }]}
+        canManage
+        onCreate={async () => undefined}
+        onUpdate={async () => undefined}
+        onDelete={async () => undefined}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /Редактировать/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Удалить link-1' })).toBeInTheDocument()
+  })
 })
