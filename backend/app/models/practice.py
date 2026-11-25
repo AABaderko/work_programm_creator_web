@@ -35,6 +35,7 @@ class Practice(Base):
         index=True,
     )
     index: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     name: Mapped[str] = mapped_column(String(500), nullable=False)
     total_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
 

@@ -45,7 +45,7 @@ class DisciplineImport(_ImportModel):
     course_project_hours: int | None = None
     attestation_hours: int | None = None
     project_hours: int | None = None
-    competency_codes: list[str] = Field(default_factory=list)
+    competency_codes: list[int] = Field(default_factory=list)
     semesters: list[DisciplineSemesterImport] = Field(default_factory=list)
 
 
@@ -61,7 +61,7 @@ class PracticeImport(_ImportModel):
     name: str
     section_number: int | None = None
     total_hours: int | None = None
-    competency_codes: list[str] = Field(default_factory=list)
+    competency_codes: list[int] = Field(default_factory=list)
     semesters: list[PracticeSemesterImport] = Field(default_factory=list)
 
 
@@ -73,7 +73,7 @@ class SectionImport(_ImportModel):
 
 
 class CompetencyImport(_ImportModel):
-    code: str
+    code: int
     index: str
     name: str
 

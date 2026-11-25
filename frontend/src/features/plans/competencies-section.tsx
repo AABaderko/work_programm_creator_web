@@ -11,25 +11,24 @@ import type { PlanResourceConfig } from '@/features/plans/resource-types'
 
 const config: PlanResourceConfig<Competency, CompetencyFormValues> = {
   title: 'Компетенции',
-  description: 'Индекс, наименование и уникальный номер компетенции',
+  description: 'Индекс и наименование компетенции',
   entityLabel: 'Компетенция',
   deleteLabel: 'компетенцию',
   fields: [
     { name: 'index', label: 'Индекс', kind: 'text' },
     { name: 'name', label: 'Наименование', kind: 'text' },
-    { name: 'code', label: 'Уникальный номер', kind: 'text' },
+    { name: 'code', label: 'Уникальный номер', kind: 'number' },
   ],
   columns: [
     { key: 'index', label: 'Индекс' },
     { key: 'name', label: 'Наименование' },
-    { key: 'code', label: 'Уникальный номер' },
   ],
   schema: competencyFormSchema,
   emptyValues: { index: '', name: '', code: '' },
   toFormValues: (row) => ({
     index: row?.index ?? '',
     name: row?.name ?? '',
-    code: row?.code ?? '',
+    code: row ? String(row.code) : '',
   }),
   getRowId: (row) => row.id,
   getRowLabel: (row) => row.name,
@@ -60,13 +59,16 @@ export function CompetenciesSection({ planId, canManage }: CompetenciesSectionPr
       onCreate={async (values) => {
         await createMutation.mutateAsync({
           plan_id: planId,
-          code: values.code,
+          code: Number(values.code),
           index: values.index,
           name: values.name,
         })
       }}
       onUpdate={async (id, values) => {
-        await updateMutation.mutateAsync({ id, payload: values })
+        await updateMutation.mutateAsync({
+          id,
+          payload: { code: Number(values.code), index: values.index, name: values.name },
+        })
       }}
       onDelete={async (id) => {
         await deleteMutation.mutateAsync(id)

@@ -158,18 +158,18 @@ def _parse_sections(plan: ET.Element) -> list[SectionImport]:
     return sections
 
 
-def _parse_competencies(root: ET.Element) -> tuple[list[CompetencyImport], set[str]]:
+def _parse_competencies(root: ET.Element) -> tuple[list[CompetencyImport], set[int]]:
     container = root.find("Competences")
     if container is None:
         raise ValidationError("Не найден элемент Competences с компетенциями")
     competencies: list[CompetencyImport] = []
-    codes: set[str] = set()
+    codes: set[int] = set()
     for item in container.findall("item"):
-        code = _text(item, "code")
+        code = _parse_int(_text(item, "code"), "item/@code")
         index = _text(item, "index")
         name = _text(item, "name")
-        if not code or not name:
-            raise ValidationError("У компетенции не указан code или name")
+        if code is None or not name:
+            raise ValidationError("У компетенции не указаны code (число) или name")
         competencies.append(
             CompetencyImport.model_validate({"code": code, "index": index, "name": name})
         )
@@ -177,15 +177,22 @@ def _parse_competencies(root: ET.Element) -> tuple[list[CompetencyImport], set[s
     return competencies, codes
 
 
-def _competency_codes(element: ET.Element, known: set[str], context: str) -> list[str]:
+def _competency_codes(element: ET.Element, known: set[int], context: str) -> list[int]:
     raw = _text(element, "Cmptns")
     codes = list(dict.fromkeys(code.strip() for code in raw.split("&") if code.strip()))
-    unknown = [code for code in codes if code not in known]
+    parsed: list[int] = []
+    for code in codes:
+        number = _parse_int(code, "Cmptns")
+        if number is None:
+            raise ValidationError(f"{context}: неверный номер компетенции: {code}")
+        parsed.append(number)
+    unknown = [code for code in parsed if code not in known]
     if unknown:
         raise ValidationError(
-            f"{context}: ссылка на неизвестные коды компетенций: {', '.join(unknown)}"
+            f"{context}: ссылка на неизвестные номера компетенций: "
+            + ", ".join(str(code) for code in unknown)
         )
-    return codes
+    return parsed
 
 
 def _parse_discipline_semesters(disc: ET.Element) -> list[dict[str, object]]:
@@ -210,7 +217,7 @@ def _parse_discipline_semesters(disc: ET.Element) -> list[dict[str, object]]:
     return semesters
 
 
-def _parse_disciplines(plan: ET.Element, known: set[str]) -> list[DisciplineImport]:
+def _parse_disciplines(plan: ET.Element, known: set[int]) -> list[DisciplineImport]:
     disciplines: list[DisciplineImport] = []
     for block in plan.findall("block"):
         section_number = _parse_int(_text(block, "code"), "block/@code")
@@ -232,7 +239,7 @@ def _parse_disciplines(plan: ET.Element, known: set[str]) -> list[DisciplineImpo
     return disciplines
 
 
-def _parse_practices(plan: ET.Element, known: set[str]) -> list[PracticeImport]:
+def _parse_practices(plan: ET.Element, known: set[int]) -> list[PracticeImport]:
     practices: list[PracticeImport] = []
     for block in plan.findall("block"):
         section_number = _parse_int(_text(block, "code"), "block/@code")

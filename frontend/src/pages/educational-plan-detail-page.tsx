@@ -17,6 +17,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Spinner } from '@/shared/ui/spinner'
+import { Tabs, type TabItem } from '@/shared/ui/tabs'
 
 function formatDate(value: string | null): string {
   if (!value) return '—'
@@ -62,6 +63,53 @@ export default function EducationalPlanDetailPage(): JSX.Element {
   }
 
   const plan = planQuery.data
+  const tabs: TabItem[] = [
+    {
+      id: 'sections',
+      label: 'Разделы учебного плана',
+      content: <PlanSectionsSection planId={plan.id} canManage={canManage} />,
+    },
+    {
+      id: 'disciplines',
+      label: 'Дисциплины',
+      content: <DisciplinesSection planId={plan.id} canManage={canManage} />,
+    },
+    {
+      id: 'discipline-semesters',
+      label: 'Семестры дисциплин',
+      content: <DisciplineSemestersSection planId={plan.id} canManage={canManage} />,
+    },
+    {
+      id: 'discipline-controls',
+      label: 'Промежуточная аттестация',
+      content: <DisciplineControlsSection planId={plan.id} canManage={canManage} />,
+    },
+    {
+      id: 'discipline-competencies',
+      label: 'Компетенции дисциплин',
+      content: <DisciplineCompetenciesSection planId={plan.id} canManage={canManage} />,
+    },
+    {
+      id: 'competencies',
+      label: 'Компетенции',
+      content: <CompetenciesSection planId={plan.id} canManage={canManage} />,
+    },
+    {
+      id: 'practices',
+      label: 'Практики',
+      content: <PracticesSection planId={plan.id} canManage={canManage} />,
+    },
+    {
+      id: 'practice-semesters',
+      label: 'Семестры практик',
+      content: <PracticeSemestersSection planId={plan.id} canManage={canManage} />,
+    },
+    {
+      id: 'practice-competencies',
+      label: 'Компетенции практик',
+      content: <PracticeCompetenciesSection planId={plan.id} canManage={canManage} />,
+    },
+  ]
 
   return (
     <div className="space-y-6">
@@ -107,17 +155,7 @@ export default function EducationalPlanDetailPage(): JSX.Element {
         </CardContent>
       </Card>
 
-      <div className="space-y-6">
-        <PlanSectionsSection planId={plan.id} canManage={canManage} />
-        <CompetenciesSection planId={plan.id} canManage={canManage} />
-        <DisciplinesSection planId={plan.id} canManage={canManage} />
-        <DisciplineSemestersSection planId={plan.id} canManage={canManage} />
-        <DisciplineControlsSection planId={plan.id} canManage={canManage} />
-        <DisciplineCompetenciesSection planId={plan.id} canManage={canManage} />
-        <PracticesSection planId={plan.id} canManage={canManage} />
-        <PracticeSemestersSection planId={plan.id} canManage={canManage} />
-        <PracticeCompetenciesSection planId={plan.id} canManage={canManage} />
-      </div>
+      <Tabs tabs={tabs} />
     </div>
   )
 }

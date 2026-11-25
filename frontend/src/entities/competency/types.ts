@@ -2,7 +2,7 @@
 export interface Competency {
   id: string
   plan_id: string
-  code: string
+  code: number
   index: string
   name: string
 }
@@ -14,13 +14,13 @@ export interface CompetencyListResponse {
 
 export interface CreateCompetencyRequest {
   plan_id: string
-  code: string
+  code: number
   index: string
   name: string
 }
 
 export interface UpdateCompetencyRequest {
-  code?: string
+  code?: number
   index?: string
   name?: string
 }

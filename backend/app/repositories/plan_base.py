@@ -23,11 +23,13 @@ class PlanEntityRepository[ModelT: Base]:
         model: type[ModelT],
         owner_filter: Callable[[uuid.UUID], ColumnElement[bool]],
         order_column: ColumnElement[Any] | InstrumentedAttribute[Any],
+        position_column: ColumnElement[Any] | InstrumentedAttribute[Any] | None = None,
     ) -> None:
         self._session = session
         self._model = model
         self._owner_filter = owner_filter
         self._order_column = order_column
+        self._position_column = position_column
 
     async def get_by_id(self, entity_id: uuid.UUID) -> ModelT | None:
         id_column = cast(ColumnElement[bool], inspect(self._model).primary_key[0])
@@ -51,6 +53,16 @@ class PlanEntityRepository[ModelT: Base]:
             select(func.count()).select_from(self._model).where(self._owner_filter(owner_id))
         )
         return int(result.scalar_one())
+
+    async def next_position(self, owner_id: uuid.UUID) -> int:
+        """Следующий порядковый номер в пределах владельца (0, если нет колонки)."""
+        if self._position_column is None:
+            return 0
+        result = await self._session.execute(
+            select(func.max(self._position_column)).where(self._owner_filter(owner_id))
+        )
+        latest = result.scalar_one()
+        return 0 if latest is None else int(latest) + 1
 
     async def add(self, entity: ModelT) -> None:
         self._session.add(entity)

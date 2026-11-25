@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { optionalText, requiredText } from '@/shared/lib/form-fields'
+import { optionalText, requiredNumber, requiredText } from '@/shared/lib/form-fields'
 
 export const competencyFormSchema = z.object({
-  code: requiredText(50, 'уникальный номер компетенции'),
+  code: requiredNumber(1, 2_147_483_647, 'уникальный номер компетенции'),
   index: optionalText(50),
   name: requiredText(1000, 'наименование компетенции'),
 })

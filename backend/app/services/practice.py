@@ -2,19 +2,32 @@
 
 from __future__ import annotations
 
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.practice import Practice, PracticeCompetency, PracticeSemester
 from app.repositories.plan_base import PlanEntityRepository
+from app.repositories.plan_competency_link import CompetencyLinkRepository
 from app.services.plan_base import PlanEntityService
 
 
 class PracticeService(PlanEntityService[Practice]):
     def __init__(self, session: AsyncSession) -> None:
-        repository = PlanEntityRepository(
-            session, Practice, lambda plan_id: Practice.plan_id == plan_id, Practice.name
+        self._practices = PlanEntityRepository(
+            session,
+            Practice,
+            lambda plan_id: Practice.plan_id == plan_id,
+            Practice.position,
+            Practice.position,
         )
-        super().__init__(session, Practice, repository, "Практика")
+        super().__init__(session, Practice, self._practices, "Практика")
+
+    async def create_entity(self, payload: BaseModel) -> Practice:
+        data = payload.model_dump(exclude_unset=True)
+        data["position"] = await self._practices.next_position(data["plan_id"])
+        entity = Practice(**data)
+        await self._practices.add(entity)
+        return entity
 
 
 class PracticeSemesterService(PlanEntityService[PracticeSemester]):
@@ -30,10 +43,10 @@ class PracticeSemesterService(PlanEntityService[PracticeSemester]):
 
 class PracticeCompetencyService(PlanEntityService[PracticeCompetency]):
     def __init__(self, session: AsyncSession) -> None:
-        repository = PlanEntityRepository(
+        repository = CompetencyLinkRepository(
             session,
             PracticeCompetency,
             lambda practice_id: PracticeCompetency.practice_id == practice_id,
-            PracticeCompetency.id,
+            PracticeCompetency.competency_id,
         )
         super().__init__(session, PracticeCompetency, repository, "Компетенция практики")

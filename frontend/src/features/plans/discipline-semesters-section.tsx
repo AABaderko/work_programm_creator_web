@@ -17,6 +17,7 @@ import { PlanResourceSection } from '@/features/plans/plan-resource-section'
 import type { PlanResourceConfig } from '@/features/plans/resource-types'
 import {
   emptyFields,
+  hourColumns,
   hourDescriptors,
   hoursPayload,
   hoursToForm,
@@ -52,9 +53,7 @@ export function DisciplineSemestersSection({
     ],
     columns: [
       { key: 'number', label: 'Семестр' },
-      { key: 'total_hours', label: 'Всего часов' },
-      { key: 'lecture_hours', label: 'Лекции' },
-      { key: 'practice_hours', label: 'Практика' },
+      ...hourColumns<DisciplineSemester>(DISCIPLINE_SEMESTER_HOUR_FIELDS),
     ],
     schema: disciplineSemesterFormSchema,
     emptyValues: {

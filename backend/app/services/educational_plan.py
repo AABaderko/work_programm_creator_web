@@ -157,12 +157,13 @@ class EducationalPlanService:
         }
 
         disciplines: list[tuple[Discipline, DisciplineImport]] = []
-        for discipline_item in parsed.disciplines:
+        for position, discipline_item in enumerate(parsed.disciplines):
             values = discipline_item.model_dump(
                 exclude={"section_number", "semesters", "competency_codes"}
             )
             discipline = Discipline(
                 plan_id=plan.id,
+                position=position,
                 section_id=(
                     section_ids.get(discipline_item.section_number)
                     if discipline_item.section_number is not None
@@ -210,12 +211,13 @@ class EducationalPlanService:
         )
 
         practices: list[tuple[Practice, PracticeImport]] = []
-        for practice_item in parsed.practices:
+        for position, practice_item in enumerate(parsed.practices):
             values = practice_item.model_dump(
                 exclude={"section_number", "semesters", "competency_codes"}
             )
             practice = Practice(
                 plan_id=plan.id,
+                position=position,
                 section_id=(
                     section_ids.get(practice_item.section_number)
                     if practice_item.section_number is not None

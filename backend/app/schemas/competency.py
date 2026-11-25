@@ -9,7 +9,7 @@ from app.schemas.common import Page
 
 class CompetencyCreate(BaseModel):
     plan_id: UUID4
-    code: str = Field(min_length=1, max_length=50)
+    code: int = Field(ge=1)
     index: str = Field(max_length=50)
     name: str = Field(min_length=1, max_length=1000)
 
@@ -17,7 +17,7 @@ class CompetencyCreate(BaseModel):
 
 
 class CompetencyUpdate(BaseModel):
-    code: str | None = Field(default=None, min_length=1, max_length=50)
+    code: int | None = Field(default=None, ge=1)
     index: str | None = Field(default=None, max_length=50)
     name: str | None = Field(default=None, min_length=1, max_length=1000)
 
@@ -27,7 +27,7 @@ class CompetencyUpdate(BaseModel):
 class CompetencyRead(BaseModel):
     id: UUID4
     plan_id: UUID4
-    code: str
+    code: int
     index: str
     name: str
 

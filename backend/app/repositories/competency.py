@@ -20,7 +20,7 @@ class CompetencyRepository(PlanEntityRepository[Competency]):
             Competency.code,
         )
 
-    async def get_by_code(self, plan_id: uuid.UUID, code: str) -> Competency | None:
+    async def get_by_code(self, plan_id: uuid.UUID, code: int) -> Competency | None:
         result = await self._session.execute(
             select(Competency).where(
                 Competency.plan_id == plan_id,

@@ -15,7 +15,7 @@ PLAN_XML = """<?xml version="1.0" encoding="utf-8"?>
   <Plan>
     <block code="2" index="ОП" name="ОБЩЕОБРАЗОВАТЕЛЬНАЯ ПОДГОТОВКА">
       <disc index="ОП.01" name="Русский язык" o_maxN="84" itogo_oN="78" itogo_teory="42"
-            Cmptns="1&amp;2">
+            Cmptns="1&amp;2&amp;10">
         <semesters_info>
           <semester num="1" itogo="34" lect="12" pr="22" att="6">
             <control ID="1" complete="1" />
@@ -23,10 +23,11 @@ PLAN_XML = """<?xml version="1.0" encoding="utf-8"?>
           <semester num="2" itogo="44" lect="30" pr="14" />
         </semesters_info>
       </disc>
+      <disc index="ОП.02" name="Вторая дисциплина" o_maxN="1" Cmptns="1" />
     </block>
     <block code="3001" index="ПМ.01" name="Модуль 1">
       <practice index="УП.01.01" name="Настройка сетевой инфраструктуры" o_maxN="72"
-                Cmptns="1">
+                Cmptns="1&amp;10">
         <semesters_info>
           <semester num="1" ex_type="на чел." lead_type="на подгр." />
           <semester num="4" hours="72" weeks="2" CWE="12" ex_type="на чел.">
@@ -34,6 +35,7 @@ PLAN_XML = """<?xml version="1.0" encoding="utf-8"?>
           </semester>
         </semesters_info>
       </practice>
+      <practice index="УП.01.02" name="Вторая практика" o_maxN="1" Cmptns="1" />
     </block>
     <block code="13" index="НО" name="Начальное общее образование" />
     <block code="11" type="1" name="Государственная итоговая аттестация">
@@ -48,6 +50,7 @@ PLAN_XML = """<?xml version="1.0" encoding="utf-8"?>
   <Competences>
     <item code="1" index="ОК 1" name="Выбирать способы решения задач" />
     <item code="2" index="ОК 2" name="Работать с информацией" />
+    <item code="10" index="ОК 10" name="Работать в команде" />
   </Competences>
 </Document>
 """
@@ -110,7 +113,10 @@ async def test_import_plan_creates_all_tables(client: AsyncClient, admin_token: 
         f"{API_PREFIX}/disciplines", params={"plan_id": plan_id}, headers=headers
     )
     assert disciplines.status_code == 200
-    assert len(disciplines.json()["items"]) == 1
+    assert [item["name"] for item in disciplines.json()["items"]] == [
+        "Русский язык",
+        "Вторая дисциплина",
+    ]
     discipline = disciplines.json()["items"][0]
     assert discipline["index"] == "ОП.01"
     assert discipline["total_hours"] == 84
@@ -139,7 +145,9 @@ async def test_import_plan_creates_all_tables(client: AsyncClient, admin_token: 
         f"{API_PREFIX}/competencies", params={"plan_id": plan_id}, headers=headers
     )
     assert competencies.status_code == 200
-    assert len(competencies.json()["items"]) == 2
+    competency_items = competencies.json()["items"]
+    assert [item["code"] for item in competency_items] == [1, 2, 10]
+    id_by_code = {item["code"]: item["id"] for item in competency_items}
 
     links = await client.get(
         f"{API_PREFIX}/discipline-competencies",
@@ -147,13 +155,20 @@ async def test_import_plan_creates_all_tables(client: AsyncClient, admin_token: 
         headers=headers,
     )
     assert links.status_code == 200
-    assert len(links.json()["items"]) == 2
+    assert [item["competency_id"] for item in links.json()["items"]] == [
+        id_by_code[1],
+        id_by_code[2],
+        id_by_code[10],
+    ]
 
     practices = await client.get(
         f"{API_PREFIX}/practices", params={"plan_id": plan_id}, headers=headers
     )
     assert practices.status_code == 200
-    assert len(practices.json()["items"]) == 1
+    assert [item["name"] for item in practices.json()["items"]] == [
+        "Настройка сетевой инфраструктуры",
+        "Вторая практика",
+    ]
     practice = practices.json()["items"][0]
     assert practice["total_hours"] == 72
 
@@ -172,7 +187,10 @@ async def test_import_plan_creates_all_tables(client: AsyncClient, admin_token: 
         headers=headers,
     )
     assert practice_links.status_code == 200
-    assert len(practice_links.json()["items"]) == 1
+    assert [item["competency_id"] for item in practice_links.json()["items"]] == [
+        id_by_code[1],
+        id_by_code[10],
+    ]
 
 
 async def test_manual_section_is_appended_after_imported_sections(

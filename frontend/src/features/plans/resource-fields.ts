@@ -1,4 +1,4 @@
-import type { PlanFieldDescriptor } from '@/features/plans/resource-types'
+import type { PlanColumn, PlanFieldDescriptor } from '@/features/plans/resource-types'
 import { numberOrNull } from '@/shared/lib/form-fields'
 
 export interface NamedLabel {
@@ -9,6 +9,14 @@ export interface NamedLabel {
 /** Числовые поля формы (часы) по описанию полей сущности. */
 export function hourDescriptors(fields: readonly NamedLabel[]): PlanFieldDescriptor[] {
   return fields.map((field) => ({ name: field.name, label: field.label, kind: 'number' }))
+}
+
+/** Табличные колонки для всех часовых полей сущности. */
+export function hourColumns<TRow>(fields: readonly NamedLabel[]): Array<PlanColumn<TRow>> {
+  return fields.map((field) => ({
+    key: field.name as unknown as keyof TRow & string,
+    label: field.label,
+  }))
 }
 
 export function numberString(value: number | null | undefined): string {

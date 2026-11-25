@@ -813,7 +813,7 @@ export interface components {
              */
             plan_id: string;
             /** Code */
-            code: string;
+            code: number;
             /** Index */
             index: string;
             /** Name */
@@ -839,7 +839,7 @@ export interface components {
              */
             plan_id: string;
             /** Code */
-            code: string;
+            code: number;
             /** Index */
             index: string;
             /** Name */
@@ -848,7 +848,7 @@ export interface components {
         /** CompetencyUpdate */
         CompetencyUpdate: {
             /** Code */
-            code?: string | null;
+            code?: number | null;
             /** Index */
             index?: string | null;
             /** Name */

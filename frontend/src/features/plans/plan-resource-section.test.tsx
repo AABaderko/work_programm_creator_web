@@ -64,4 +64,38 @@ describe('PlanResourceSection hierarchy', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Развернуть Родитель' }))
     expect(screen.getByText('Дочка')).toBeInTheDocument()
   })
+  it('показывает нулевые часы и прочерк для отсутствующих', () => {
+    interface HourRow {
+      id: string
+      total_hours: number | null
+    }
+    const hourConfig: PlanResourceConfig<HourRow, Record<string, string>> = {
+      title: 'Часы',
+      entityLabel: 'Час',
+      deleteLabel: 'час',
+      fields: [],
+      columns: [{ key: 'total_hours', label: 'Всего часов' }],
+      schema: z.record(z.string()),
+      emptyValues: {},
+      toFormValues: () => ({}),
+      getRowId: (row) => row.id,
+      getRowLabel: (row) => row.id,
+    }
+    render(
+      <PlanResourceSection
+        config={hourConfig}
+        rows={[
+          { id: 'zero', total_hours: 0 },
+          { id: 'empty', total_hours: null },
+        ]}
+        canManage={false}
+        onCreate={async () => undefined}
+        onUpdate={async () => undefined}
+        onDelete={async () => undefined}
+      />,
+    )
+    const cells = screen.getAllByRole('cell')
+    expect(cells[0]?.textContent).toBe('0')
+    expect(cells[2]?.textContent).toBe('—')
+  })
 })

@@ -64,7 +64,6 @@ export function DisciplineControlsSection({
         render: (row) => semesterLabels.get(row.semester_id) ?? row.semester_id,
       },
       { key: 'type_name', label: 'Тип' },
-      { key: 'control_type', label: 'Код' },
     ],
     schema: disciplineControlFormSchema,
     emptyValues: { semester_id: '', control_type: '' },
