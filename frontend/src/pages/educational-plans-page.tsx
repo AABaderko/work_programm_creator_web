@@ -85,7 +85,7 @@ export default function EducationalPlansPage(): JSX.Element {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-9"
-                placeholder="Поиск по шифру, названию или файлу"
+                placeholder="Поиск по шифру или названию"
                 value={search}
                 onChange={(event) => setParam('search', event.target.value)}
               />

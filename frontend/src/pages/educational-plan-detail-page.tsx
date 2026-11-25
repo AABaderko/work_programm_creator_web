@@ -14,15 +14,11 @@ import { PracticeCompetenciesSection } from '@/features/plans/practice-competenc
 import { PracticeSemestersSection } from '@/features/plans/practice-semesters-section'
 import { PracticesSection } from '@/features/plans/practices-section'
 import { Badge } from '@/shared/ui/badge'
+import { formatDate, formatDateTime } from '@/shared/lib/date'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Spinner } from '@/shared/ui/spinner'
 import { Tabs, type TabItem } from '@/shared/ui/tabs'
-
-function formatDate(value: string | null): string {
-  if (!value) return '—'
-  return value.length > 10 ? value.slice(0, 16).replace('T', ' ') : value
-}
 
 interface MetadataRowProps {
   label: string
@@ -149,8 +145,8 @@ export default function EducationalPlanDetailPage(): JSX.Element {
             <MetadataRow label="Дата ФГОС" value={formatDate(plan.fgos_date)} />
             <MetadataRow label="Протокол ЦМК" value={plan.ratif_number ?? '—'} />
             <MetadataRow label="Дата протокола" value={formatDate(plan.ratif_date)} />
-            <MetadataRow label="Загружен" value={formatDate(plan.uploaded_at)} />
-            <MetadataRow label="Изменён" value={formatDate(plan.changed_at)} />
+            <MetadataRow label="Загружен" value={formatDateTime(plan.uploaded_at)} />
+            <MetadataRow label="Изменён" value={formatDateTime(plan.changed_at)} />
           </dl>
         </CardContent>
       </Card>

@@ -1,4 +1,4 @@
-import { formatDateTime } from '@/entities/user/lib/format'
+import { formatDateTime } from '@/shared/lib/date'
 import { UserRoleBadge } from '@/entities/user/ui/user-role-badge'
 import type { User } from '@/entities/user/types'
 import { Badge } from '@/shared/ui/badge'

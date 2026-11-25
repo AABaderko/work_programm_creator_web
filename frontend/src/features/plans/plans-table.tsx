@@ -4,13 +4,10 @@ import { useDeleteEducationalPlanMutation } from '@/entities/educationalPlan/hoo
 import type { EducationalPlan } from '@/entities/educationalPlan/types'
 import { DeleteDirectoryDialog } from '@/features/directories/delete-directory-dialog'
 import { EditPlanDialog } from '@/features/plans/edit-plan-dialog'
+import { formatDate } from '@/shared/lib/date'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
-
-function formatDate(value: string | null): string {
-  return value ? value.slice(0, 10) : '—'
-}
 
 interface PlansTableProps {
   plans: EducationalPlan[]
@@ -24,7 +21,6 @@ export function PlansTable({ plans, canManage }: PlansTableProps): JSX.Element {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Файл</TableHead>
           <TableHead>Группа</TableHead>
           <TableHead>Специальность</TableHead>
           <TableHead>Шифр</TableHead>
@@ -38,8 +34,7 @@ export function PlansTable({ plans, canManage }: PlansTableProps): JSX.Element {
       <TableBody>
         {plans.map((plan) => (
           <TableRow key={plan.id}>
-            <TableCell className="font-medium">{plan.file_name}</TableCell>
-            <TableCell>{plan.group_name ?? '—'}</TableCell>
+            <TableCell className="font-medium">{plan.group_name ?? '—'}</TableCell>
             <TableCell>{plan.spec_name}</TableCell>
             <TableCell>{plan.spec_code}</TableCell>
             <TableCell>{plan.year_begin}</TableCell>
