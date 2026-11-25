@@ -46,7 +46,7 @@ export function PlanUploadFileItem({
       <span className="min-w-0 flex-1 truncate font-medium" title={fileName}>
         {fileName}
       </span>
-      <div className="w-full sm:w-40">{groupField}</div>
+      <div className="w-full sm:w-56">{groupField}</div>
       <span className={cn('text-sm', statusClasses[status.state])} role="status">
         {statusText}
       </span>

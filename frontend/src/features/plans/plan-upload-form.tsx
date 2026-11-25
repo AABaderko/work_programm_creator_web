@@ -182,8 +182,8 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
                   onRemove={() => handleRemove(index, field.id)}
                   removeDisabled={busy}
                   groupField={
-                    <div className="space-y-1">
-                      <Label htmlFor={fieldId} className="text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor={fieldId} className="shrink-0 text-xs text-muted-foreground">
                         Группа
                         <span className="sr-only"> для {field.file.name}</span>
                       </Label>

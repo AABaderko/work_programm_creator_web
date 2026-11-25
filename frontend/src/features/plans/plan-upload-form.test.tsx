@@ -72,6 +72,7 @@ describe('PlanUploadForm', () => {
     expect(groupLabels[0]).toBeVisible()
     expect(groupLabels[0]).not.toHaveClass('sr-only')
     const groupFields = screen.getAllByPlaceholderText('Например, 956') as HTMLInputElement[]
+    expect(groupLabels[0]?.nextElementSibling).toBe(groupFields[0])
     expect(groupFields[0]?.value).toBe('956')
     expect(groupFields[1]?.value).toBe('')
     expect(screen.getAllByText('Ожидает загрузки')).toHaveLength(2)
