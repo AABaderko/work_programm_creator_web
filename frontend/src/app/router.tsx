@@ -84,7 +84,7 @@ export const router = createBrowserRouter([
       {
         path: '/base-sections',
         element: (
-          <RequirePermission permission="plans:read">
+          <RequirePermission permission="plans:manage">
             <BaseSectionsPage />
           </RequirePermission>
         ),

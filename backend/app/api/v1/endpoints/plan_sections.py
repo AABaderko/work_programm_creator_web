@@ -34,7 +34,7 @@ _MANAGE = [Depends(require_permission(Permission.PLANS_MANAGE))]
     "",
     response_model=list[BaseSectionRead],
     summary="Базовые разделы",
-    dependencies=_READ,
+    dependencies=_MANAGE,
 )
 async def list_base_sections(service: BaseSectionServiceDep) -> list[BaseSection]:
     return await service.list_sections()

@@ -444,11 +444,24 @@ async def test_permissions_for_plan_tables(client: AsyncClient, admin_token: str
         headers=headers,
     )
     assert created_user.status_code == 201
+    assert user_role["permissions"] == ["plans:read"]
     login_user = await client.post(
         f"{API_PREFIX}/auth/jwt/login",
         data={"username": "viewer", "password": "secure-pass-123"},
     )
-    denied = await client.get(
-        f"{API_PREFIX}/educational-plans", headers=auth_headers(login_user.json()["access_token"])
+    assert login_user.status_code == 200
+    viewer_headers = auth_headers(login_user.json()["access_token"])
+
+    # Роль «Пользователь» видит только список учебных планов.
+    allowed = await client.get(f"{API_PREFIX}/educational-plans", headers=viewer_headers)
+    assert allowed.status_code == 200
+
+    denied_sections = await client.get(f"{API_PREFIX}/base-sections", headers=viewer_headers)
+    assert denied_sections.status_code == 403
+
+    denied_import = await client.post(
+        f"{API_PREFIX}/educational-plans/import",
+        files={"file": ("plan.osf", b"<Document />", "application/xml")},
+        headers=viewer_headers,
     )
-    assert denied.status_code == 403
+    assert denied_import.status_code == 403

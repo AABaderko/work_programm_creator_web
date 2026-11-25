@@ -45,11 +45,11 @@
 | Роль | Права |
 |------|-------|
 | `admin` (Администратор) | все права |
-| `manager` (Менеджер) | `users:read`, `roles:read`, `directories:read` |
-| `user` (Пользователь) | `roles:read`, `directories:read` |
+| `manager` (Менеджер) | `users:read`, `roles:read`, `directories:read`, `directories:manage`, `plans:read`, `plans:manage` |
+| `user` (Пользователь) | `plans:read` |
 
 Права: `users:read`, `users:create`, `users:update`, `users:delete`, `roles:read`,
-`directories:read`, `directories:manage`.
+`directories:read`, `directories:manage`, `plans:read`, `plans:manage`.
 Состав прав задаётся в `backend/app/core/permissions.py`. Суперпользователь
 (`is_superuser`) определяется ролью `admin` и имеет все права.
 

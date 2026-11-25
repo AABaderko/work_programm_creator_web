@@ -65,8 +65,8 @@ SYSTEM_ROLES: tuple[RoleDefinition, ...] = (
     RoleDefinition(
         code="user",
         name="Пользователь",
-        description="Базовый доступ к приложению",
-        permissions=[],
+        description="Просмотр учебных планов без возможности изменения",
+        permissions=[Permission.PLANS_READ.value],
     ),
 )
 

@@ -47,7 +47,9 @@ export default function EducationalPlansPage(): JSX.Element {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Учебные планы</h1>
         <p className="mt-1 text-muted-foreground">
-          Загрузка файлов .osf/.onf, редактирование и просмотр справочников учебного плана
+          {canManage
+            ? 'Загрузка файлов .osf/.onf, редактирование и просмотр справочников учебного плана'
+            : 'Просмотр учебных планов и данных по ним'}
         </p>
       </div>
 

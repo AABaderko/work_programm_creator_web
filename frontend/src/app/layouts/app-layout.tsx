@@ -56,7 +56,7 @@ const navGroups: NavGroup[] = [
         to: '/base-sections',
         label: 'Базовые разделы',
         icon: ListTree,
-        permission: 'plans:read',
+        permission: 'plans:manage',
       },
       {
         to: '/specialty-departments',
