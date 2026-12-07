@@ -19,6 +19,7 @@ from app.core.security import auth_backend
 from app.db.session import get_async_session
 from app.models.user import User
 from app.repositories.user import UserRepository
+from app.services.auditorium import AuditoriumGroupService, AuditoriumService
 from app.services.auth import UserManager, get_user_manager
 from app.services.cmk import CmkService
 from app.services.college_profile import CollegeProfileService
@@ -155,6 +156,18 @@ async def get_competency_service(
     return CompetencyService(session)
 
 
+async def get_auditorium_group_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> AuditoriumGroupService:
+    return AuditoriumGroupService(session)
+
+
+async def get_auditorium_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> AuditoriumService:
+    return AuditoriumService(session)
+
+
 async def get_discipline_service(
     session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> DisciplineService:
@@ -247,6 +260,8 @@ EducationalPlanServiceDep = Annotated[EducationalPlanService, Depends(get_educat
 BaseSectionServiceDep = Annotated[BaseSectionService, Depends(get_base_section_service)]
 PlanSectionServiceDep = Annotated[PlanSectionService, Depends(get_plan_section_service)]
 CompetencyServiceDep = Annotated[CompetencyService, Depends(get_competency_service)]
+AuditoriumGroupServiceDep = Annotated[AuditoriumGroupService, Depends(get_auditorium_group_service)]
+AuditoriumServiceDep = Annotated[AuditoriumService, Depends(get_auditorium_service)]
 DisciplineServiceDep = Annotated[DisciplineService, Depends(get_discipline_service)]
 DisciplineSemesterServiceDep = Annotated[
     DisciplineSemesterService, Depends(get_discipline_semester_service)

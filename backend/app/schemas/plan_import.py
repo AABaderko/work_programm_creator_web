@@ -78,6 +78,14 @@ class CompetencyImport(_ImportModel):
     name: str
 
 
+class AuditoriumImport(_ImportModel):
+    """Строка тэга Auditoriums/Row после нормализации."""
+
+    num_order: int | None = None
+    name: str
+    is_group: bool = False
+
+
 class PlanImportData(_ImportModel):
     """Полный результат разбора файла, готовый к сохранению."""
 
@@ -98,3 +106,4 @@ class PlanImportData(_ImportModel):
     competencies: list[CompetencyImport] = Field(default_factory=list)
     disciplines: list[DisciplineImport] = Field(default_factory=list)
     practices: list[PracticeImport] = Field(default_factory=list)
+    auditoriums: list[AuditoriumImport] = Field(default_factory=list)

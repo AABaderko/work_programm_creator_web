@@ -1,5 +1,6 @@
 """SQLAlchemy-модели. Импортируются для регистрации в metadata."""
 
+from app.models.auditorium import Auditorium, AuditoriumGroup
 from app.models.cmk import Cmk
 from app.models.college_profile import CollegeProfile
 from app.models.competency import Competency
@@ -30,6 +31,8 @@ from app.models.work_program import (
 from app.models.work_program_settings import WorkProgramSettings
 
 __all__ = [
+    "Auditorium",
+    "AuditoriumGroup",
     "BaseSection",
     "Cmk",
     "CollegeProfile",

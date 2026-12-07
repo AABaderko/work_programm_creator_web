@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useEducationalPlanQuery } from '@/entities/educationalPlan/hooks'
 import { useMeQuery } from '@/entities/session/hooks'
 import { can } from '@/entities/user/lib/permissions'
+import { AuditoriumsSection } from '@/features/plans/auditoriums-section'
 import { CompetenciesSection } from '@/features/plans/competencies-section'
 import { DisciplineCompetenciesSection } from '@/features/plans/discipline-competencies-section'
 import { DisciplineControlsSection } from '@/features/plans/discipline-controls-section'
@@ -56,6 +57,12 @@ export default function EducationalPlanDetailPage(): JSX.Element {
       label: 'Компетенции',
       group: 'common',
       content: <CompetenciesSection planId={plan.id} canManage={canManage} />,
+    },
+    {
+      id: 'auditoriums',
+      label: 'Аудитории',
+      group: 'common',
+      content: <AuditoriumsSection planId={plan.id} canManage={canManage} />,
     },
     {
       id: 'disciplines',

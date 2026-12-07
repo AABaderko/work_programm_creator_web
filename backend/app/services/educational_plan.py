@@ -11,6 +11,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import NotFoundError, PlanUpdateConfirmationRequired, ValidationError
 from app.core.plan_constants import DOCUMENT_TYPE_SPO
+from app.models.auditorium import Auditorium, AuditoriumGroup
 from app.models.competency import Competency
 from app.models.discipline import (
     Discipline,
@@ -26,6 +27,7 @@ from app.repositories.educational_plan import EducationalPlanRepository
 from app.repositories.specialty_department import SpecialtyDepartmentRepository
 from app.schemas.educational_plan import EducationalPlanCreate, EducationalPlanUpdate
 from app.schemas.plan_import import (
+    AuditoriumImport,
     DisciplineImport,
     PracticeImport,
     SectionImport,
@@ -139,6 +141,8 @@ class EducationalPlanService:
             .options(
                 selectinload(EducationalPlan.sections),
                 selectinload(EducationalPlan.competencies),
+                selectinload(EducationalPlan.auditorium_groups),
+                selectinload(EducationalPlan.auditoriums),
                 selectinload(EducationalPlan.disciplines)
                 .selectinload(Discipline.semesters)
                 .selectinload(DisciplineSemester.controls),
@@ -252,6 +256,51 @@ class EducationalPlanService:
             practice.competencies.append(link)
             self._session.add(link)
             known_links.add(competency_id)
+
+    async def _upsert_auditoriums(
+        self, plan: EducationalPlan, parsed_auditoriums: list[AuditoriumImport]
+    ) -> None:
+        """Обновить группы и аудитории плана по данным файла.
+
+        Совпавшие строки (группа — по названию, аудитория — по номеру и
+        названию) обновляются, недостающие создаются.
+        """
+        existing_groups = {group.name.casefold(): group for group in plan.auditorium_groups}
+        existing_auditoriums = {
+            (auditorium.num_order, auditorium.name.casefold()): auditorium
+            for auditorium in plan.auditoriums
+        }
+        current_group: AuditoriumGroup | None = None
+        for position, item in enumerate(parsed_auditoriums):
+            if item.is_group:
+                group = existing_groups.get(item.name.casefold())
+                if group is None:
+                    group = AuditoriumGroup(plan_id=plan.id, name=item.name, position=position)
+                    plan.auditorium_groups.append(group)
+                    self._session.add(group)
+                    # Флаш сразу: id новой группы нужен для привязки аудиторий.
+                    await self._session.flush()
+                    existing_groups[item.name.casefold()] = group
+                else:
+                    group.position = position
+                current_group = group
+                continue
+            group_id = current_group.id if current_group is not None else None
+            num_order = item.num_order if item.num_order is not None else position + 1
+            auditorium = existing_auditoriums.get((num_order, item.name.casefold()))
+            if auditorium is None:
+                auditorium = Auditorium(
+                    plan_id=plan.id,
+                    group_id=group_id,
+                    num_order=num_order,
+                    name=item.name,
+                    position=position,
+                )
+                plan.auditoriums.append(auditorium)
+                self._session.add(auditorium)
+            else:
+                auditorium.group_id = group_id
+                auditorium.position = position
 
     async def import_file(
         self,
@@ -427,6 +476,8 @@ class EducationalPlanService:
                 for field, value in values.items():
                     setattr(practice, field, value)
             await self._upsert_practice_children(practice, practice_item, competency_ids)
+
+        await self._upsert_auditoriums(plan, parsed.auditoriums)
 
         try:
             await self._session.commit()

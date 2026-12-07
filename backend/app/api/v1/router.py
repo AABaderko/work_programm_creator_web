@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    auditoriums,
     auth,
     cmks,
     college,
@@ -32,6 +33,8 @@ api_router.include_router(educational_plans.router)
 api_router.include_router(plan_sections.base_router)
 api_router.include_router(plan_sections.router)
 api_router.include_router(competencies.router)
+api_router.include_router(auditoriums.groups_router)
+api_router.include_router(auditoriums.router)
 api_router.include_router(disciplines.router)
 api_router.include_router(practices.router)
 api_router.include_router(work_programs.router)

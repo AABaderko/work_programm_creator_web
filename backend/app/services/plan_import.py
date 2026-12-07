@@ -6,6 +6,7 @@ import re
 from datetime import datetime
 from xml.etree import ElementTree as ET
 
+from app.core.auditorium_text import normalize_auditorium_name
 from app.core.competency_text import normalize_competency_name
 from app.core.exceptions import ValidationError
 from app.core.plan_constants import (
@@ -19,6 +20,7 @@ from app.core.plan_constants import (
     SUPPORTED_FGOS_VERSION,
 )
 from app.schemas.plan_import import (
+    AuditoriumImport,
     CompetencyImport,
     DisciplineImport,
     PlanImportData,
@@ -292,6 +294,31 @@ def _parse_practices(plan: ET.Element, known: set[int]) -> list[PracticeImport]:
     return practices
 
 
+def _parse_auditoriums(root: ET.Element) -> list[AuditoriumImport]:
+    """Разобрать Auditoriums/Row: строки с двоеточием — группы аудиторий."""
+    container = root.find("Auditoriums")
+    if container is None:
+        return []
+    rows: list[AuditoriumImport] = []
+    for row in container.findall("Row"):
+        raw_name = _text(row, "name")
+        if not raw_name:
+            continue
+        name, is_group = normalize_auditorium_name(raw_name)
+        if not name:
+            continue
+        rows.append(
+            AuditoriumImport.model_validate(
+                {
+                    "num_order": _parse_int(_text(row, "num_order"), "Row/@num_order"),
+                    "name": name,
+                    "is_group": is_group,
+                }
+            )
+        )
+    return rows
+
+
 def parse_plan(file_name: str, content: bytes) -> PlanImportData:
     """Разобрать файл учебного плана. Ошибки — доменный ValidationError (422)."""
     if not content:
@@ -360,5 +387,6 @@ def parse_plan(file_name: str, content: bytes) -> PlanImportData:
         "competencies": competencies,
         "disciplines": _parse_disciplines(plan, known_codes),
         "practices": _parse_practices(plan, known_codes),
+        "auditoriums": _parse_auditoriums(root),
     }
     return PlanImportData.model_validate(data)

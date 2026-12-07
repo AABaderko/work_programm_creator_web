@@ -13,6 +13,7 @@ from app.core.plan_constants import DOCUMENT_TYPE_SPO, PROGRAM_KIND_SPECIALTY
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.models.auditorium import Auditorium, AuditoriumGroup
     from app.models.competency import Competency
     from app.models.discipline import Discipline
     from app.models.plan_section import PlanSection
@@ -63,5 +64,11 @@ class EducationalPlan(Base):
         back_populates="plan", cascade="all, delete-orphan"
     )
     competencies: Mapped[list[Competency]] = relationship(
+        back_populates="plan", cascade="all, delete-orphan"
+    )
+    auditorium_groups: Mapped[list[AuditoriumGroup]] = relationship(
+        back_populates="plan", cascade="all, delete-orphan"
+    )
+    auditoriums: Mapped[list[Auditorium]] = relationship(
         back_populates="plan", cascade="all, delete-orphan"
     )
