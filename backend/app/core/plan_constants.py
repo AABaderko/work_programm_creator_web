@@ -31,6 +31,18 @@ CONTROL_TYPES: dict[int, str] = {
 }
 
 SUPPORTED_FGOS_VERSION = "4"
+# Тип документа из файла (РУП СПО / РУП НПО) определяет вид программы:
+# СПО — специальность, НПО — профессия. Уровень образования при этом всегда СПО.
+DOCUMENT_TYPE_SPO = "спо"
+SUPPORTED_DOCUMENT_TYPES: frozenset[str] = frozenset({"спо", "нпо"})
+
+PROGRAM_KIND_PROFESSION = "профессия"
+PROGRAM_KIND_SPECIALTY = "специальность"
+SUPPORTED_PROGRAM_KINDS: frozenset[str] = frozenset(
+    {PROGRAM_KIND_PROFESSION, PROGRAM_KIND_SPECIALTY}
+)
+
+
 GROUP_PATTERN = r"группа\s*([^_\\/]+?)(?:_|\.|$)"
 # Блоки, которые не являются разделами плана:
 # 1 — сводная строка «ВСЕГО ПО ДИСЦИПЛИНАМ И МДК», 11 — государственная итоговая аттестация.

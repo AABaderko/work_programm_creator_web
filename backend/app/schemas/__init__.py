@@ -61,6 +61,7 @@ from app.schemas.practice import (
 )
 from app.schemas.role import PermissionRead, RoleRead
 from app.schemas.user import UserCreate, UserList, UserRead, UserSelfUpdate, UserUpdate
+from app.schemas.work_program import WorkProgramCreate, WorkProgramList, WorkProgramRead
 
 __all__ = [
     "BaseSectionCreate",
@@ -126,4 +127,7 @@ __all__ = [
     "UserSelfUpdate",
     "UserShortRead",
     "UserUpdate",
+    "WorkProgramCreate",
+    "WorkProgramList",
+    "WorkProgramRead",
 ]

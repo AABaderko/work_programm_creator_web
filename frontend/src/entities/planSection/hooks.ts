@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { invalidatePlans } from '@/api/invalidate-plan'
 import { queryKeys } from '@/api/query-keys'
 import { planSectionApi } from '@/entities/planSection/api'
 import type {
@@ -22,6 +23,7 @@ export function useCreatePlanSectionMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.planSectionList(variables.plan_id),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -33,6 +35,7 @@ export function useUpdatePlanSectionMutation() {
       planSectionApi.update(id, payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.planSections })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -43,6 +46,7 @@ export function useDeletePlanSectionMutation() {
     mutationFn: (id: string) => planSectionApi.remove(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.planSections })
+      await invalidatePlans(queryClient)
     },
   })
 }

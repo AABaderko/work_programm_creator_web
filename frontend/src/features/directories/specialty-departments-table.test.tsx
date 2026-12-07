@@ -16,8 +16,18 @@ vi.mock('sonner', () => ({
 import { SpecialtyDepartmentsTable } from '@/features/directories/specialty-departments-table'
 
 const specialties: SpecialtyDepartment[] = [
-  { id: 'spec-1', spec_code: '09.02.06', department_id: null },
-  { id: 'spec-2', spec_code: '44.02.02', department_id: 'dep-1' },
+  {
+    id: 'spec-1',
+    spec_code: '09.02.06',
+    spec_name: 'Сетевое и системное администрирование',
+    department_id: null,
+  },
+  {
+    id: 'spec-2',
+    spec_code: '44.02.02',
+    spec_name: 'Преподавание в начальных классах',
+    department_id: 'dep-1',
+  },
 ]
 
 const departments: Department[] = [
@@ -38,7 +48,9 @@ describe('SpecialtyDepartmentsTable', () => {
     )
     expect(screen.getByText('09.02.06')).toBeInTheDocument()
     expect(screen.getByText('44.02.02')).toBeInTheDocument()
-    expect(screen.getByText('Отделение информационных технологий (АИТ)')).toBeInTheDocument()
+    expect(screen.getByText('Сетевое и системное администрирование')).toBeInTheDocument()
+    expect(screen.getByText('Преподавание в начальных классах')).toBeInTheDocument()
+    expect(screen.getByText('АИТ')).toBeInTheDocument()
   })
 
   it('отправляет выбранное отделение в API', async () => {
@@ -48,7 +60,7 @@ describe('SpecialtyDepartmentsTable', () => {
       <SpecialtyDepartmentsTable specialties={specialties} departments={departments} canManage />,
     )
     fireEvent.keyDown(screen.getByLabelText('Отделение для 09.02.06'), { key: 'ArrowDown' })
-    const option = await screen.findByRole('option', { name: /Отделение педагогики/ })
+    const option = await screen.findByRole('option', { name: 'ТПОП' })
     fireEvent.click(option)
     await waitFor(() => expect(mutateMock).toHaveBeenCalledTimes(1))
     expect(mutateMock).toHaveBeenCalledWith({

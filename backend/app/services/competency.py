@@ -8,7 +8,8 @@ from typing import cast
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ConflictError
+from app.core.competency_text import normalize_competency_name
+from app.core.exceptions import ConflictError, ValidationError
 from app.models.competency import Competency
 from app.repositories.competency import CompetencyRepository
 from app.schemas.competency import CompetencyCreate, CompetencyUpdate
@@ -24,7 +25,10 @@ class CompetencyService(PlanEntityService[Competency]):
         data = cast(CompetencyCreate, payload)
         if await self._competencies.get_by_code(data.plan_id, data.code) is not None:
             raise ConflictError(f"Компетенция с кодом {data.code} уже есть в плане")
-        return await super().create_entity(payload)
+        name = normalize_competency_name(data.name)
+        if not name:
+            raise ValidationError("Наименование компетенции не должно состоять только из знаков")
+        return await super().create_entity(data.model_copy(update={"name": name}))
 
     async def update_entity(self, entity_id: uuid.UUID, payload: BaseModel) -> Competency:
         data = cast(CompetencyUpdate, payload)
@@ -35,4 +39,11 @@ class CompetencyService(PlanEntityService[Competency]):
             and await self._competencies.get_by_code(entity.plan_id, data.code) is not None
         ):
             raise ConflictError(f"Компетенция с кодом {data.code} уже есть в плане")
+        if data.name is not None:
+            name = normalize_competency_name(data.name)
+            if not name:
+                raise ValidationError(
+                    "Наименование компетенции не должно состоять только из знаков"
+                )
+            payload = data.model_copy(update={"name": name})
         return await super().update_entity(entity_id, payload)

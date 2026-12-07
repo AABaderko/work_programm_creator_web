@@ -7,7 +7,7 @@ import { SpecialtyDepartmentsTable } from '@/features/directories/specialty-depa
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Spinner } from '@/shared/ui/spinner'
 
-/** Справочник кодов специальностей: код добавляется из учебного плана один раз. */
+/** Справочник кодов профессий и специальностей: код добавляется из плана один раз. */
 export default function SpecialtyDepartmentsPage(): JSX.Element {
   const meQuery = useMeQuery()
   const specialtiesQuery = useSpecialtyDepartmentsQuery()
@@ -20,7 +20,7 @@ export default function SpecialtyDepartmentsPage(): JSX.Element {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Коды специальностей</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Коды профессий и специальностей</h1>
         <p className="mt-1 text-muted-foreground">
           Коды добавляются из учебных планов автоматически и не повторяются. Сначала показаны записи
           без отделения.
@@ -37,16 +37,16 @@ export default function SpecialtyDepartmentsPage(): JSX.Element {
         </CardHeader>
         <CardContent className="space-y-4">
           {specialtiesQuery.isPending || departmentsQuery.isPending ? (
-            <Spinner label="Загружаем коды специальностей..." />
+            <Spinner label="Загружаем коды профессий и специальностей..." />
           ) : null}
           {specialtiesQuery.isError || departmentsQuery.isError ? (
             <div className="rounded-md border border-destructive/50 p-4 text-sm text-destructive">
-              Не удалось загрузить коды специальностей
+              Не удалось загрузить коды профессий и специальностей
             </div>
           ) : null}
           {specialtiesQuery.data && specialties.length === 0 ? (
             <div className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">
-              Коды специальностей не найдены. Загрузите учебный план
+              Коды профессий и специальностей не найдены. Загрузите учебный план
             </div>
           ) : null}
           {specialtiesQuery.data && specialties.length > 0 ? (

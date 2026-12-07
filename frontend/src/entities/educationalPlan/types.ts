@@ -1,16 +1,21 @@
 /** Учебный план: метаданные, загруженные из файла .osf/.onf или созданные вручную. */
 
 export type DocumentType = 'спо' | 'нпо'
+export type ProgramKind = 'профессия' | 'специальность'
 export type EducationForm = 'очная' | 'заочная'
 
 export interface EducationalPlan {
   id: string
   file_name: string
+  /** Есть сохранённый файл, который можно скачать. */
+  file_id: string | null
   group_name: string | null
   spec_code: string
   spec_name: string
   fgos_version: string
   document_type: string
+  /** Профессия или специальность — сохраняется в учебном плане. */
+  program_kind: ProgramKind
   ed_form: string
   year_begin: number
   fgos_number: string | null
@@ -29,6 +34,7 @@ export interface EducationalPlanListResponse {
 export interface EducationalPlanQuery {
   search?: string
   group_name?: string
+  year_begin?: number
   skip?: number
   limit?: number
 }
@@ -40,6 +46,7 @@ export interface CreateEducationalPlanRequest {
   spec_name: string
   fgos_version: '4'
   document_type: DocumentType
+  program_kind: ProgramKind
   ed_form: EducationForm
   year_begin: number
   fgos_number?: string | null
@@ -55,6 +62,7 @@ export interface UpdateEducationalPlanRequest {
   spec_code?: string
   spec_name?: string
   document_type?: DocumentType
+  program_kind?: ProgramKind
   ed_form?: EducationForm
   year_begin?: number
   fgos_number?: string | null
@@ -67,8 +75,6 @@ export interface UpdateEducationalPlanRequest {
 export interface ImportEducationalPlanRequest {
   file: File
   group?: string
-  /** ISO 8601: резервное время изменения файла, если в XML нет LastWrite/PrevWrite. */
-  file_changed_at?: string
   /** Подтверждение обновления существующего плана из файла. */
   confirm_update?: boolean
 }

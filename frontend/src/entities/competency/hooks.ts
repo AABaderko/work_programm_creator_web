@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { invalidatePlans } from '@/api/invalidate-plan'
 import { queryKeys } from '@/api/query-keys'
 import { competencyApi } from '@/entities/competency/api'
 import type { CreateCompetencyRequest, UpdateCompetencyRequest } from '@/entities/competency/types'
@@ -19,6 +20,7 @@ export function useCreateCompetencyMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.competencyList(variables.plan_id),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -30,6 +32,7 @@ export function useUpdateCompetencyMutation() {
       competencyApi.update(id, payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.competencies })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -40,6 +43,7 @@ export function useDeleteCompetencyMutation() {
     mutationFn: (id: string) => competencyApi.remove(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.competencies })
+      await invalidatePlans(queryClient)
     },
   })
 }

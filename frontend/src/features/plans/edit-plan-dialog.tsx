@@ -36,6 +36,7 @@ export function EditPlanDialog({ plan }: EditPlanDialogProps): JSX.Element {
       spec_code: values.spec_code,
       spec_name: values.spec_name,
       document_type: values.document_type,
+      program_kind: values.program_kind,
       ed_form: values.ed_form,
       year_begin: Number(values.year_begin),
       fgos_number: values.fgos_number || null,

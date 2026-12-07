@@ -1,47 +1,47 @@
-import { BookOpen, Search } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import { useEducationalPlansQuery } from '@/entities/educationalPlan/hooks'
+import {
+  useEducationalPlanYearsQuery,
+  useEducationalPlansQuery,
+} from '@/entities/educationalPlan/hooks'
 import { useMeQuery } from '@/entities/session/hooks'
 import { can } from '@/entities/user/lib/permissions'
 import { CreatePlanDialog } from '@/features/plans/create-plan-dialog'
-import { PlanUploadForm } from '@/features/plans/plan-upload-form'
+import { PlanListFilters } from '@/features/plans/plan-list-filters'
+import { PlanUploadSection } from '@/features/plans/plan-upload-section'
 import { PlansTable } from '@/features/plans/plans-table'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
-import { Input } from '@/shared/ui/input'
 import { Spinner } from '@/shared/ui/spinner'
-
+import { useDebouncedValue } from '@/shared/lib/useDebouncedValue'
 const PAGE_SIZE = 20
-
-/** Список учебных планов: поиск, фильтр по группе, пагинация и загрузка файлов. */
+/** Список учебных планов: поиск, фильтр по году начала, пагинация и загрузка файлов. */
 export default function EducationalPlansPage(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams()
   const meQuery = useMeQuery()
-
   const search = searchParams.get('search') ?? ''
-  const group = searchParams.get('group_name') ?? ''
+  const yearParam = searchParams.get('year_begin') ?? ''
+  const year = /^\d{4}$/.test(yearParam) ? yearParam : ''
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
   const canManage = can(meQuery.data, 'plans:manage')
-
+  const debouncedSearch = useDebouncedValue(search)
   const plansQuery = useEducationalPlansQuery({
-    search: search || undefined,
-    group_name: group || undefined,
+    search: debouncedSearch || undefined,
+    year_begin: year ? Number(year) : undefined,
     skip: (page - 1) * PAGE_SIZE,
     limit: PAGE_SIZE,
   })
-
+  const yearsQuery = useEducationalPlanYearsQuery()
   const setParam = (key: string, value: string): void => {
     const next = new URLSearchParams(searchParams)
     if (value) next.set(key, value)
     else next.delete(key)
     if (key !== 'page') next.delete('page')
-    setSearchParams(next)
+    setSearchParams(next, { replace: true })
   }
-
   const plans = plansQuery.data?.items ?? []
   const total = plansQuery.data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-
   return (
     <div className="space-y-6">
       <div>
@@ -52,22 +52,7 @@ export default function EducationalPlansPage(): JSX.Element {
             : 'Просмотр учебных планов и данных по ним'}
         </p>
       </div>
-
-      {canManage ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-xl">Загрузить учебный план</CardTitle>
-            <CardDescription>
-              Перетащите файлы или выберите их кнопкой. Группа подставится из имени файла — при
-              необходимости её можно изменить перед загрузкой
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <PlanUploadForm />
-          </CardContent>
-        </Card>
-      ) : null}
-
+      {canManage ? <PlanUploadSection /> : null}
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -82,23 +67,13 @@ export default function EducationalPlansPage(): JSX.Element {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="pl-9"
-                placeholder="Поиск по шифру или названию"
-                value={search}
-                onChange={(event) => setParam('search', event.target.value)}
-              />
-            </div>
-            <Input
-              className="sm:w-56"
-              placeholder="Фильтр по группе"
-              value={group}
-              onChange={(event) => setParam('group_name', event.target.value)}
-            />
-          </div>
+          <PlanListFilters
+            search={search}
+            year={year}
+            years={yearsQuery.data ?? []}
+            onSearchChange={(value) => setParam('search', value)}
+            onYearChange={(value) => setParam('year_begin', value === '__all__' ? '' : value)}
+          />
           {plansQuery.isPending ? <Spinner label="Загружаем учебные планы..." /> : null}
           {plansQuery.isError ? (
             <div className="rounded-md border border-destructive/50 p-4 text-sm text-destructive">
@@ -111,7 +86,6 @@ export default function EducationalPlansPage(): JSX.Element {
             </div>
           ) : null}
           {plans.length > 0 ? <PlansTable plans={plans} canManage={canManage} /> : null}
-
           {totalPages > 1 ? (
             <div className="flex items-center justify-end gap-3">
               <Button

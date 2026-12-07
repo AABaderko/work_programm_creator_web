@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from httpx import AsyncClient
 
 from tests.conftest import API_PREFIX, auth_headers
@@ -60,20 +62,24 @@ PLAN_XML = """<?xml version="1.0" encoding="utf-8"?>
 FILE_NAME = "000группа 956_название.osf"
 
 
+def _assert_changed_at_from_server(value: str) -> None:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    assert abs((datetime.now(UTC) - parsed).total_seconds()) < 30
+
+
 async def _import(
     client: AsyncClient,
     token: str,
     xml: str = PLAN_XML,
     file_name: str = FILE_NAME,
-    file_changed_at: str | None = None,
     group: str | None = None,
     confirm_update: bool = False,
 ) -> object:
     data: dict[str, str] = {}
     if group:
         data["group"] = group
-    if file_changed_at:
-        data["file_changed_at"] = file_changed_at
     if confirm_update:
         data["confirm_update"] = "true"
     return await client.post(
@@ -92,13 +98,14 @@ async def test_import_plan_creates_all_tables(client: AsyncClient, admin_token: 
     assert plan["file_name"] == FILE_NAME
     assert plan["fgos_version"] == "4"
     assert plan["document_type"] == "спо"
+    assert plan["program_kind"] == "специальность"
     assert plan["ed_form"] == "очная"
     assert plan["year_begin"] == 2026
     assert plan["fgos_number"] == "519"
     assert plan["ratif_number"] == "4"
     assert plan["fgos_date"].startswith("2023-07-10")
     assert plan["ratif_date"].startswith("2026-05-25")
-    assert plan["changed_at"].startswith("2026-06-16")
+    _assert_changed_at_from_server(plan["changed_at"])
 
     plan_id = plan["id"]
     headers = auth_headers(admin_token)
@@ -200,6 +207,69 @@ async def test_import_plan_creates_all_tables(client: AsyncClient, admin_token: 
     ]
 
 
+async def test_competencies_are_sorted_by_index_not_code(
+    client: AsyncClient, admin_token: str
+) -> None:
+    xml = PLAN_XML.replace('code="1" index="ОК 1"', 'code="1" index="ОК 10"').replace(
+        'code="10" index="ОК 10"', 'code="10" index="ОК 1"'
+    )
+    created = await _import(client, admin_token, xml)
+    assert created.status_code == 201, created.text
+    plan_id = created.json()["id"]
+    headers = auth_headers(admin_token)
+
+    competencies = await client.get(
+        f"{API_PREFIX}/competencies", params={"plan_id": plan_id}, headers=headers
+    )
+    assert competencies.status_code == 200
+    items = competencies.json()["items"]
+    assert [(item["code"], item["index"]) for item in items] == [
+        (10, "ОК 1"),
+        (2, "ОК 2"),
+        (1, "ОК 10"),
+    ]
+    id_by_code = {item["code"]: item["id"] for item in items}
+
+    second_page = await client.get(
+        f"{API_PREFIX}/competencies",
+        params={"plan_id": plan_id, "skip": 2, "limit": 2},
+        headers=headers,
+    )
+    assert second_page.status_code == 200
+    assert [item["index"] for item in second_page.json()["items"]] == ["ОК 10"]
+
+    disciplines = await client.get(
+        f"{API_PREFIX}/disciplines", params={"plan_id": plan_id}, headers=headers
+    )
+    discipline_id = disciplines.json()["items"][0]["id"]
+    links = await client.get(
+        f"{API_PREFIX}/discipline-competencies",
+        params={"discipline_id": discipline_id},
+        headers=headers,
+    )
+    assert links.status_code == 200
+    assert [item["competency_id"] for item in links.json()["items"]] == [
+        id_by_code[10],
+        id_by_code[2],
+        id_by_code[1],
+    ]
+
+    practices = await client.get(
+        f"{API_PREFIX}/practices", params={"plan_id": plan_id}, headers=headers
+    )
+    practice_id = practices.json()["items"][0]["id"]
+    practice_links = await client.get(
+        f"{API_PREFIX}/practice-competencies",
+        params={"practice_id": practice_id},
+        headers=headers,
+    )
+    assert practice_links.status_code == 200
+    assert [item["competency_id"] for item in practice_links.json()["items"]] == [
+        id_by_code[10],
+        id_by_code[1],
+    ]
+
+
 async def test_import_competency_index_without_trailing_dot(
     client: AsyncClient, admin_token: str
 ) -> None:
@@ -222,6 +292,66 @@ async def test_import_competency_index_without_trailing_dot(
         "ОК 2",
         "ОК 10",
     ]
+
+
+async def test_import_cleans_trailing_non_letters_in_competency_names(
+    client: AsyncClient, admin_token: str
+) -> None:
+    xml = (
+        PLAN_XML.replace(
+            'name="Выбирать способы решения задач"',
+            'name="Выбирать способы решения задач.;"',
+        )
+        .replace('name="Работать с информацией"', 'name="Работать с информацией - "')
+        .replace('name="Работать в команде"', 'name="Работать в команде 2"')
+    )
+    created = await _import(client, admin_token, xml)
+    assert created.status_code == 201, created.text
+
+    competencies = await client.get(
+        f"{API_PREFIX}/competencies",
+        params={"plan_id": created.json()["id"]},
+        headers=auth_headers(admin_token),
+    )
+    assert competencies.status_code == 200
+    names_by_code = {item["code"]: item["name"] for item in competencies.json()["items"]}
+    assert names_by_code == {
+        1: "Выбирать способы решения задач",
+        2: "Работать с информацией",
+        10: "Работать в команде",
+    }
+
+
+async def test_manual_competency_name_is_cleaned(client: AsyncClient, admin_token: str) -> None:
+    created = await _import(client, admin_token)
+    assert created.status_code == 201, created.text
+    plan_id = created.json()["id"]
+    headers = auth_headers(admin_token)
+
+    competencies = await client.get(
+        f"{API_PREFIX}/competencies", params={"plan_id": plan_id}, headers=headers
+    )
+    competency_id = competencies.json()["items"][0]["id"]
+    patched = await client.patch(
+        f"{API_PREFIX}/competencies/{competency_id}",
+        json={"name": "Изменённая компетенция!!! -"},
+        headers=headers,
+    )
+    assert patched.status_code == 200, patched.text
+    assert patched.json()["name"] == "Изменённая компетенция"
+
+    new_competency = await client.post(
+        f"{API_PREFIX}/competencies",
+        json={
+            "plan_id": plan_id,
+            "code": 99,
+            "index": "ОК 99",
+            "name": "Новая компетенция.;",
+        },
+        headers=headers,
+    )
+    assert new_competency.status_code == 201, new_competency.text
+    assert new_competency.json()["name"] == "Новая компетенция"
 
 
 async def test_manual_section_is_appended_after_imported_sections(
@@ -266,19 +396,13 @@ async def test_import_validates_version_group_and_required_fields(
     assert "spec_shifr" in missing.json()["detail"]
 
 
-async def test_import_uses_file_mtime_without_xml_dates(
+async def test_import_ignores_file_dates_and_uses_server_time(
     client: AsyncClient, admin_token: str
 ) -> None:
     xml = PLAN_XML.replace(' LastWrite="16.06.2026 16:52:13"', "")
-    response = await _import(
-        client,
-        admin_token,
-        xml,
-        "000группа 957_название.osf",
-        "2026-01-02T03:04:05",
-    )
+    response = await _import(client, admin_token, xml, "000группа 957_название.osf")
     assert response.status_code == 201, response.text
-    assert response.json()["changed_at"].startswith("2026-01-02T03:04:05")
+    _assert_changed_at_from_server(response.json()["changed_at"])
 
 
 async def test_reimport_updates_existing_plan_and_adds_missing_items(
@@ -382,6 +506,26 @@ async def test_reimport_with_other_year_creates_separate_plan(
     assert plans.json()["total"] == 2
 
 
+async def test_list_plans_filters_by_year_and_exposes_available_years(
+    client: AsyncClient, admin_token: str
+) -> None:
+    first = await _import(client, admin_token)
+    assert first.status_code == 201, first.text
+    other_year = PLAN_XML.replace('year_begin="2026"', 'year_begin="2027"')
+    second = await _import(client, admin_token, other_year, "000группа 956_2027.osf")
+    assert second.status_code == 201, second.text
+    headers = auth_headers(admin_token)
+    years = await client.get(f"{API_PREFIX}/educational-plans/years", headers=headers)
+    assert years.status_code == 200, years.text
+    assert years.json() == [2027, 2026]
+    filtered = await client.get(
+        f"{API_PREFIX}/educational-plans", params={"year_begin": 2027}, headers=headers
+    )
+    assert filtered.status_code == 200, filtered.text
+    assert filtered.json()["total"] == 1
+    assert filtered.json()["items"][0]["id"] == second.json()["id"]
+
+
 async def test_base_sections_seeded_and_editable(client: AsyncClient, admin_token: str) -> None:
     headers = auth_headers(admin_token)
     response = await client.get(f"{API_PREFIX}/base-sections", headers=headers)
@@ -399,6 +543,55 @@ async def test_base_sections_seeded_and_editable(client: AsyncClient, admin_toke
     )
     assert updated.status_code == 200
     assert updated.json()["name"] == "Базовые учебные дисциплины"
+
+
+async def test_import_normalizes_npo_plan_to_spo(client: AsyncClient, admin_token: str) -> None:
+    npo_xml = (
+        PLAN_XML.replace('type="РУП СПО"', 'type="РУП НПО"')
+        .replace('spec_shifr="09.02.06"', 'spec_shifr="43.01.09"')
+        .replace(
+            'spec_name="Сетевое и системное администрирование"',
+            'spec_name="Повар, кондитер"',
+        )
+    )
+    response = await _import(client, admin_token, xml=npo_xml)
+    assert response.status_code == 201, response.text
+    plan = response.json()
+    assert plan["document_type"] == "спо"
+    assert plan["program_kind"] == "профессия"
+
+
+async def test_manual_plan_level_and_program_kind_are_stored(
+    client: AsyncClient, admin_token: str
+) -> None:
+    headers = auth_headers(admin_token)
+    created = await client.post(
+        f"{API_PREFIX}/educational-plans",
+        json={
+            "file_name": "ручной-план.osf",
+            "spec_code": "09.02.06",
+            "spec_name": "Сетевое и системное администрирование",
+            "document_type": "нпо",
+            "program_kind": "профессия",
+            "ed_form": "очная",
+            "year_begin": 2026,
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    plan = created.json()
+    assert plan["document_type"] == "спо"
+    # Вид программы задаётся явно, а не вычисляется по коду специальности.
+    assert plan["program_kind"] == "профессия"
+
+    patched = await client.patch(
+        f"{API_PREFIX}/educational-plans/{plan['id']}",
+        json={"document_type": "нпо", "program_kind": "специальность"},
+        headers=headers,
+    )
+    assert patched.status_code == 200, patched.text
+    assert patched.json()["document_type"] == "спо"
+    assert patched.json()["program_kind"] == "специальность"
 
 
 async def test_editing_and_deleting_plan(client: AsyncClient, admin_token: str) -> None:

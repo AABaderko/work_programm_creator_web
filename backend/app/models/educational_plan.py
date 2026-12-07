@@ -6,9 +6,10 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Integer, String, Uuid, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.plan_constants import DOCUMENT_TYPE_SPO, PROGRAM_KIND_SPECIALTY
 from app.db.base import Base
 
 if TYPE_CHECKING:
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from app.models.discipline import Discipline
     from app.models.plan_section import PlanSection
     from app.models.practice import Practice
+    from app.models.stored_file import StoredFile
 
 
 class EducationalPlan(Base):
@@ -29,7 +31,12 @@ class EducationalPlan(Base):
     spec_code: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     spec_name: Mapped[str] = mapped_column(String(500), nullable=False)
     fgos_version: Mapped[str] = mapped_column(String(10), nullable=False, default="4")
-    document_type: Mapped[str] = mapped_column(String(10), nullable=False)
+    document_type: Mapped[str] = mapped_column(
+        String(10), nullable=False, default=DOCUMENT_TYPE_SPO
+    )
+    program_kind: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=PROGRAM_KIND_SPECIALTY
+    )
     ed_form: Mapped[str] = mapped_column(String(20), nullable=False)
     year_begin: Mapped[int] = mapped_column(Integer, nullable=False)
     fgos_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
@@ -40,6 +47,11 @@ class EducationalPlan(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    file_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("stored_files.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+
+    file: Mapped[StoredFile | None] = relationship()
 
     sections: Mapped[list[PlanSection]] = relationship(
         back_populates="plan", cascade="all, delete-orphan"

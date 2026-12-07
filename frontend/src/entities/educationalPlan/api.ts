@@ -11,6 +11,8 @@ import type {
 export const educationalPlanApi = {
   list: async (params: EducationalPlanQuery): Promise<EducationalPlanListResponse> =>
     (await apiClient.get<EducationalPlanListResponse>('/educational-plans', { params })).data,
+  years: async (): Promise<number[]> =>
+    (await apiClient.get<number[]>('/educational-plans/years')).data,
 
   get: async (planId: string): Promise<EducationalPlan> =>
     (await apiClient.get<EducationalPlan>(`/educational-plans/${planId}`)).data,
@@ -21,13 +23,11 @@ export const educationalPlanApi = {
   import: async ({
     file,
     group,
-    file_changed_at,
     confirm_update,
   }: ImportEducationalPlanRequest): Promise<EducationalPlan> => {
     const formData = new FormData()
     formData.append('file', file)
     if (group) formData.append('group', group)
-    if (file_changed_at) formData.append('file_changed_at', file_changed_at)
     if (confirm_update) formData.append('confirm_update', 'true')
     return (await apiClient.post<EducationalPlan>('/educational-plans/import', formData)).data
   },
@@ -38,4 +38,11 @@ export const educationalPlanApi = {
   remove: async (planId: string): Promise<void> => {
     await apiClient.delete(`/educational-plans/${planId}`)
   },
+
+  downloadFile: async (planId: string): Promise<Blob> =>
+    (
+      await apiClient.get<Blob>(`/educational-plans/${planId}/file`, {
+        responseType: 'blob',
+      })
+    ).data,
 }

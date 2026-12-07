@@ -12,7 +12,7 @@ from app.models.discipline import (
     DisciplineSemester,
 )
 from app.repositories.discipline_control import DisciplineControlRepository
-from app.repositories.plan_base import PlanEntityRepository
+from app.repositories.plan_base import ParentPlanIdResolver, PlanEntityRepository
 from app.repositories.plan_competency_link import CompetencyLinkRepository
 from app.services.plan_base import PlanEntityService
 
@@ -32,6 +32,7 @@ class DisciplineService(PlanEntityService[Discipline]):
         data = payload.model_dump(exclude_unset=True)
         data["position"] = await self._disciplines.next_position(data["plan_id"])
         entity = Discipline(**data)
+        await self._touch_plan(entity)
         await self._disciplines.add(entity)
         return entity
 
@@ -43,13 +44,21 @@ class DisciplineSemesterService(PlanEntityService[DisciplineSemester]):
             DisciplineSemester,
             lambda discipline_id: DisciplineSemester.discipline_id == discipline_id,
             DisciplineSemester.number,
+            plan_id_resolver=ParentPlanIdResolver[DisciplineSemester](
+                session, Discipline.id, Discipline.plan_id, "discipline_id"
+            ),
         )
         super().__init__(session, DisciplineSemester, repository, "Семестр дисциплины")
 
 
 class DisciplineControlService(PlanEntityService[DisciplineControl]):
     def __init__(self, session: AsyncSession) -> None:
-        repository = DisciplineControlRepository(session)
+        repository = DisciplineControlRepository(
+            session,
+            plan_id_resolver=ParentPlanIdResolver[DisciplineControl](
+                session, Discipline.id, Discipline.plan_id, "discipline_id"
+            ),
+        )
         super().__init__(session, DisciplineControl, repository, "Аттестация дисциплины")
 
 
@@ -60,5 +69,8 @@ class DisciplineCompetencyService(PlanEntityService[DisciplineCompetency]):
             DisciplineCompetency,
             lambda discipline_id: DisciplineCompetency.discipline_id == discipline_id,
             DisciplineCompetency.competency_id,
+            plan_id_resolver=ParentPlanIdResolver[DisciplineCompetency](
+                session, Discipline.id, Discipline.plan_id, "discipline_id"
+            ),
         )
         super().__init__(session, DisciplineCompetency, repository, "Компетенция дисциплины")

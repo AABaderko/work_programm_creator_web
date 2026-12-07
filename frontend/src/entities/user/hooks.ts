@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/api/query-keys'
 import { userApi } from '@/entities/user/api'
 import type { CreateUserRequest, UpdateUserRequest, UserQuery } from '@/entities/user/types'
@@ -11,6 +11,7 @@ export function useUsersQuery(params: UserQuery, enabled = true) {
   return useQuery({
     queryKey: queryKeys.userList(params),
     queryFn: () => userApi.list(params),
+    placeholderData: keepPreviousData,
     enabled,
   })
 }

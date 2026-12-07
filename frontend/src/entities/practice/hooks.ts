@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { invalidatePlans } from '@/api/invalidate-plan'
 import { queryKeys } from '@/api/query-keys'
 import { practiceApi } from '@/entities/practice/api'
 import type {
@@ -42,6 +43,7 @@ export function useCreatePracticeMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.practiceList(variables.plan_id),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -53,6 +55,7 @@ export function useUpdatePracticeMutation() {
       practiceApi.update(id, payload),
     onSuccess: async (_practice, variables) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.practiceList(variables.planId) })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -63,6 +66,7 @@ export function useDeletePracticeMutation() {
     mutationFn: ({ id }: { id: string; planId: string }) => practiceApi.remove(id),
     onSuccess: async (_result, variables) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.practiceList(variables.planId) })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -75,6 +79,7 @@ export function useCreatePracticeSemesterMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.practiceSemesterList(variables.practice_id),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -94,6 +99,7 @@ export function useUpdatePracticeSemesterMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.practiceSemesterList(variables.practiceId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -106,6 +112,7 @@ export function useDeletePracticeSemesterMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.practiceSemesterList(variables.practiceId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -118,6 +125,7 @@ export function useCreatePracticeCompetencyMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.practiceCompetencyList(variables.practice_id),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -137,6 +145,7 @@ export function useUpdatePracticeCompetencyMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.practiceCompetencyList(variables.practiceId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -149,6 +158,7 @@ export function useDeletePracticeCompetencyMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.practiceCompetencyList(variables.practiceId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }

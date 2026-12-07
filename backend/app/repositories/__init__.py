@@ -9,6 +9,7 @@ from app.repositories.plan_section import BaseSectionRepository, PlanSectionRepo
 from app.repositories.position import PositionRepository
 from app.repositories.role import RoleRepository
 from app.repositories.user import UserRepository
+from app.repositories.work_program import WorkProgramRepository
 
 __all__ = [
     "BaseSectionRepository",
@@ -21,4 +22,5 @@ __all__ = [
     "PositionRepository",
     "RoleRepository",
     "UserRepository",
+    "WorkProgramRepository",
 ]

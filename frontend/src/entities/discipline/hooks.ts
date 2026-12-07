@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { invalidatePlans } from '@/api/invalidate-plan'
 import { queryKeys } from '@/api/query-keys'
 import { disciplineApi } from '@/entities/discipline/api'
 import type {
@@ -52,6 +53,7 @@ export function useCreateDisciplineMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineList(variables.plan_id),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -71,6 +73,7 @@ export function useUpdateDisciplineMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineList(variables.planId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -83,6 +86,7 @@ export function useDeleteDisciplineMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineList(variables.planId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -95,6 +99,7 @@ export function useCreateDisciplineSemesterMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineSemesterList(variables.discipline_id),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -114,6 +119,7 @@ export function useUpdateDisciplineSemesterMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineSemesterList(variables.disciplineId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -126,6 +132,7 @@ export function useDeleteDisciplineSemesterMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineSemesterList(variables.disciplineId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -138,6 +145,7 @@ export function useCreateDisciplineControlMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineControlList(variables.discipline_id),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -157,6 +165,7 @@ export function useUpdateDisciplineControlMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineControlList(variables.disciplineId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -169,6 +178,7 @@ export function useDeleteDisciplineControlMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineControlList(variables.disciplineId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -182,6 +192,7 @@ export function useCreateDisciplineCompetencyMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineCompetencyList(variables.discipline_id),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -201,6 +212,7 @@ export function useUpdateDisciplineCompetencyMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineCompetencyList(variables.disciplineId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }
@@ -214,6 +226,7 @@ export function useDeleteDisciplineCompetencyMutation() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.disciplineCompetencyList(variables.disciplineId),
       })
+      await invalidatePlans(queryClient)
     },
   })
 }

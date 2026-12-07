@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Awaitable, Callable
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends
 from fastapi_users import FastAPIUsers
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
+from app.core.docx_renderer import DocxTemplateRenderer
 from app.core.exceptions import ForbiddenError, NotFoundError
 from app.core.permissions import Permission
 from app.core.security import auth_backend
@@ -18,6 +21,7 @@ from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.auth import UserManager, get_user_manager
 from app.services.cmk import CmkService
+from app.services.college_profile import CollegeProfileService
 from app.services.competency import CompetencyService
 from app.services.department import DepartmentService
 from app.services.discipline import (
@@ -27,6 +31,7 @@ from app.services.discipline import (
     DisciplineService,
 )
 from app.services.educational_plan import EducationalPlanService
+from app.services.pdf_converter import LibreOfficePdfConverter, PdfConverter
 from app.services.plan_section import BaseSectionService, PlanSectionService
 from app.services.position import PositionService
 from app.services.practice import (
@@ -36,7 +41,11 @@ from app.services.practice import (
 )
 from app.services.role import RoleService
 from app.services.specialty_department import SpecialtyDepartmentService
+from app.services.stored_file import StoredFileService
 from app.services.user import UserService
+from app.services.work_program import WorkProgramService
+from app.services.work_program_settings import WorkProgramSettingsService
+from app.storage import FileStorage, get_file_storage
 
 fastapi_users = FastAPIUsers[User, uuid.UUID](
     get_user_manager,
@@ -102,10 +111,24 @@ async def get_department_service(
     return DepartmentService(session)
 
 
+async def get_college_profile_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> CollegeProfileService:
+    return CollegeProfileService(session)
+
+
+async def get_stored_file_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+    storage: Annotated[FileStorage, Depends(get_file_storage)],
+) -> StoredFileService:
+    return StoredFileService(session, storage)
+
+
 async def get_educational_plan_service(
     session: Annotated[AsyncSession, Depends(get_async_session)],
+    files: Annotated[StoredFileService, Depends(get_stored_file_service)],
 ) -> EducationalPlanService:
-    return EducationalPlanService(session)
+    return EducationalPlanService(session, files)
 
 
 async def get_specialty_department_service(
@@ -174,11 +197,49 @@ async def get_practice_competency_service(
     return PracticeCompetencyService(session)
 
 
+@lru_cache(maxsize=1)
+def get_docx_renderer() -> DocxTemplateRenderer:
+    """Загрузить DOCX-шаблон рабочей программы один раз на процесс."""
+    path = get_settings().work_program_template_path
+    if not path.is_file():
+        raise RuntimeError(f"DOCX-шаблон не найден: {path}")
+    return DocxTemplateRenderer(path.read_bytes())
+
+
+@lru_cache(maxsize=1)
+def get_pdf_converter() -> PdfConverter:
+    """Фабрика конвертеров: сейчас LibreOffice, позже — любой другой движок."""
+    settings = get_settings()
+    if settings.pdf_converter == "libreoffice":
+        return LibreOfficePdfConverter(
+            binary=settings.libreoffice_bin,
+            timeout_seconds=settings.pdf_conversion_timeout_seconds,
+            uno_python=settings.libreoffice_uno_python,
+        )
+    raise RuntimeError(f"Неизвестный конвертер PDF: {settings.pdf_converter}")
+
+
+async def get_work_program_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+    files: Annotated[StoredFileService, Depends(get_stored_file_service)],
+    renderer: Annotated[DocxTemplateRenderer, Depends(get_docx_renderer)],
+    converter: Annotated[PdfConverter, Depends(get_pdf_converter)],
+) -> WorkProgramService:
+    return WorkProgramService(session, files, renderer, converter)
+
+
+async def get_work_program_settings_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> WorkProgramSettingsService:
+    return WorkProgramSettingsService(session)
+
+
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
 PositionServiceDep = Annotated[PositionService, Depends(get_position_service)]
 CmkServiceDep = Annotated[CmkService, Depends(get_cmk_service)]
 DepartmentServiceDep = Annotated[DepartmentService, Depends(get_department_service)]
+CollegeProfileServiceDep = Annotated[CollegeProfileService, Depends(get_college_profile_service)]
 SpecialtyDepartmentServiceDep = Annotated[
     SpecialtyDepartmentService, Depends(get_specialty_department_service)
 ]
@@ -202,4 +263,8 @@ PracticeSemesterServiceDep = Annotated[
 ]
 PracticeCompetencyServiceDep = Annotated[
     PracticeCompetencyService, Depends(get_practice_competency_service)
+]
+WorkProgramServiceDep = Annotated[WorkProgramService, Depends(get_work_program_service)]
+WorkProgramSettingsServiceDep = Annotated[
+    WorkProgramSettingsService, Depends(get_work_program_settings_service)
 ]

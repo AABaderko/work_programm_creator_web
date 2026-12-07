@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
+.venv*/
 venv/
 .mypy_cache/
 .ruff_cache/
@@ -12,6 +13,9 @@ venv/
 node_modules/
 dist/
 coverage/
+
+# Загруженные файлы (локальный запуск backend)
+backend/storage/
 
 # Env
 .env

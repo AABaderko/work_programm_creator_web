@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import NotFoundError, PlanUpdateConfirmationRequired, ValidationError
+from app.core.plan_constants import DOCUMENT_TYPE_SPO
 from app.models.competency import Competency
 from app.models.discipline import (
     Discipline,
@@ -20,6 +21,7 @@ from app.models.discipline import (
 from app.models.educational_plan import EducationalPlan
 from app.models.plan_section import PlanSection
 from app.models.practice import Practice, PracticeCompetency, PracticeSemester
+from app.models.stored_file import StoredFile
 from app.repositories.educational_plan import EducationalPlanRepository
 from app.repositories.specialty_department import SpecialtyDepartmentRepository
 from app.schemas.educational_plan import EducationalPlanCreate, EducationalPlanUpdate
@@ -29,6 +31,7 @@ from app.schemas.plan_import import (
     SectionImport,
 )
 from app.services.plan_import import parse_plan
+from app.services.stored_file import StoredFileService
 
 ChildKey = tuple[str, str | int | None, str | int | None]
 
@@ -49,17 +52,26 @@ def _child_key(index: str | None, name: str, section_number: int | None) -> Chil
 
 
 class EducationalPlanService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, files: StoredFileService) -> None:
         self._session = session
         self._plans = EducationalPlanRepository(session)
         self._specialties = SpecialtyDepartmentRepository(session)
+        self._files = files
 
     async def list_plans(
-        self, search: str | None, group_name: str | None, skip: int, limit: int
+        self,
+        search: str | None,
+        group_name: str | None,
+        year_begin: int | None,
+        skip: int,
+        limit: int,
     ) -> tuple[list[EducationalPlan], int]:
-        items = await self._plans.list_plans(search, group_name, skip, limit)
-        total = await self._plans.count_plans(search, group_name)
+        items = await self._plans.list_plans(search, group_name, year_begin, skip, limit)
+        total = await self._plans.count_plans(search, group_name, year_begin)
         return items, total
+
+    async def list_years(self) -> list[int]:
+        return await self._plans.list_years()
 
     async def get_plan(self, plan_id: uuid.UUID) -> EducationalPlan:
         plan = await self._plans.get_by_id(plan_id)
@@ -69,6 +81,8 @@ class EducationalPlanService:
 
     async def create_plan(self, payload: EducationalPlanCreate) -> EducationalPlan:
         data = payload.model_dump(exclude_unset=True)
+        # Разделение СПО/НПО убрано: план всегда сохраняется как СПО.
+        data["document_type"] = DOCUMENT_TYPE_SPO
         for key in ("fgos_date", "ratif_date", "changed_at"):
             if data.get(key) is not None:
                 data[key] = _utc(data[key])
@@ -84,7 +98,10 @@ class EducationalPlanService:
     ) -> EducationalPlan:
         plan = await self.get_plan(plan_id)
         old_spec_code = plan.spec_code
-        for key, value in payload.model_dump(exclude_unset=True).items():
+        data = payload.model_dump(exclude_unset=True)
+        # Даже если клиент прислал НПО, план остаётся СПО.
+        data["document_type"] = DOCUMENT_TYPE_SPO
+        for key, value in data.items():
             setattr(
                 plan, key, _utc(value) if key.endswith("_date") or key == "changed_at" else value
             )
@@ -101,11 +118,19 @@ class EducationalPlanService:
     async def delete_plan(self, plan_id: uuid.UUID) -> None:
         plan = await self.get_plan(plan_id)
         spec_code = plan.spec_code
+        file_id = plan.file_id
         await self._session.delete(plan)
         await self._session.flush()
         if not await self._plans.exists_with_spec_code(spec_code):
             await self._specialties.delete_by_code(spec_code)
         await self._session.commit()
+        await self._files.delete(file_id)
+
+    async def get_plan_file(self, plan_id: uuid.UUID) -> tuple[StoredFile, bytes]:
+        plan = await self.get_plan(plan_id)
+        if plan.file_id is None:
+            raise NotFoundError("Файл учебного плана не найден")
+        return await self._files.read(plan.file_id)
 
     async def _load_plan_for_import(self, plan_id: uuid.UUID) -> EducationalPlan:
         result = await self._session.execute(
@@ -233,8 +258,8 @@ class EducationalPlanService:
         file_name: str,
         content: bytes,
         group_name: str | None = None,
-        file_changed_at: datetime | None = None,
         confirm_update: bool = False,
+        content_type: str | None = None,
     ) -> EducationalPlan:
         """Разобрать файл и обновить план целиком, добавив недостающие записи.
 
@@ -254,6 +279,7 @@ class EducationalPlanService:
             "spec_name": parsed.spec_name,
             "fgos_version": parsed.fgos_version,
             "document_type": parsed.document_type,
+            "program_kind": parsed.program_kind,
             "ed_form": parsed.ed_form,
             "year_begin": parsed.year_begin,
             "fgos_number": parsed.fgos_number,
@@ -273,19 +299,23 @@ class EducationalPlanService:
                 "spec_name": parsed.spec_name,
                 "fgos_version": parsed.fgos_version,
                 "document_type": parsed.document_type,
+                "program_kind": parsed.program_kind,
                 "ed_form": parsed.ed_form,
                 "year_begin": parsed.year_begin,
                 "fgos_number": parsed.fgos_number,
                 "fgos_date": parsed.fgos_date,
                 "ratif_number": parsed.ratif_number,
                 "ratif_date": parsed.ratif_date,
-                "changed_at": parsed.changed_at or file_changed_at,
+                "changed_at": datetime.now(UTC),
             }
         )
         plan_data = {
             key: _utc(value) if key.endswith("_date") or key == "changed_at" else value
             for key, value in payload.model_dump(exclude_unset=True).items()
         }
+        stored_file = await self._files.save(content, parsed.file_name, content_type)
+        previous_file_id = existing.file_id if existing is not None else None
+        plan_data["file_id"] = stored_file.id
 
         plan = existing if existing is not None else EducationalPlan(**plan_data)
         if existing is None:
@@ -398,6 +428,12 @@ class EducationalPlanService:
                     setattr(practice, field, value)
             await self._upsert_practice_children(practice, practice_item, competency_ids)
 
-        await self._session.commit()
+        try:
+            await self._session.commit()
+        except Exception:
+            await self._session.rollback()
+            await self._files.discard(stored_file)
+            raise
         await self._session.refresh(plan)
+        await self._files.delete(previous_file_id)
         return plan

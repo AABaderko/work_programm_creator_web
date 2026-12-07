@@ -252,6 +252,24 @@ export interface paths {
         patch: operations["update_department_api_v1_departments__department_id__patch"];
         trace?: never;
     };
+    "/api/v1/college": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Получить реквизиты образовательной организации */
+        get: operations["get_college_profile_api_v1_college_get"];
+        /** Обновить реквизиты образовательной организации */
+        put: operations["update_college_profile_api_v1_college_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialty-departments": {
         parameters: {
             query?: never;
@@ -321,6 +339,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/educational-plans/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Годы начала подготовки в учебных планах */
+        get: operations["list_plan_years_api_v1_educational_plans_years_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/educational-plans/{plan_id}": {
         parameters: {
             query?: never;
@@ -338,6 +373,23 @@ export interface paths {
         head?: never;
         /** Редактировать учебный план */
         patch: operations["update_plan_api_v1_educational_plans__plan_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/educational-plans/{plan_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Скачать загруженный файл учебного плана */
+        get: operations["download_plan_file_api_v1_educational_plans__plan_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/base-sections": {
@@ -700,10 +752,287 @@ export interface paths {
         patch: operations["update_practice_competency_api_v1_practice_competencies__link_id__patch"];
         trace?: never;
     };
+    "/api/v1/work-programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список рабочих программ */
+        get: operations["list_work_programs_api_v1_work_programs_get"];
+        put?: never;
+        /** Создать черновик рабочей программы */
+        post: operations["create_work_program_api_v1_work_programs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-programs/available-disciplines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Дисциплины плана без созданной рабочей программы */
+        get: operations["list_available_disciplines_api_v1_work_programs_available_disciplines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-programs/settings/practical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Настройки практической подготовки */
+        get: operations["get_practical_settings_api_v1_work_programs_settings_practical_get"];
+        /** Изменить состав практической подготовки */
+        put: operations["update_practical_settings_api_v1_work_programs_settings_practical_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-programs/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Примерные программы по дисциплине */
+        get: operations["list_samples_api_v1_work_programs_samples_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-programs/samples/{sample_id}/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Скачать файл примерной программы или его PDF-превью */
+        get: operations["download_sample_api_v1_work_programs_samples__sample_id___kind__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-programs/{work_program_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Получить рабочую программу со всеми этапами */
+        get: operations["get_work_program_api_v1_work_programs__work_program_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Удалить рабочую программу
+         * @description Свою программу удаляет автор, чужую — только администратор или менеджер.
+         */
+        delete: operations["delete_work_program_api_v1_work_programs__work_program_id__delete"];
+        options?: never;
+        head?: never;
+        /** Сохранить данные этапа */
+        patch: operations["update_work_program_api_v1_work_programs__work_program_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/work-programs/{work_program_id}/advance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Перейти к следующему этапу после проверки */
+        post: operations["advance_work_program_api_v1_work_programs__work_program_id__advance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-programs/{work_program_id}/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Проверить программу перед генерацией */
+        get: operations["validate_work_program_api_v1_work_programs__work_program_id__validation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-programs/{work_program_id}/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Сформировать DOCX и PDF, если ошибок нет */
+        post: operations["generate_work_program_api_v1_work_programs__work_program_id__generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-programs/{work_program_id}/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Примерные программы, подходящие к дисциплине */
+        get: operations["list_work_program_samples_api_v1_work_programs__work_program_id__samples_get"];
+        put?: never;
+        /** Загрузить примерную программу и получить PDF-превью */
+        post: operations["upload_work_program_sample_api_v1_work_programs__work_program_id__samples_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-programs/{work_program_id}/docx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Скачать рабочую программу в DOCX */
+        get: operations["download_work_program_docx_api_v1_work_programs__work_program_id__docx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-programs/{work_program_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Скачать рабочую программу в PDF */
+        get: operations["download_work_program_pdf_api_v1_work_programs__work_program_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AssessmentRowRead
+         * @description Сохранённая строка контроля и оценки.
+         */
+        AssessmentRowRead: {
+            /**
+             * Section
+             * @enum {string}
+             */
+            section: "skills" | "knowledge";
+            /**
+             * Column
+             * @enum {string}
+             */
+            column: "result" | "criteria" | "method";
+            /** Text */
+            text: string;
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Position */
+            position: number;
+        };
+        /**
+         * AssessmentRowWrite
+         * @description Строка одного из независимых столбцов контроля и оценки.
+         */
+        AssessmentRowWrite: {
+            /**
+             * Section
+             * @enum {string}
+             */
+            section: "skills" | "knowledge";
+            /**
+             * Column
+             * @enum {string}
+             */
+            column: "result" | "criteria" | "method";
+            /** Text */
+            text: string;
+        };
+        /**
+         * AvailableDisciplineRead
+         * @description Дисциплина, для которой ещё нет рабочей программы.
+         */
+        AvailableDisciplineRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /** Index */
+            index: string | null;
+            /** Name */
+            name: string;
+            /** Total Hours */
+            total_hours: number | null;
+        };
         /**
          * BaseSectionCreate
          * @description Создание базового раздела (id — код из файла).
@@ -781,13 +1110,16 @@ export interface components {
             file: string;
             /** Group */
             group?: string | null;
-            /** File Changed At */
-            file_changed_at?: string | null;
             /**
              * Confirm Update
              * @default false
              */
             confirm_update: boolean;
+        };
+        /** Body_upload_work_program_sample_api_v1_work_programs__work_program_id__samples_post */
+        Body_upload_work_program_sample_api_v1_work_programs__work_program_id__samples_post: {
+            /** File */
+            file: string;
         };
         /**
          * CmkCreate
@@ -844,6 +1176,40 @@ export interface components {
             /** Chair Id */
             chair_id?: string | null;
         };
+        /**
+         * CollegeProfileRead
+         * @description Профиль организации для раздела «Колледж».
+         */
+        CollegeProfileRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Ministry Name */
+            ministry_name: string;
+            /** Organization Name */
+            organization_name: string;
+            /** Organization Short Name */
+            organization_short_name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CollegeProfileUpdate
+         * @description Реквизиты организации, которые заполняет пользователь.
+         */
+        CollegeProfileUpdate: {
+            /** Ministry Name */
+            ministry_name: string;
+            /** Organization Name */
+            organization_name: string;
+            /** Organization Short Name */
+            organization_short_name: string;
+        };
         /** CompetencyCreate */
         CompetencyCreate: {
             /**
@@ -883,6 +1249,49 @@ export interface components {
             index: string;
             /** Name */
             name: string;
+        };
+        /**
+         * CompetencyRowRead
+         * @description Сохранённая строка умения или знания.
+         */
+        CompetencyRowRead: {
+            /**
+             * Competency Id
+             * Format: uuid4
+             */
+            competency_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "skill" | "knowledge";
+            /** Text */
+            text: string;
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Position */
+            position: number;
+        };
+        /**
+         * CompetencyRowWrite
+         * @description Строка умения или знания в запросе.
+         */
+        CompetencyRowWrite: {
+            /**
+             * Competency Id
+             * Format: uuid4
+             */
+            competency_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "skill" | "knowledge";
+            /** Text */
+            text: string;
         };
         /** CompetencyUpdate */
         CompetencyUpdate: {
@@ -1302,9 +1711,16 @@ export interface components {
             fgos_version: "4";
             /**
              * Document Type
+             * @default спо
              * @enum {string}
              */
             document_type: "спо" | "нпо";
+            /**
+             * Program Kind
+             * @default специальность
+             * @enum {string}
+             */
+            program_kind: "профессия" | "специальность";
             /**
              * Ed Form
              * @enum {string}
@@ -1345,6 +1761,8 @@ export interface components {
             id: string;
             /** File Name */
             file_name: string;
+            /** File Id */
+            file_id?: string | null;
             /** Group Name */
             group_name: string | null;
             /** Spec Code */
@@ -1355,6 +1773,11 @@ export interface components {
             fgos_version: string;
             /** Document Type */
             document_type: string;
+            /**
+             * Program Kind
+             * @enum {string}
+             */
+            program_kind: "профессия" | "специальность";
             /** Ed Form */
             ed_form: string;
             /** Year Begin */
@@ -1390,6 +1813,8 @@ export interface components {
             spec_name?: string | null;
             /** Document Type */
             document_type?: ("спо" | "нпо") | null;
+            /** Program Kind */
+            program_kind?: ("профессия" | "специальность") | null;
             /** Ed Form */
             ed_form?: ("очная" | "заочная") | null;
             /** Year Begin */
@@ -1416,6 +1841,65 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HoursRead
+         * @description Часы дисциплины, сохранённые пользователем.
+         */
+        HoursRead: {
+            /** Total Max */
+            total_max: number;
+            /** Practice Total */
+            practice_total: number;
+            /** Practical Components */
+            practical_components: string[];
+            /** Attestation Type */
+            attestation_type: ("проект" | "работа") | null;
+            /**
+             * Attestation Type Locked
+             * @default false
+             */
+            attestation_type_locked: boolean;
+            /** Rows */
+            rows: components["schemas"]["HoursRowRead"][];
+        };
+        /**
+         * HoursRowRead
+         * @description Строка таблицы объёма учебной дисциплины.
+         */
+        HoursRowRead: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Hours */
+            hours: number;
+        };
+        /**
+         * HoursRowUpdate
+         * @description Строка таблицы часов в запросе.
+         */
+        HoursRowUpdate: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Hours */
+            hours: number;
+        };
+        /**
+         * HoursUpdate
+         * @description Обновление часов дисциплины.
+         */
+        HoursUpdate: {
+            /** Total Max */
+            total_max: number;
+            /** Practical Components */
+            practical_components?: string[];
+            /** Attestation Type */
+            attestation_type?: ("проект" | "работа") | null;
+            /** Rows */
+            rows: components["schemas"]["HoursRowUpdate"][];
         };
         /**
          * PermissionRead
@@ -1536,6 +2020,24 @@ export interface components {
             code?: string | null;
             /** Name */
             name?: string | null;
+        };
+        /**
+         * PracticalSettingsRead
+         * @description Глобальные правила практической подготовки.
+         */
+        PracticalSettingsRead: {
+            /** Practical Components */
+            practical_components: string[];
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /**
+         * PracticalSettingsUpdate
+         * @description Обновление правил практической подготовки.
+         */
+        PracticalSettingsUpdate: {
+            /** Practical Components */
+            practical_components: string[];
         };
         /** PracticeCompetencyCreate */
         PracticeCompetencyCreate: {
@@ -1691,6 +2193,16 @@ export interface components {
             total_hours?: number | null;
         };
         /**
+         * ResponsiblePersonRead
+         * @description Ответственное лицо, подписывающее программу.
+         */
+        ResponsiblePersonRead: {
+            /** Label */
+            label: string;
+            /** Full Name */
+            full_name: string | null;
+        };
+        /**
          * RoleRead
          * @description Роль с набором прав.
          */
@@ -1724,6 +2236,106 @@ export interface components {
             is_system: boolean;
         };
         /**
+         * SampleProgramList
+         * @description Список примерных программ с пагинацией.
+         */
+        SampleProgramList: {
+            /** Items */
+            items: components["schemas"]["SampleProgramRead"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * SampleProgramRead
+         * @description Примерная рабочая программа, доступная для выбора.
+         */
+        SampleProgramRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Discipline Code */
+            discipline_code: string | null;
+            /** Discipline Name */
+            discipline_name: string;
+            /** File Name */
+            file_name: string | null;
+            /** Preview File Name */
+            preview_file_name: string | null;
+            /** Has Preview Pdf */
+            has_preview_pdf: boolean;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * SectionRead
+         * @description Сохранённый раздел с вычисленными номерами и часами.
+         */
+        SectionRead: {
+            /** Semester */
+            semester: number;
+            /** Title */
+            title: string;
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Position */
+            position: number;
+            /** Total Hours */
+            total_hours: number;
+            /** Practical Hours */
+            practical_hours: number;
+            /** Self Study Hours */
+            self_study_hours: number;
+            /** Has Practical Lab */
+            has_practical_lab: boolean;
+            /** Themes */
+            themes: components["schemas"]["ThemeRead"][];
+        };
+        /**
+         * SectionWrite
+         * @description Раздел тематического плана в запросе.
+         */
+        SectionWrite: {
+            /** Semester */
+            semester: number;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Themes */
+            themes?: components["schemas"]["ThemeWrite"][];
+        };
+        /**
+         * SemesterHoursRead
+         * @description Часы дисциплины по семестру из учебного плана.
+         */
+        SemesterHoursRead: {
+            /** Number */
+            number: number;
+            /** Total Hours */
+            total_hours: number;
+            /** Theory Hours */
+            theory_hours: number;
+            /** Practice Hours */
+            practice_hours: number;
+            /** Lab Hours */
+            lab_hours: number;
+            /** Self Study Hours */
+            self_study_hours: number;
+        };
+        /**
          * SpecialtyDepartmentList
          * @description Список кодов специальностей.
          */
@@ -1735,7 +2347,7 @@ export interface components {
         };
         /**
          * SpecialtyDepartmentRead
-         * @description Код специальности с отделением.
+         * @description Код специальности с отделением и названием из учебного плана.
          */
         SpecialtyDepartmentRead: {
             /**
@@ -1745,6 +2357,8 @@ export interface components {
             id: string;
             /** Spec Code */
             spec_code: string;
+            /** Spec Name */
+            spec_name?: string | null;
             /** Department Id */
             department_id: string | null;
         };
@@ -1755,6 +2369,97 @@ export interface components {
         SpecialtyDepartmentUpdate: {
             /** Department Id */
             department_id?: string | null;
+        };
+        /**
+         * ThemeEntryRead
+         * @description Сохранённая запись темы с автоматической подписью.
+         */
+        ThemeEntryRead: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "content" | "lecture" | "practice" | "lab" | "self_study";
+            /** Title */
+            title?: string | null;
+            /**
+             * Hours
+             * @default 0
+             */
+            hours: number;
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Position */
+            position: number;
+        };
+        /**
+         * ThemeEntryWrite
+         * @description Запись темы: лекция, практическая, лабораторная или самостоятельная работа.
+         */
+        ThemeEntryWrite: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "content" | "lecture" | "practice" | "lab" | "self_study";
+            /** Title */
+            title?: string | null;
+            /**
+             * Hours
+             * @default 0
+             */
+            hours: number;
+        };
+        /**
+         * ThemeRead
+         * @description Сохранённая тема тематического плана.
+         */
+        ThemeRead: {
+            /** Title */
+            title: string;
+            /** Content */
+            content: string | null;
+            /** Total Hours */
+            total_hours: number;
+            /** Competency Codes */
+            competency_codes: string[];
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Position */
+            position: number;
+            /** Effective Hours */
+            effective_hours: number;
+            /** Entries */
+            entries: components["schemas"]["ThemeEntryRead"][];
+        };
+        /**
+         * ThemeWrite
+         * @description Тема тематического плана в запросе.
+         */
+        ThemeWrite: {
+            /** Title */
+            title: string;
+            /** Content */
+            content?: string | null;
+            /**
+             * Total Hours
+             * @default 0
+             */
+            total_hours: number;
+            /** Competency Codes */
+            competency_codes?: string[];
+            /** Entries */
+            entries?: components["schemas"]["ThemeEntryWrite"][];
         };
         /**
          * UserCreate
@@ -1944,6 +2649,248 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * ValidationItemRead
+         * @description Ошибка, мешающая продвижению или генерации файлов.
+         */
+        ValidationItemRead: {
+            /** Step */
+            step: number;
+            /** Message */
+            message: string;
+        };
+        /**
+         * WorkProgramAdvance
+         * @description Запрос на переход к следующему этапу.
+         */
+        WorkProgramAdvance: {
+            /** Step */
+            step: number;
+        };
+        /**
+         * WorkProgramCompetencyRead
+         * @description Компетенция дисциплины для редактора.
+         */
+        WorkProgramCompetencyRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Index */
+            index: string;
+            /** Code */
+            code: number;
+            /** Name */
+            name: string;
+        };
+        /**
+         * WorkProgramCreate
+         * @description Запрос на создание черновика рабочей программы.
+         */
+        WorkProgramCreate: {
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /**
+             * Discipline Id
+             * Format: uuid4
+             */
+            discipline_id: string;
+            /** Group Name */
+            group_name?: string | null;
+        };
+        /**
+         * WorkProgramDetail
+         * @description Полная запись со всеми сохранёнными данными этапов.
+         */
+        WorkProgramDetail: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /**
+             * Discipline Id
+             * Format: uuid4
+             */
+            discipline_id: string;
+            /** Created By Id */
+            created_by_id: string | null;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Year Begin */
+            year_begin: number;
+            /** Group Name */
+            group_name: string | null;
+            /** Spec Code */
+            spec_code: string;
+            /** Spec Name */
+            spec_name: string;
+            /** Discipline Index */
+            discipline_index: string | null;
+            /** Discipline Name */
+            discipline_name: string;
+            /** Current Step */
+            current_step: number;
+            /** Is Completed */
+            is_completed: boolean;
+            /** Verified */
+            verified: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Has Docx */
+            has_docx: boolean;
+            /** Has Pdf */
+            has_pdf: boolean;
+            /** Docx File Name */
+            docx_file_name: string | null;
+            /** Pdf File Name */
+            pdf_file_name: string | null;
+            sample_program: components["schemas"]["SampleProgramRead"] | null;
+            hours: components["schemas"]["HoursRead"];
+            /** Competency Rows */
+            competency_rows: components["schemas"]["CompetencyRowRead"][];
+            /** Sections */
+            sections: components["schemas"]["SectionRead"][];
+            /** Material Support */
+            material_support: string[];
+            /** Editions */
+            editions: string[];
+            /** Assessment Rows */
+            assessment_rows: components["schemas"]["AssessmentRowRead"][];
+            /** Responsible */
+            responsible: components["schemas"]["ResponsiblePersonRead"][];
+            /** Competencies */
+            competencies: components["schemas"]["WorkProgramCompetencyRead"][];
+            /** Discipline Total Hours */
+            discipline_total_hours: number;
+            /** Discipline Semesters */
+            discipline_semesters: components["schemas"]["SemesterHoursRead"][];
+            /** Validation Errors */
+            validation_errors: components["schemas"]["ValidationItemRead"][];
+            /** Generation Errors */
+            generation_errors: components["schemas"]["ValidationItemRead"][];
+        };
+        /**
+         * WorkProgramList
+         * @description Список рабочих программ с пагинацией.
+         */
+        WorkProgramList: {
+            /** Items */
+            items: components["schemas"]["WorkProgramRead"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * WorkProgramRead
+         * @description Краткая запись рабочей программы для списка.
+         */
+        WorkProgramRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /**
+             * Plan Id
+             * Format: uuid4
+             */
+            plan_id: string;
+            /**
+             * Discipline Id
+             * Format: uuid4
+             */
+            discipline_id: string;
+            /** Created By Id */
+            created_by_id: string | null;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Year Begin */
+            year_begin: number;
+            /** Group Name */
+            group_name: string | null;
+            /** Spec Code */
+            spec_code: string;
+            /** Spec Name */
+            spec_name: string;
+            /** Discipline Index */
+            discipline_index: string | null;
+            /** Discipline Name */
+            discipline_name: string;
+            /** Current Step */
+            current_step: number;
+            /** Is Completed */
+            is_completed: boolean;
+            /** Verified */
+            verified: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Has Docx */
+            has_docx: boolean;
+            /** Has Pdf */
+            has_pdf: boolean;
+            /** Docx File Name */
+            docx_file_name: string | null;
+            /** Pdf File Name */
+            pdf_file_name: string | null;
+        };
+        /**
+         * WorkProgramUpdate
+         * @description Частичное обновление данных рабочей программы.
+         */
+        WorkProgramUpdate: {
+            /** Group Name */
+            group_name?: string | null;
+            /** Verified */
+            verified?: boolean | null;
+            /** Sample Program Id */
+            sample_program_id?: string | null;
+            hours?: components["schemas"]["HoursUpdate"] | null;
+            /** Competency Rows */
+            competency_rows?: components["schemas"]["CompetencyRowWrite"][] | null;
+            /** Sections */
+            sections?: components["schemas"]["SectionWrite"][] | null;
+            /** Material Support */
+            material_support?: string[] | null;
+            /** Editions */
+            editions?: string[] | null;
+            /** Assessment Rows */
+            assessment_rows?: components["schemas"]["AssessmentRowWrite"][] | null;
+        };
+        /**
+         * WorkProgramValidationRead
+         * @description Результат проверки перед генерацией файлов.
+         */
+        WorkProgramValidationRead: {
+            /** Errors */
+            errors: components["schemas"]["ValidationItemRead"][];
+            /** Can Generate */
+            can_generate: boolean;
         };
     };
     responses: never;
@@ -2659,6 +3606,59 @@ export interface operations {
             };
         };
     };
+    get_college_profile_api_v1_college_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollegeProfileRead"];
+                };
+            };
+        };
+    };
+    update_college_profile_api_v1_college_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollegeProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollegeProfileRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_specialties_api_v1_specialty_departments_get: {
         parameters: {
             query?: never;
@@ -2719,6 +3719,7 @@ export interface operations {
             query?: {
                 search?: string | null;
                 group_name?: string | null;
+                year_begin?: number | null;
                 skip?: number;
                 limit?: number;
             };
@@ -2814,6 +3815,26 @@ export interface operations {
             };
         };
     };
+    list_plan_years_api_v1_educational_plans_years_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number[];
+                };
+            };
+        };
+    };
     get_plan_api_v1_educational_plans__plan_id__get: {
         parameters: {
             query?: never;
@@ -2896,6 +3917,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EducationalPlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_plan_file_api_v1_educational_plans__plan_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
                 };
             };
             /** @description Validation Error */
@@ -4183,6 +5235,548 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeCompetencyRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_work_programs_api_v1_work_programs_get: {
+        parameters: {
+            query?: {
+                only_own?: boolean;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkProgramList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_work_program_api_v1_work_programs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkProgramCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkProgramDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_available_disciplines_api_v1_work_programs_available_disciplines_get: {
+        parameters: {
+            query: {
+                plan_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailableDisciplineRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_practical_settings_api_v1_work_programs_settings_practical_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticalSettingsRead"];
+                };
+            };
+        };
+    };
+    update_practical_settings_api_v1_work_programs_settings_practical_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticalSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticalSettingsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_samples_api_v1_work_programs_samples_get: {
+        parameters: {
+            query: {
+                discipline_code?: string | null;
+                discipline_name: string;
+                search?: string | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleProgramList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_sample_api_v1_work_programs_samples__sample_id___kind__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sample_id: string;
+                kind: "file" | "preview";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_work_program_api_v1_work_programs__work_program_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkProgramDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_work_program_api_v1_work_programs__work_program_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_work_program_api_v1_work_programs__work_program_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkProgramUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkProgramDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advance_work_program_api_v1_work_programs__work_program_id__advance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkProgramAdvance"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkProgramDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_work_program_api_v1_work_programs__work_program_id__validation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkProgramValidationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_work_program_api_v1_work_programs__work_program_id__generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkProgramRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_work_program_samples_api_v1_work_programs__work_program_id__samples_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                work_program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleProgramList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_work_program_sample_api_v1_work_programs__work_program_id__samples_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_work_program_sample_api_v1_work_programs__work_program_id__samples_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleProgramRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_work_program_docx_api_v1_work_programs__work_program_id__docx_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_work_program_pdf_api_v1_work_programs__work_program_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */

@@ -4,6 +4,7 @@ import { ProtectedRoute } from '@/features/auth/protected-route'
 import { RequirePermission } from '@/features/auth/require-permission'
 import BaseSectionsPage from '@/pages/base-sections-page'
 import CmksPage from '@/pages/cmks-page'
+import CollegePage from '@/pages/college-page'
 import DepartmentsPage from '@/pages/departments-page'
 import EducationalPlanDetailPage from '@/pages/educational-plan-detail-page'
 import EducationalPlansPage from '@/pages/educational-plans-page'
@@ -13,6 +14,10 @@ import NotFoundPage from '@/pages/not-found-page'
 import PositionsPage from '@/pages/positions-page'
 import SpecialtyDepartmentsPage from '@/pages/specialty-departments-page'
 import UsersPage from '@/pages/users-page'
+import WorkProgramCreatePage from '@/pages/work-program-create-page'
+import WorkProgramEditorPage from '@/pages/work-program-editor-page'
+import WorkProgramSettingsPage from '@/pages/work-program-settings-page'
+import WorkProgramsPage from '@/pages/work-programs-page'
 
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/home" replace /> },
@@ -25,6 +30,14 @@ export const router = createBrowserRouter([
     ),
     children: [
       { path: '/home', element: <HomePage /> },
+      {
+        path: '/college',
+        element: (
+          <RequirePermission permission="directories:read">
+            <CollegePage />
+          </RequirePermission>
+        ),
+      },
       {
         path: '/users',
         element: (
@@ -78,6 +91,38 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission="plans:read">
             <EducationalPlanDetailPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/work-programs',
+        element: (
+          <RequirePermission permission="plans:read">
+            <WorkProgramsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/work-programs/new',
+        element: (
+          <RequirePermission permission="plans:read">
+            <WorkProgramCreatePage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/work-programs/settings',
+        element: (
+          <RequirePermission permission="plans:manage">
+            <WorkProgramSettingsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/work-programs/:workProgramId',
+        element: (
+          <RequirePermission permission="plans:read">
+            <WorkProgramEditorPage />
           </RequirePermission>
         ),
       },

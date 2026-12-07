@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -100,6 +101,16 @@ class UserRepository:
         )
         result = await self._session.execute(statement)
         return int(result.scalar_one())
+
+    async def list_by_position_id(self, position_id: uuid.UUID) -> Sequence[User]:
+        """Пользователи с заданной должностью (например, хранитель должности в шаблоне)."""
+        result = await self._session.execute(
+            select(User)
+            .options(*_USER_LOAD_OPTIONS)
+            .where(User.position_id == position_id)
+            .order_by(User.full_name.asc(), User.login.asc())
+        )
+        return list(result.scalars().unique().all())
 
     async def count_superusers(self) -> int:
         statement = (

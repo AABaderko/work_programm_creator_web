@@ -30,6 +30,7 @@ export function CreatePlanDialog(): JSX.Element {
       spec_name: values.spec_name,
       fgos_version: '4',
       document_type: values.document_type,
+      program_kind: values.program_kind,
       ed_form: values.ed_form,
       year_begin: Number(values.year_begin),
       fgos_number: values.fgos_number || null,

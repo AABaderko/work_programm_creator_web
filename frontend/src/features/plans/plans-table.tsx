@@ -1,8 +1,10 @@
 import { ExternalLink } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useDeleteEducationalPlanMutation } from '@/entities/educationalPlan/hooks'
+import { programKindLabel } from '@/entities/educationalPlan/lib/program-kind'
 import type { EducationalPlan } from '@/entities/educationalPlan/types'
 import { DeleteDirectoryDialog } from '@/features/directories/delete-directory-dialog'
+import { DownloadPlanFileButton } from '@/features/plans/download-plan-file-button'
 import { EditPlanDialog } from '@/features/plans/edit-plan-dialog'
 import { formatDate } from '@/shared/lib/date'
 import { Badge } from '@/shared/ui/badge'
@@ -22,11 +24,11 @@ export function PlansTable({ plans, canManage }: PlansTableProps): JSX.Element {
       <TableHeader>
         <TableRow>
           <TableHead>Группа</TableHead>
-          <TableHead>Специальность</TableHead>
+          <TableHead>Наименование</TableHead>
           <TableHead>Шифр</TableHead>
           <TableHead>Год</TableHead>
           <TableHead>ФГОС</TableHead>
-          <TableHead>Тип / форма</TableHead>
+          <TableHead>Форма обучения</TableHead>
           <TableHead>Загружен</TableHead>
           <TableHead className="text-right">Действия</TableHead>
         </TableRow>
@@ -35,18 +37,26 @@ export function PlansTable({ plans, canManage }: PlansTableProps): JSX.Element {
         {plans.map((plan) => (
           <TableRow key={plan.id}>
             <TableCell className="font-medium">{plan.group_name ?? '—'}</TableCell>
-            <TableCell>{plan.spec_name}</TableCell>
+            <TableCell>
+              <div className="flex flex-col gap-1">
+                <span>{plan.spec_name}</span>
+                <Badge variant="outline" className="w-fit">
+                  {programKindLabel(plan.program_kind)}
+                </Badge>
+              </div>
+            </TableCell>
             <TableCell>{plan.spec_code}</TableCell>
             <TableCell>{plan.year_begin}</TableCell>
             <TableCell>
               <Badge variant="secondary">{plan.fgos_version}</Badge>
             </TableCell>
-            <TableCell>
-              {plan.document_type} / {plan.ed_form}
-            </TableCell>
+            <TableCell>{plan.ed_form}</TableCell>
             <TableCell>{formatDate(plan.uploaded_at)}</TableCell>
             <TableCell>
               <div className="flex justify-end gap-1">
+                {plan.file_id ? (
+                  <DownloadPlanFileButton planId={plan.id} fileName={plan.file_name} />
+                ) : null}
                 <Button
                   asChild
                   variant="ghost"

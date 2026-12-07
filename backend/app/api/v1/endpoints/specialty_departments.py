@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends
 
 from app.api.deps import SpecialtyDepartmentServiceDep, require_permission
 from app.core.permissions import Permission
-from app.models.specialty_department import SpecialtyDepartment
 from app.schemas.specialty_department import (
     SpecialtyDepartmentList,
     SpecialtyDepartmentRead,
@@ -26,9 +25,7 @@ router = APIRouter(prefix="/specialty-departments", tags=["specialty-departments
 )
 async def list_specialties(service: SpecialtyDepartmentServiceDep) -> SpecialtyDepartmentList:
     items = await service.list_specialties()
-    return SpecialtyDepartmentList(
-        items=[SpecialtyDepartmentRead.model_validate(item) for item in items], total=len(items)
-    )
+    return SpecialtyDepartmentList(items=items, total=len(items))
 
 
 @router.patch(
@@ -41,5 +38,5 @@ async def assign_department(
     specialty_id: uuid.UUID,
     payload: SpecialtyDepartmentUpdate,
     service: SpecialtyDepartmentServiceDep,
-) -> SpecialtyDepartment:
+) -> SpecialtyDepartmentRead:
     return await service.assign_department(specialty_id, payload)

@@ -43,7 +43,8 @@ export function SpecialtyDepartmentsTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Код специальности</TableHead>
+          <TableHead>Код профессии / специальности</TableHead>
+          <TableHead>Наименование</TableHead>
           <TableHead>Отделение</TableHead>
         </TableRow>
       </TableHeader>
@@ -51,6 +52,7 @@ export function SpecialtyDepartmentsTable({
         {specialties.map((specialty) => (
           <TableRow key={specialty.id}>
             <TableCell className="font-medium">{specialty.spec_code}</TableCell>
+            <TableCell>{specialty.spec_name ?? '—'}</TableCell>
             <TableCell>
               <Select
                 value={specialty.department_id ?? NONE_VALUE}
@@ -64,7 +66,7 @@ export function SpecialtyDepartmentsTable({
                   <SelectItem value={NONE_VALUE}>Не задано</SelectItem>
                   {departments.map((department) => (
                     <SelectItem key={department.id} value={department.id}>
-                      {department.name} ({department.code})
+                      {department.code}
                     </SelectItem>
                   ))}
                 </SelectContent>

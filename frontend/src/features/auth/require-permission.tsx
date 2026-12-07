@@ -9,10 +9,7 @@ interface RequirePermissionProps extends PropsWithChildren {
 }
 
 /** Не пускает на маршрут без права; редиректит на главное меню. */
-export function RequirePermission({
-  permission,
-  children,
-}: RequirePermissionProps): JSX.Element {
+export function RequirePermission({ permission, children }: RequirePermissionProps): JSX.Element {
   const meQuery = useMeQuery()
 
   if (meQuery.isPending) {

@@ -54,7 +54,10 @@ class Discipline(Base):
     plan: Mapped[EducationalPlan] = relationship(back_populates="disciplines")
     section: Mapped[PlanSection | None] = relationship(back_populates="disciplines")
     semesters: Mapped[list[DisciplineSemester]] = relationship(
-        back_populates="discipline", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="discipline",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="selectin",
     )
     competencies: Mapped[list[DisciplineCompetency]] = relationship(
         back_populates="discipline", cascade="all, delete-orphan", passive_deletes=True

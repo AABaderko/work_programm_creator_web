@@ -6,11 +6,16 @@ import re
 from datetime import datetime
 from xml.etree import ElementTree as ET
 
+from app.core.competency_text import normalize_competency_name
 from app.core.exceptions import ValidationError
 from app.core.plan_constants import (
     BASE_SECTIONS,
     CONTROL_TYPES,
+    DOCUMENT_TYPE_SPO,
+    PROGRAM_KIND_PROFESSION,
+    PROGRAM_KIND_SPECIALTY,
     SKIP_SECTION_CODES,
+    SUPPORTED_DOCUMENT_TYPES,
     SUPPORTED_FGOS_VERSION,
 )
 from app.schemas.plan_import import (
@@ -103,12 +108,16 @@ def _version(root: ET.Element) -> str:
     return SUPPORTED_FGOS_VERSION
 
 
-def _document_type(root: ET.Element) -> str:
+def _document_kind(root: ET.Element) -> tuple[str, str]:
+    """Вернуть уровень образования и вид программы по типу документа из файла."""
     parts = _text(root, "type").split()
-    document_type = parts[-1].lower() if parts else ""
-    if document_type not in {"спо", "нпо"}:
+    source_type = parts[-1].lower() if parts else ""
+    if source_type not in SUPPORTED_DOCUMENT_TYPES:
         raise ValidationError("Не указан или не поддерживается тип документа (РУП СПО / РУП НПО)")
-    return document_type
+    # Уровень образования всегда СПО, а тип РУП из файла задаёт вид программы:
+    # РУП СПО — специальность, РУП НПО — профессия.
+    program_kind = PROGRAM_KIND_PROFESSION if source_type == "нпо" else PROGRAM_KIND_SPECIALTY
+    return DOCUMENT_TYPE_SPO, program_kind
 
 
 def _education_form(value: str) -> str:
@@ -168,7 +177,7 @@ def _parse_competencies(root: ET.Element) -> tuple[list[CompetencyImport], set[i
         code = _parse_int(_text(item, "code"), "item/@code")
         # Индекс в файле может заканчиваться точкой, в приложении она не нужна.
         index = _text(item, "index").rstrip(".")
-        name = _text(item, "name")
+        name = normalize_competency_name(_text(item, "name"))
         if code is None or not name:
             raise ValidationError("У компетенции не указаны code (число) или name")
         competencies.append(
@@ -295,7 +304,7 @@ def parse_plan(file_name: str, content: bytes) -> PlanImportData:
         raise ValidationError(f"Ожидался корневой элемент Document, получен {root.tag}")
 
     version = _version(root)
-    document_type = _document_type(root)
+    document_type, program_kind = _document_kind(root)
     title = root.find("Title")
     if title is None:
         raise ValidationError("Не найден элемент Title с описанием специальности")
@@ -332,10 +341,6 @@ def parse_plan(file_name: str, content: bytes) -> PlanImportData:
     ratif_number = _text(ratif, "RatifDocNum") if ratif is not None else ""
     ratif_date_raw = _text(ratif, "RatifDate") if ratif is not None else ""
 
-    changed_at = _parse_datetime(_text(root, "LastWrite"), "LastWrite")
-    if changed_at is None:
-        changed_at = _parse_datetime(_text(root, "PrevWrite"), "PrevWrite")
-
     competencies, known_codes = _parse_competencies(root)
     data: dict[str, object] = {
         "file_name": file_name,
@@ -344,13 +349,13 @@ def parse_plan(file_name: str, content: bytes) -> PlanImportData:
         "spec_name": spec_name,
         "fgos_version": version,
         "document_type": document_type,
+        "program_kind": program_kind,
         "ed_form": _education_form(ed_form_raw),
         "year_begin": year_begin,
         "fgos_number": ryp_number,
         "fgos_date": _parse_datetime(gos_date_raw, "GOS_date"),
         "ratif_number": ratif_number or None,
         "ratif_date": _parse_datetime(ratif_date_raw, "RatifDate"),
-        "changed_at": changed_at,
         "sections": _parse_sections(plan),
         "competencies": competencies,
         "disciplines": _parse_disciplines(plan, known_codes),

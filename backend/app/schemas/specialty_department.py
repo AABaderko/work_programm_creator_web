@@ -29,10 +29,11 @@ class SpecialtyDepartmentUpdate(BaseModel):
 
 
 class SpecialtyDepartmentRead(BaseModel):
-    """Код специальности с отделением."""
+    """Код специальности с отделением и названием из учебного плана."""
 
     id: UUID4
     spec_code: str
+    spec_name: str | None = None
     department_id: UUID4 | None
 
     model_config = ConfigDict(from_attributes=True)

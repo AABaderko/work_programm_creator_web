@@ -5,10 +5,13 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
+  FileText,
   Hash,
   Home,
   Layers,
   ListTree,
+  School,
+  Settings2,
   Users,
 } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
@@ -34,9 +37,15 @@ interface NavGroup {
 
 const navGroups: NavGroup[] = [
   {
-    label: 'Колледж',
+    label: 'Главная',
     items: [
-      { to: '/home', label: 'Главное меню', icon: Home },
+      { to: '/home', label: 'Главная страница', icon: Home },
+      {
+        to: '/college',
+        label: 'Настройки колледжа',
+        icon: School,
+        permission: 'directories:read',
+      },
       { to: '/users', label: 'Пользователи', icon: Users, permission: 'users:read' },
       { to: '/positions', label: 'Должности', icon: Briefcase, permission: 'directories:read' },
       { to: '/departments', label: 'Отделения', icon: Building2, permission: 'directories:read' },
@@ -44,7 +53,7 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: 'Учебный план',
+    label: 'Учебные планы',
     items: [
       {
         to: '/educational-plans',
@@ -60,9 +69,26 @@ const navGroups: NavGroup[] = [
       },
       {
         to: '/specialty-departments',
-        label: 'Коды специальностей',
+        label: 'Коды отделений',
         icon: Hash,
         permission: 'directories:read',
+      },
+    ],
+  },
+  {
+    label: 'Рабочая программа',
+    items: [
+      {
+        to: '/work-programs',
+        label: 'Рабочие программы',
+        icon: FileText,
+        permission: 'plans:read',
+      },
+      {
+        to: '/work-programs/settings',
+        label: 'Виды и подсчет часов',
+        icon: Settings2,
+        permission: 'plans:manage',
       },
     ],
   },
@@ -159,6 +185,7 @@ export function AppLayout(): JSX.Element {
                           <NavLink
                             key={item.to}
                             to={item.to}
+                            end={item.to === '/work-programs'}
                             title={item.label}
                             aria-label={item.label}
                             className={({ isActive }) =>
@@ -195,6 +222,7 @@ export function AppLayout(): JSX.Element {
                         <NavLink
                           key={item.to}
                           to={item.to}
+                          end={item.to === '/work-programs'}
                           title={item.label}
                           aria-label={item.label}
                           className={({ isActive }) =>

@@ -84,7 +84,6 @@ export function PlanUploadForm({ onUploaded }: PlanUploadFormProps): JSX.Element
       const plan = await uploadMutation.mutateAsync({
         file: item.file,
         group: (item.group ?? '').trim() || undefined,
-        file_changed_at: new Date(item.file.lastModified).toISOString(),
         confirm_update: confirmUpdate,
       })
       setStatus(id, { state: 'success' })

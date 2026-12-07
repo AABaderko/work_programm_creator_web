@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
 from app.db.base import Base
+from app.repositories.educational_plan import EducationalPlanRepository
 from app.repositories.plan_base import PlanEntityRepository
 
 
@@ -36,6 +37,7 @@ class PlanEntityService[ModelT: Base]:
         self._model = model
         self._repository = repository
         self._entity_label = entity_label
+        self._plans = EducationalPlanRepository(session)
 
     async def list_entities(
         self, owner_id: uuid.UUID, skip: int = 0, limit: int = 100
@@ -50,11 +52,18 @@ class PlanEntityService[ModelT: Base]:
             raise NotFoundError(f"{self._entity_label} не найден")
         return entity
 
+    async def _touch_plan(self, entity: ModelT) -> None:
+        """Отметить ручное изменение записи в дате изменения плана."""
+        plan_id = await self._repository.resolve_plan_id(entity)
+        if plan_id is not None:
+            await self._plans.touch(plan_id, datetime.now(UTC))
+
     async def create_entity(self, payload: BaseModel) -> ModelT:
         data = {
             key: _normalize(value) for key, value in payload.model_dump(exclude_unset=True).items()
         }
         entity = self._model(**data)
+        await self._touch_plan(entity)
         await self._repository.add(entity)
         return entity
 
@@ -62,9 +71,11 @@ class PlanEntityService[ModelT: Base]:
         entity = await self.get_entity(entity_id)
         for key, value in payload.model_dump(exclude_unset=True).items():
             setattr(entity, key, _normalize(value))
+        await self._touch_plan(entity)
         await self._repository.add(entity)
         return entity
 
     async def delete_entity(self, entity_id: uuid.UUID) -> None:
         entity = await self.get_entity(entity_id)
+        await self._touch_plan(entity)
         await self._repository.delete(entity)

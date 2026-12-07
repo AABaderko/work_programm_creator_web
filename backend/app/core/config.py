@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Annotated, Any
+from pathlib import Path
+from typing import Annotated, Any, Literal
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -24,6 +25,18 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
 
     database_url: str = "postgresql+asyncpg://app:app@db:5432/app"
+
+    # Относительный путь работает и локально (от каталога backend), и в контейнере (/app).
+    storage_dir: Path = Path("storage")
+
+    # DOCX-шаблон рабочей программы. Локально путь от каталога backend,
+    # в контейнере переопределяется переменной окружения.
+    work_program_template_path: Path = Path("../docs/templates/work-plan-template.docx")
+    pdf_converter: Literal["libreoffice"] = "libreoffice"
+    libreoffice_bin: str = "soffice"
+    # Системный Python с модулем uno (python3-uno в Debian, /usr/bin/python3).
+    libreoffice_uno_python: str = "/usr/bin/python3"
+    pdf_conversion_timeout_seconds: int = 120
 
     secret_key: str = "local-development-secret-change-me-please"
     access_token_lifetime_seconds: int = 86_400

@@ -1,5 +1,6 @@
 import type { EducationalPlanQuery } from '@/entities/educationalPlan/types'
 import type { UserQuery } from '@/entities/user/types'
+import type { WorkProgramQuery } from '@/entities/workProgram/types'
 
 export const queryKeys = {
   session: ['session'] as const,
@@ -8,6 +9,7 @@ export const queryKeys = {
   positions: ['positions'] as const,
   cmks: ['cmks'] as const,
   departments: ['departments'] as const,
+  collegeProfile: ['college-profile'] as const,
   specialtyDepartments: ['specialty-departments'] as const,
   userList: (params: UserQuery) => [...queryKeys.users, 'list', params] as const,
   educationalPlans: ['educational-plans'] as const,
@@ -38,4 +40,14 @@ export const queryKeys = {
   practiceCompetencies: ['practice-competencies'] as const,
   practiceCompetencyList: (practiceId: string) =>
     [...queryKeys.practiceCompetencies, 'list', practiceId] as const,
+  workPrograms: ['work-programs'] as const,
+  workProgramList: (params: WorkProgramQuery) =>
+    [...queryKeys.workPrograms, 'list', params] as const,
+  workProgram: (workProgramId: string) =>
+    [...queryKeys.workPrograms, 'detail', workProgramId] as const,
+  workProgramSamples: (workProgramId: string) =>
+    [...queryKeys.workPrograms, 'samples', workProgramId] as const,
+  availableDisciplines: (planId: string) =>
+    [...queryKeys.workPrograms, 'available-disciplines', planId] as const,
+  practicalSettings: ['work-programs', 'practical-settings'] as const,
 }

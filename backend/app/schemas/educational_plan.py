@@ -24,7 +24,8 @@ class EducationalPlanCreate(BaseModel):
     spec_code: PlanSpecCode
     spec_name: PlanSpecName
     fgos_version: Literal["4"] = "4"
-    document_type: Literal["спо", "нпо"]
+    document_type: Literal["спо", "нпо"] = "спо"
+    program_kind: Literal["профессия", "специальность"] = "специальность"
     ed_form: Literal["очная", "заочная"]
     year_begin: int = Field(ge=1900, le=2100)
     fgos_number: PlanNumber | None = None
@@ -44,6 +45,7 @@ class EducationalPlanUpdate(BaseModel):
     spec_code: PlanSpecCode | None = None
     spec_name: PlanSpecName | None = None
     document_type: Literal["спо", "нпо"] | None = None
+    program_kind: Literal["профессия", "специальность"] | None = None
     ed_form: Literal["очная", "заочная"] | None = None
     year_begin: int | None = Field(default=None, ge=1900, le=2100)
     fgos_number: PlanNumber | None = None
@@ -60,11 +62,13 @@ class EducationalPlanRead(BaseModel):
 
     id: UUID4
     file_name: str
+    file_id: UUID4 | None = None
     group_name: str | None
     spec_code: str
     spec_name: str
     fgos_version: str
     document_type: str
+    program_kind: Literal["профессия", "специальность"]
     ed_form: str
     year_begin: int
     fgos_number: str | None

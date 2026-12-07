@@ -1,0 +1,10 @@
+import { useEffect, useState } from 'react'
+/** Возвращает значение с задержкой: быстрые изменения (например, ввод) не дёргают запросы. */
+export function useDebouncedValue<T>(value: T, delayMs = 500): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs)
+    return () => clearTimeout(timer)
+  }, [value, delayMs])
+  return debounced
+}

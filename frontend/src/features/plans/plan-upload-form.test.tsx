@@ -34,6 +34,7 @@ const uploadedPlan = {
   spec_name: 'Информационные системы',
   fgos_version: '4',
   document_type: 'спо',
+  program_kind: 'специальность',
   ed_form: 'очная',
   year_begin: 2024,
   fgos_number: null,
@@ -122,7 +123,7 @@ describe('PlanUploadForm', () => {
     const calls = mutateMock.mock.calls.map((call) => call[0] as ImportEducationalPlanRequest)
     expect(calls[0]?.group).toBe('956')
     expect(calls[1]?.group).toBe('Т-101')
-    expect(calls[0]?.file_changed_at).toBe(new Date(1_700_000_000_000).toISOString())
+    expect(calls[0]).not.toHaveProperty('file_changed_at')
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Завершить' })).toBeInTheDocument(),

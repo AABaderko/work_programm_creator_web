@@ -14,6 +14,7 @@ export const educationalPlanFormSchema = z.object({
   spec_code: requiredText(50, 'шифр специальности'),
   spec_name: requiredText(500, 'наименование специальности'),
   document_type: z.enum(['спо', 'нпо']),
+  program_kind: z.enum(['профессия', 'специальность']),
   ed_form: z.enum(['очная', 'заочная']),
   year_begin: requiredNumber(1900, 2100, 'год начала подготовки'),
   fgos_number: optionalText(50),

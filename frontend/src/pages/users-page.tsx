@@ -10,6 +10,7 @@ import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { useDebouncedValue } from '@/shared/lib/useDebouncedValue'
 import { Spinner } from '@/shared/ui/spinner'
 
 const PAGE_SIZE = 20
@@ -22,9 +23,10 @@ export default function UsersPage(): JSX.Element {
   const search = searchParams.get('search') ?? ''
   const roleId = searchParams.get('role_id') ?? ''
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
+  const debouncedSearch = useDebouncedValue(search)
 
   const usersQuery = useUsersQuery({
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     role_id: roleId || undefined,
     skip: (page - 1) * PAGE_SIZE,
     limit: PAGE_SIZE,
@@ -35,7 +37,7 @@ export default function UsersPage(): JSX.Element {
     if (value) next.set(key, value)
     else next.delete(key)
     if (key !== 'page') next.delete('page')
-    setSearchParams(next)
+    setSearchParams(next, { replace: true })
   }
 
   const user = meQuery.data

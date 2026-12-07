@@ -63,4 +63,11 @@ describe('UsersTable', () => {
 
     expect(screen.getByText('Действия')).toBeInTheDocument()
   })
+
+  it('показывает краткое наименование ЦМК', () => {
+    render(<UsersTable users={[user]} canEdit={false} canDelete={false} />, { wrapper })
+
+    expect(screen.getByText('АИТ')).toBeInTheDocument()
+    expect(screen.queryByText('ЦМК АИТ')).toBeNull()
+  })
 })

@@ -37,7 +37,7 @@ export function UsersTable({ users, canEdit, canDelete }: UsersTableProps): JSX.
             <TableCell>{user.full_name}</TableCell>
             <TableCell className="text-muted-foreground">{user.email}</TableCell>
             <TableCell>{user.position?.name ?? '—'}</TableCell>
-            <TableCell>{user.cmk?.name ?? '—'}</TableCell>
+            <TableCell>{user.cmk?.code ?? '—'}</TableCell>
             <TableCell>
               <UserRoleBadge role={user.role} />
             </TableCell>

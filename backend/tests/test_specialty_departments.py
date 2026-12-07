@@ -21,6 +21,7 @@ async def test_codes_are_added_from_plans_once(client: AsyncClient, admin_token:
     assert response.status_code == 200, response.text
     assert response.json()["total"] == 1
     assert response.json()["items"][0]["spec_code"] == "09.02.06"
+    assert response.json()["items"][0]["spec_name"] == "Сетевое и системное администрирование"
     assert response.json()["items"][0]["department_id"] is None
 
 
@@ -50,6 +51,7 @@ async def test_assign_department_and_order_unassigned_first(
     )
     assert assigned.status_code == 200, assigned.text
     assert assigned.json()["department_id"] == department["id"]
+    assert assigned.json()["spec_name"] == "Сетевое и системное администрирование"
 
     ordered = await client.get(f"{API_PREFIX}/specialty-departments", headers=headers)
     assert [item["spec_code"] for item in ordered.json()["items"]] == ["44.02.02", "09.02.06"]
@@ -91,6 +93,22 @@ async def test_assign_department_validates_references(
         headers=headers,
     )
     assert missing_specialty.status_code == 404
+
+
+async def test_spec_name_is_taken_from_plan_and_parentheses_are_removed(
+    client: AsyncClient, admin_token: str
+) -> None:
+    headers = auth_headers(admin_token)
+    plan_xml = PLAN_XML.replace(
+        'spec_name="Сетевое и системное администрирование"',
+        'spec_name="Первое название (направленность Эксплуатация облачных сервисов)"',
+    )
+    created = await _import(client, admin_token, plan_xml)
+    assert created.status_code == 201, created.text
+
+    codes = await client.get(f"{API_PREFIX}/specialty-departments", headers=headers)
+    assert codes.status_code == 200
+    assert codes.json()["items"][0]["spec_name"] == "Первое название"
 
 
 async def test_code_removed_only_after_last_plan_deleted(

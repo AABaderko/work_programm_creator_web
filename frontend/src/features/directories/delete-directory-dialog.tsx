@@ -36,7 +36,6 @@ export function DeleteDirectoryDialog({
   ariaLabel,
 }: DeleteDirectoryDialogProps): JSX.Element {
   const [open, setOpen] = useState(false)
-  const titleId = `delete-${entityLabel}-title`
 
   const handleConfirm = async (event: MouseEvent<HTMLButtonElement>): Promise<void> => {
     event.preventDefault()
@@ -56,9 +55,9 @@ export function DeleteDirectoryDialog({
           <Trash2 className="h-4 w-4 text-destructive" />
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent aria-labelledby={titleId}>
+      <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle id={titleId}>Удалить {entityLabel}?</AlertDialogTitle>
+          <AlertDialogTitle>Удалить {entityLabel}?</AlertDialogTitle>
           <AlertDialogDescription>
             Запись «{name}» будет удалена. Это действие нельзя отменить.
           </AlertDialogDescription>

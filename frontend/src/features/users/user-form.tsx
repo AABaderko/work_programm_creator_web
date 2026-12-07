@@ -169,7 +169,7 @@ export function UserForm({
                   <SelectItem value={NONE_VALUE}>Без ЦМК</SelectItem>
                   {cmks.map((cmk) => (
                     <SelectItem key={cmk.id} value={cmk.id}>
-                      {cmk.name}
+                      {cmk.code}
                     </SelectItem>
                   ))}
                 </SelectContent>

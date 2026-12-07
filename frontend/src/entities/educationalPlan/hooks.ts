@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/api/query-keys'
 import { educationalPlanApi } from '@/entities/educationalPlan/api'
 import type {
@@ -12,7 +12,16 @@ export function useEducationalPlansQuery(params: EducationalPlanQuery, enabled =
   return useQuery({
     queryKey: queryKeys.educationalPlanList(params),
     queryFn: () => educationalPlanApi.list(params),
+    placeholderData: keepPreviousData,
     enabled,
+  })
+}
+
+export function useEducationalPlanYearsQuery() {
+  return useQuery({
+    queryKey: [...queryKeys.educationalPlans, 'years'] as const,
+    queryFn: () => educationalPlanApi.years(),
+    staleTime: 5 * 60 * 1000,
   })
 }
 
