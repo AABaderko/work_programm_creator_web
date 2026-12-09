@@ -48,9 +48,10 @@ docker compose logs -f
 | `make migrate` | Применить миграции Alembic (также выполняется в entrypoint) |
 | `make migration m="add x"` | Новая миграция |
 | `make seed` | Повторно применить сиды ролей и администратора |
-| `make test` | pytest + vitest |
+| `make test` | pytest + vitest (backend-тесты идут в тестовом образе, `make up` не требуется) |
 | `make lint` | ruff + mypy + eslint + tsc |
 | `make format` | ruff format + prettier |
+| `make build` | Собрать образы (docker compose build) |
 | `make shell-back` | Shell в backend-контейнере |
 | `make install` | Установить frontend-зависимости (`npm install`) |
 
@@ -68,11 +69,13 @@ frontend-команд — `cd frontend && npm run lint` и т.д.
 
 `.github/workflows/ci.yml` на каждый PR и push в `main`:
 
-1. Backend: `ruff check`, `ruff format --check`, `mypy`, `pytest` (PostgreSQL поднимается как service-контейнер).
-2. Миграции и запуск backend, проверка `/health`.
-3. Frontend: `eslint`, `tsc --noEmit`, `vitest`.
-4. Генерация OpenAPI-типов (`npm run gen:api`) и проверка, что `src/api/schema.d.ts` не изменился.
-5. Production-сборка frontend и сборка Docker-образов (без push).
+1. Job `backend` (параллельно): `ruff check`, `ruff format --check`, `mypy`, `pytest`
+   (PostgreSQL поднимается как service-контейнер, зависимости ставит `uv` из `uv.lock`).
+2. Job `backend`: миграции, запуск backend, проверка `/health`,
+   генерация OpenAPI-типов (`npm run gen:api`) и проверка, что `src/api/schema.d.ts` не изменился.
+3. Job `frontend` (параллельно): `eslint`, `tsc --noEmit`, `vitest`, production-сборка.
+4. Job `images` (после backend и frontend): сборка Docker-образов с кэшем GitHub Actions
+   (`docker-compose.ci.yml`) и smoke-тест: `/health` backend и страница frontend.
 
 ## Структура
 

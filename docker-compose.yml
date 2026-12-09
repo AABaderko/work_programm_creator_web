@@ -22,6 +22,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      target: runtime
     container_name: wpc-backend
     restart: unless-stopped
     env_file:
@@ -49,6 +50,25 @@ services:
       retries: 5
       start_period: 20s
 
+  # Одноразовый сервис для тестов и линтеров backend.
+  # Запуск: docker compose --profile test run --rm backend-test pytest -q
+  # `make up` его не поднимает.
+  backend-test:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: test
+    profiles: ["test"]
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://app:app@db:5432/app}
+      WORK_PROGRAM_TEMPLATE_PATH: /app/templates/work-plan-template.docx
+    depends_on:
+      db:
+        condition: service_healthy
+
   frontend:
     build:
       context: ./frontend
@@ -60,7 +80,7 @@ services:
       - "${FRONTEND_PORT:-5173}:80"
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
 
 volumes:
   pgdata:

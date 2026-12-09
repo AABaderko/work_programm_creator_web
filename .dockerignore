@@ -1,0 +1,24 @@
+# Контекст сборки backend — корень репозитория (нужен для docs/templates).
+# Без этого файла в контекст летят .git, frontend, example и т.д.
+.git
+.github
+.idea
+.vscode
+example
+frontend
+docs
+!docs/templates
+node_modules
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.venv
+**/venv
+**/*.egg-info
+backend/coverage
+.env
+.env.*
+!.env.example
+*.log

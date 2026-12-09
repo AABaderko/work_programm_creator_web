@@ -1,0 +1,24 @@
+# Только для CI: включает кэш сборки GitHub Actions (type=gha).
+# Локально не используется: gha-кэш работает только внутри Actions.
+# Запуск в CI: docker compose -f docker-compose.yml -f docker-compose.ci.yml build
+services:
+  backend:
+    build:
+      cache_from:
+        - type=gha
+      cache_to:
+        - type=gha,mode=max
+
+  backend-test:
+    build:
+      cache_from:
+        - type=gha
+      cache_to:
+        - type=gha,mode=max
+
+  frontend:
+    build:
+      cache_from:
+        - type=gha
+      cache_to:
+        - type=gha,mode=max
