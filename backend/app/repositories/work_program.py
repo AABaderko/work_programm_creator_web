@@ -6,8 +6,11 @@ import uuid
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
+from app.models.cmk import Cmk
 from app.models.discipline import Discipline
+from app.models.user import User
 from app.models.work_program import WorkProgram
 
 
@@ -16,9 +19,18 @@ class WorkProgramRepository:
         self._session = session
 
     async def get_by_id(self, work_program_id: uuid.UUID) -> WorkProgram | None:
+        # ЦМК и её председатель нужны при формировании подписей (блок
+        # «РАССМОТРЕНО»), а цепочка author -> cmk -> chair циклическая:
+        # явно догружаем её, чтобы просмотр чужой программы другим
+        # пользователем не упирался в ленивую загрузку вне greenlet.
         result = await self._session.execute(
             select(WorkProgram)
             .where(WorkProgram.id == work_program_id)
+            .options(
+                selectinload(WorkProgram.created_by)
+                .selectinload(User.cmk)
+                .selectinload(Cmk.chair)
+            )
             .execution_options(populate_existing=True)
         )
         return result.scalar_one_or_none()

@@ -65,7 +65,7 @@ const detail: WorkProgramDetail = {
       ],
     },
   ],
-  material_support: [],
+  auditorium_ids: [],
   editions: [],
   assessment_rows: [],
   responsible: [],
@@ -83,6 +83,7 @@ const detail: WorkProgramDetail = {
   ],
   validation_errors: [],
   generation_errors: [],
+  samples_processing: false,
 }
 
 const withPractice: WorkProgramDetail = {

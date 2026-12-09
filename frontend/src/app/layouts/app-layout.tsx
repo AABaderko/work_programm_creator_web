@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  BookCopy,
   BookOpen,
   Briefcase,
   Building2,
@@ -9,9 +10,11 @@ import {
   Hash,
   Home,
   Layers,
+  Library,
   ListTree,
   School,
   Settings2,
+  Sparkles,
   Users,
 } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
@@ -50,6 +53,12 @@ const navGroups: NavGroup[] = [
       { to: '/positions', label: 'Должности', icon: Briefcase, permission: 'directories:read' },
       { to: '/departments', label: 'Отделения', icon: Building2, permission: 'directories:read' },
       { to: '/cmks', label: 'ЦМК', icon: Layers, permission: 'directories:read' },
+      {
+        to: '/settings',
+        label: 'Настройки ИИ',
+        icon: Sparkles,
+        permission: 'ai:manage',
+      },
     ],
   },
   {
@@ -65,7 +74,7 @@ const navGroups: NavGroup[] = [
         to: '/base-sections',
         label: 'Базовые разделы',
         icon: ListTree,
-        permission: 'plans:manage',
+        permission: 'base_sections:manage',
       },
       {
         to: '/specialty-departments',
@@ -89,6 +98,18 @@ const navGroups: NavGroup[] = [
         label: 'Виды и подсчет часов',
         icon: Settings2,
         permission: 'plans:manage',
+      },
+      {
+        to: '/publications',
+        label: 'Печатные и электронные издания',
+        icon: Library,
+        permission: 'plans:read',
+      },
+      {
+        to: '/sample-programs',
+        label: 'Примерные рабочие программы',
+        icon: BookCopy,
+        permission: 'plans:read',
       },
     ],
   },

@@ -15,8 +15,9 @@ interface LocalRow {
 function isLetterEdgeText(text: string): boolean {
   const value = text.trim()
   if (!value) return false
-  const isLetter = (char: string): boolean => /[A-Za-zА-Яа-яЁё]/.test(char)
-  return isLetter(value[0] ?? '') && isLetter(value[value.length - 1] ?? '')
+  // Скобки на краях формулировок разрешены, знаки препинания — нет.
+  const isLetterOrParen = (char: string): boolean => /[A-Za-zА-Яа-яЁё()]/.test(char)
+  return isLetterOrParen(value[0] ?? '') && isLetterOrParen(value[value.length - 1] ?? '')
 }
 
 /** Этап 3: умения и знания по каждой компетенции дисциплины. */

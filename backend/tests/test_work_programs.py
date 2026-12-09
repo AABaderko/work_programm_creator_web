@@ -132,6 +132,59 @@ async def _competency_id(client: AsyncClient, token: str, plan_id: str) -> str:
     return str(competencies.json()["items"][0]["id"])
 
 
+async def _create_auditorium(
+    client: AsyncClient,
+    token: str,
+    plan_id: str,
+    name: str = "Кабинет русского языка",
+    group_name: str = "Кабинеты",
+) -> str:
+    groups = await client.get(
+        f"{API_PREFIX}/auditorium-groups",
+        params={"plan_id": plan_id},
+        headers=auth_headers(token),
+    )
+    assert groups.status_code == 200, groups.text
+    group = next(
+        (item for item in groups.json()["items"] if item["name"] == group_name),
+        None,
+    )
+    if group is None:
+        created = await client.post(
+            f"{API_PREFIX}/auditorium-groups",
+            json={"plan_id": plan_id, "name": group_name},
+            headers=auth_headers(token),
+        )
+        assert created.status_code == 201, created.text
+        group = created.json()
+    auditorium = await client.post(
+        f"{API_PREFIX}/auditoriums",
+        json={"plan_id": plan_id, "group_id": group["id"], "name": name},
+        headers=auth_headers(token),
+    )
+    assert auditorium.status_code == 201, auditorium.text
+    return str(auditorium.json()["id"])
+
+
+async def _create_publication(
+    client: AsyncClient,
+    token: str,
+    *,
+    kind: str = "book",
+    title: str,
+    language: str = "ru",
+    **fields: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {"kind": kind, "title": title, "language": language, **fields}
+    response = await client.post(
+        f"{API_PREFIX}/publications",
+        json=payload,
+        headers=auth_headers(token),
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
 async def _fill_all_steps(
     client: AsyncClient, token: str, work_program: dict[str, Any]
 ) -> dict[str, Any]:
@@ -211,18 +264,32 @@ async def _fill_all_steps(
     )
     await _advance(client, token, work_program_id, 5)
 
+    auditorium_id = await _create_auditorium(client, token, work_program["plan_id"])
     await _patch(
         client,
         token,
         work_program_id,
-        {"material_support": ["Кабинет русского языка", "Проектор"]},
+        {"auditorium_ids": [auditorium_id]},
     )
     await _advance(client, token, work_program_id, 6)
+    edition = await _create_publication(
+        client,
+        token,
+        kind="book",
+        title="Русский язык",
+        title_info="учебник",
+        authors="Иванов И. И.",
+        place="Москва",
+        publisher="Наука",
+        year=2020,
+        pages="400",
+        isbn="978-5-02-000000-0",
+    )
     await _patch(
         client,
         token,
         work_program_id,
-        {"editions": ["Русский язык: учебник для СПО"]},
+        {"editions": [{"publication_id": edition["id"], "access_date": None}]},
     )
     await _advance(client, token, work_program_id, 7)
     final = await _patch(
@@ -496,6 +563,50 @@ async def test_generate_after_all_steps(
     context_hours = renderer.last_context["hours"]
     assert isinstance(context_hours, Mapping)
     assert context_hours["practice_total"] == 20
+    context_material = renderer.last_context["material_support"]
+    assert context_material == ['Кабинеты: "Кабинет русского языка"']
+    context_editions = renderer.last_context["editions"]
+    assert context_editions == [
+        "1. Иванов И. И. Русский язык : учебник. — Москва : Наука, 2020. — 400 с. "
+        "— ISBN 978-5-02-000000-0. — Текст : непосредственный"
+    ]
+
+    # Электронный источник получает дату обращения внутри программы.
+    portal = await _create_publication(
+        work_program_client,
+        admin_token,
+        kind="electronic",
+        title="Портал колледжа",
+        publisher="Колледж связи",
+        year=2026,
+        url="https://portal.example.com/library",
+    )
+    await _patch(
+        work_program_client,
+        admin_token,
+        body["id"],
+        {
+            "editions": [
+                {"publication_id": final["editions"][0]["publication_id"], "access_date": None},
+                {
+                    "publication_id": portal["id"],
+                    "access_date": "2026-12-08",
+                },
+            ]
+        },
+    )
+    generated = await work_program_client.post(
+        f"{API_PREFIX}/work-programs/{body['id']}/generate",
+        headers=auth_headers(admin_token),
+    )
+    assert generated.status_code == 200, generated.text
+    assert renderer.last_context is not None
+    assert renderer.last_context["editions"] == [
+        "1. Иванов И. И. Русский язык : учебник. — Москва : Наука, 2020. — 400 с. "
+        "— ISBN 978-5-02-000000-0. — Текст : непосредственный",
+        "2. Портал колледжа. — Колледж связи, 2026. — Текст : электронный. — "
+        "URL: https://portal.example.com/library (дата обращения: 08.12.2026)",
+    ]
 
     docx = await work_program_client.get(
         f"{API_PREFIX}/work-programs/{body['id']}/docx", headers=auth_headers(admin_token)
@@ -509,6 +620,137 @@ async def test_generate_after_all_steps(
     )
     assert pdf.status_code == 200
     assert pdf.content == PDF_STUB
+
+
+async def test_edition_validation_and_delete_protection(
+    work_program_client: AsyncClient, admin_token: str
+) -> None:
+    """Неизвестный источник отклоняется, используемый нельзя удалить."""
+    plan, discipline = await _plan_with_discipline(work_program_client, admin_token)
+    draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+
+    unknown = uuid.uuid4()
+    response = await work_program_client.patch(
+        f"{API_PREFIX}/work-programs/{draft['id']}",
+        json={"editions": [{"publication_id": str(unknown), "access_date": None}]},
+        headers=auth_headers(admin_token),
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Выбранный источник отсутствует в справочнике изданий"
+
+    edition = await _create_publication(work_program_client, admin_token, title="Пособие")
+    await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {"editions": [{"publication_id": edition["id"], "access_date": None}]},
+    )
+    deleted = await work_program_client.delete(
+        f"{API_PREFIX}/publications/{edition['id']}",
+        headers=auth_headers(admin_token),
+    )
+    assert deleted.status_code == 409, deleted.text
+    assert (
+        deleted.json()["detail"]
+        == "Источник используется в рабочих программах и не может быть удалён"
+    )
+
+
+async def test_electronic_edition_requires_access_date(
+    work_program_client: AsyncClient, admin_token: str
+) -> None:
+    """Дату обращения электронного источника задаёт сама рабочая программа."""
+    plan, discipline = await _plan_with_discipline(work_program_client, admin_token)
+    draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+    await _fill_all_steps(work_program_client, admin_token, draft)
+
+    portal = await _create_publication(
+        work_program_client,
+        admin_token,
+        kind="electronic",
+        title="Портал колледжа",
+        url="https://portal.example.com",
+    )
+    without_date = await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {"editions": [{"publication_id": portal["id"], "access_date": None}]},
+    )
+    messages = [error["message"] for error in without_date["validation_errors"]]
+    assert "Укажите дату обращения для источника «Портал колледжа»" in messages
+
+    with_date = await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {"editions": [{"publication_id": portal["id"], "access_date": "2026-12-08"}]},
+    )
+    assert with_date["validation_errors"] == []
+
+
+async def test_material_support_groups_selected_auditoriums(
+    work_program_client: AsyncClient,
+    admin_token: str,
+    renderer: _StubRenderer,
+) -> None:
+    """В DOCX каждая группа аудиторий — отдельный абзац, аудитории — в одной строке."""
+    plan, discipline = await _plan_with_discipline(work_program_client, admin_token)
+    draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+    final = await _fill_all_steps(work_program_client, admin_token, draft)
+
+    sport = await _create_auditorium(
+        work_program_client,
+        admin_token,
+        plan["id"],
+        name="Спортивный зал",
+        group_name="Залы",
+    )
+    hall = await _create_auditorium(
+        work_program_client,
+        admin_token,
+        plan["id"],
+        name="Актовый зал",
+        group_name="Залы",
+    )
+    await _patch(
+        work_program_client,
+        admin_token,
+        final["id"],
+        {"auditorium_ids": [*final["auditorium_ids"], sport, hall]},
+    )
+
+    generated = await work_program_client.post(
+        f"{API_PREFIX}/work-programs/{final['id']}/generate",
+        headers=auth_headers(admin_token),
+    )
+    assert generated.status_code == 200, generated.text
+    assert renderer.last_context is not None
+    assert renderer.last_context["material_support"] == [
+        'Кабинеты: "Кабинет русского языка"',
+        'Залы: "Спортивный зал", "Актовый зал"',
+    ]
+
+
+async def test_auditorium_from_other_plan_is_rejected(
+    work_program_client: AsyncClient, admin_token: str
+) -> None:
+    plan, discipline = await _plan_with_discipline(work_program_client, admin_token)
+    draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+    other_plan, _ = await _plan_with_discipline(
+        work_program_client, admin_token, file_name="000группа 957_название.osf"
+    )
+    foreign = await _create_auditorium(
+        work_program_client, admin_token, other_plan["id"], name="Чужая аудитория"
+    )
+
+    response = await work_program_client.patch(
+        f"{API_PREFIX}/work-programs/{draft['id']}",
+        json={"auditorium_ids": [foreign]},
+        headers=auth_headers(admin_token),
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Аудитория не принадлежит выбранному учебному плану"
 
 
 async def test_generate_is_blocked_until_all_steps(
@@ -525,8 +767,12 @@ async def test_generate_is_blocked_until_all_steps(
 
 
 async def test_sample_upload_and_preview(
-    work_program_client: AsyncClient, admin_token: str
+    work_program_client: AsyncClient, admin_token: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    async def no_process(sample_id: uuid.UUID, storage: Any) -> None:
+        return None
+
+    monkeypatch.setattr("app.api.v1.endpoints.work_programs.process_sample", no_process)
     plan, discipline = await _plan_with_discipline(work_program_client, admin_token)
     draft = await _create_draft(work_program_client, admin_token, plan, discipline)
 
@@ -543,7 +789,8 @@ async def test_sample_upload_and_preview(
     )
     assert uploaded.status_code == 201, uploaded.text
     sample = uploaded.json()
-    assert sample["discipline_name"] == discipline["name"]
+    # Дисциплина записи определяется ИИ из файла, а не из рабочей программы.
+    assert sample["discipline_name"] == ""
     assert sample["has_preview_pdf"] is True
 
     samples = await work_program_client.get(
@@ -565,7 +812,9 @@ async def test_sample_upload_and_preview(
         f"{API_PREFIX}/work-programs/{draft['id']}", headers=auth_headers(admin_token)
     )
     assert detail.status_code == 200
-    assert detail.json()["sample_program"]["id"] == sample["id"]
+    # Запись создаётся сразу, но пользователь привязывает её сам после обработки ИИ.
+    assert detail.json()["sample_program"] is None
+    assert detail.json()["samples_processing"] is True
 
 
 async def test_list_only_own_and_access(work_program_client: AsyncClient, admin_token: str) -> None:
@@ -647,9 +896,7 @@ async def test_cannot_delete_someone_elses_work_program(
     plan, discipline = await _plan_with_discipline(work_program_client, admin_token)
     draft = await _create_draft(work_program_client, admin_token, plan, discipline)
 
-    roles = await work_program_client.get(
-        f"{API_PREFIX}/roles", headers=auth_headers(admin_token)
-    )
+    roles = await work_program_client.get(f"{API_PREFIX}/roles", headers=auth_headers(admin_token))
     user_role = next(role for role in roles.json() if role["code"] == "user")
     created_user = await work_program_client.post(
         f"{API_PREFIX}/users",
@@ -680,6 +927,82 @@ async def test_cannot_delete_someone_elses_work_program(
         f"{API_PREFIX}/work-programs/{draft['id']}", headers=auth_headers(admin_token)
     )
     assert survived.status_code == 200
+
+
+async def test_manager_can_view_and_edit_others_program(
+    work_program_client: AsyncClient, admin_token: str
+) -> None:
+    """Менеджер видит и редактирует программы других пользователей.
+
+    Обычный пользователь — нет: просмотр и редактирование чужой программы
+    ему запрещены.
+    """
+    plan, discipline = await _plan_with_discipline(work_program_client, admin_token)
+    draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+
+    roles = await work_program_client.get(f"{API_PREFIX}/roles", headers=auth_headers(admin_token))
+    manager_role = next(role for role in roles.json() if role["code"] == "manager")
+    user_role = next(role for role in roles.json() if role["code"] == "user")
+
+    tokens: dict[str, str] = {}
+    for login, role_id in (("wp-manager", manager_role["id"]), ("wp-viewer", user_role["id"])):
+        created = await work_program_client.post(
+            f"{API_PREFIX}/users",
+            json={
+                "login": login,
+                "email": f"{login}@example.com",
+                "full_name": login,
+                "password": "secure-pass-123",
+                "role_id": role_id,
+            },
+            headers=auth_headers(admin_token),
+        )
+        assert created.status_code == 201, created.text
+        logged = await work_program_client.post(
+            f"{API_PREFIX}/auth/jwt/login",
+            data={"username": login, "password": "secure-pass-123"},
+        )
+        assert logged.status_code == 200, logged.text
+        tokens[login] = logged.json()["access_token"]
+
+    manager_headers = auth_headers(tokens["wp-manager"])
+    viewer_headers = auth_headers(tokens["wp-viewer"])
+
+    # Менеджер видит чужую программу в списке и может её открыть.
+    listed = await work_program_client.get(
+        f"{API_PREFIX}/work-programs", headers=manager_headers
+    )
+    assert listed.status_code == 200
+    assert listed.json()["total"] == 1
+    viewed = await work_program_client.get(
+        f"{API_PREFIX}/work-programs/{draft['id']}", headers=manager_headers
+    )
+    assert viewed.status_code == 200
+
+    # Менеджер может редактировать чужую программу.
+    renamed = {"group_name": f"Группа {draft['id'][:4]}", "verified": False}
+    updated = await work_program_client.patch(
+        f"{API_PREFIX}/work-programs/{draft['id']}",
+        json=renamed,
+        headers=manager_headers,
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["group_name"] == renamed["group_name"]
+
+    # Обычный пользователь: и просмотр, и редактирование чужой программы запрещены.
+    denied_view = await work_program_client.get(
+        f"{API_PREFIX}/work-programs/{draft['id']}", headers=viewer_headers
+    )
+    assert denied_view.status_code == 403
+    assert denied_view.json()["detail"] == "Нет доступа к этой рабочей программе"
+
+    denied_edit = await work_program_client.patch(
+        f"{API_PREFIX}/work-programs/{draft['id']}",
+        json={"group_name": "Попытка"},
+        headers=viewer_headers,
+    )
+    assert denied_edit.status_code == 403
+    assert denied_edit.json()["detail"] == "Редактировать можно только свою рабочую программу"
 
 
 async def test_work_programs_require_auth(work_program_client: AsyncClient) -> None:
@@ -947,7 +1270,7 @@ async def test_generated_files_are_cleared_after_update(
 
     update = await work_program_client.patch(
         f"{API_PREFIX}/work-programs/{final['id']}",
-        json={"material_support": ["Обновлённое обеспечение"]},
+        json={"auditorium_ids": final["auditorium_ids"]},
         headers=auth_headers(admin_token),
     )
     assert update.status_code == 200, update.text

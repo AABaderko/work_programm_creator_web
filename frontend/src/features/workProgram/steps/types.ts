@@ -15,9 +15,9 @@ export const STEPS: Array<{ number: number; title: string; description: string }
   {
     number: 6,
     title: 'Материально-техническое обеспечение',
-    description: 'Кабинеты и оборудование',
+    description: 'Аудитории учебного плана',
   },
-  { number: 7, title: 'Печатные и электронные издания', description: 'Список литературы' },
+  { number: 7, title: 'Печатные и электронные издания', description: 'Источники из справочника' },
   {
     number: 8,
     title: 'Контроль и оценка',

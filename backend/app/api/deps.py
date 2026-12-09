@@ -19,6 +19,7 @@ from app.core.security import auth_backend
 from app.db.session import get_async_session
 from app.models.user import User
 from app.repositories.user import UserRepository
+from app.services.ai_settings import AiSettingsService
 from app.services.auditorium import AuditoriumGroupService, AuditoriumService
 from app.services.auth import UserManager, get_user_manager
 from app.services.cmk import CmkService
@@ -40,6 +41,7 @@ from app.services.practice import (
     PracticeSemesterService,
     PracticeService,
 )
+from app.services.publication import PublicationService
 from app.services.role import RoleService
 from app.services.specialty_department import SpecialtyDepartmentService
 from app.services.stored_file import StoredFileService
@@ -210,6 +212,12 @@ async def get_practice_competency_service(
     return PracticeCompetencyService(session)
 
 
+async def get_publication_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> PublicationService:
+    return PublicationService(session)
+
+
 @lru_cache(maxsize=1)
 def get_docx_renderer() -> DocxTemplateRenderer:
     """Загрузить DOCX-шаблон рабочей программы один раз на процесс."""
@@ -247,6 +255,11 @@ async def get_work_program_settings_service(
     return WorkProgramSettingsService(session)
 
 
+async def get_ai_settings_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> AiSettingsService:
+    return AiSettingsService(session)
+
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
 PositionServiceDep = Annotated[PositionService, Depends(get_position_service)]
@@ -279,7 +292,9 @@ PracticeSemesterServiceDep = Annotated[
 PracticeCompetencyServiceDep = Annotated[
     PracticeCompetencyService, Depends(get_practice_competency_service)
 ]
+PublicationServiceDep = Annotated[PublicationService, Depends(get_publication_service)]
 WorkProgramServiceDep = Annotated[WorkProgramService, Depends(get_work_program_service)]
 WorkProgramSettingsServiceDep = Annotated[
     WorkProgramSettingsService, Depends(get_work_program_settings_service)
 ]
+AiSettingsServiceDep = Annotated[AiSettingsService, Depends(get_ai_settings_service)]

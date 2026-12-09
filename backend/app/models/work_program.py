@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -21,6 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
 from app.db.base import Base
+from app.models.sample_program_content import SampleProgramContent
 
 if TYPE_CHECKING:
     from app.models.discipline import Discipline
@@ -54,6 +56,11 @@ class SampleProgram(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     discipline_code: Mapped[str | None] = mapped_column(String(50), nullable=True, index=True)
     discipline_name: Mapped[str] = mapped_column(String(500), nullable=False, index=True)
+    # Статус обработки ИИ: processing (идёт), ready (готово), failed (ошибка).
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="processing")
+    ai_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Код специальности, извлечённый ИИ из файла (для сверки с учебным планом).
+    spec_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
     file_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("stored_files.id", ondelete="SET NULL"), nullable=True
     )
@@ -72,6 +79,12 @@ class SampleProgram(Base):
         lazy="selectin", foreign_keys=[preview_pdf_file_id]
     )
     created_by: Mapped[User | None] = relationship(lazy="selectin")
+    # Отдельные программы, найденные ИИ в файле (в файле их может быть несколько).
+    contents: Mapped[list[SampleProgramContent]] = relationship(
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="SampleProgramContent.position",
+    )
 
 
 class WorkProgram(Base):
@@ -100,8 +113,8 @@ class WorkProgram(Base):
     )
     # Часы дисциплины: максимальная нагрузка, практическая подготовка и строки таблицы.
     hours: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
-    material_support: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
-    editions: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
+    # Выбранные аудитории учебного плана для материально-технического обеспечения.
+    auditorium_ids: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
     docx_file_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("stored_files.id", ondelete="SET NULL"), nullable=True
     )
@@ -137,6 +150,35 @@ class WorkProgram(Base):
         lazy="selectin",
         order_by="WorkProgramAssessmentRow.position",
     )
+    # Прикреплённые источники справочника изданий с датой обращения.
+    editions: Mapped[list[WorkProgramEdition]] = relationship(
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="WorkProgramEdition.position",
+    )
+
+
+class WorkProgramEdition(Base):
+    """Источник справочника изданий, прикреплённый к рабочей программе.
+
+    Дата обращения задаётся внутри программы, чтобы у общих источников
+    она была своя у каждой программы.
+    """
+
+    __tablename__ = "work_program_editions"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    work_program_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("work_programs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    publication_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("publications.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    access_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class WorkProgramCompetencyRow(Base):

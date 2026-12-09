@@ -5,7 +5,7 @@ import { BaseSectionsSection } from '@/features/plans/base-sections-section'
 /** Справочник базовых разделов: структура разделов учебных планов. */
 export default function BaseSectionsPage(): JSX.Element {
   const meQuery = useMeQuery()
-  const canManage = can(meQuery.data, 'plans:manage')
+  const canManage = can(meQuery.data, 'base_sections:manage')
   return (
     <div className="space-y-6">
       <div>

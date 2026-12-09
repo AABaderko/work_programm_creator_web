@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     # Системный Python с модулем uno (python3-uno в Debian, /usr/bin/python3).
     libreoffice_uno_python: str = "/usr/bin/python3"
     pdf_conversion_timeout_seconds: int = 120
+    # Таймаут запроса к OpenAI-совместимому ИИ при обработке примерных программ.
+    ai_request_timeout_seconds: int = 600
 
     secret_key: str = "local-development-secret-change-me-please"
     access_token_lifetime_seconds: int = 86_400

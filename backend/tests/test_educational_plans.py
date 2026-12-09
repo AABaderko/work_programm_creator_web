@@ -644,9 +644,11 @@ async def test_permissions_for_plan_tables(client: AsyncClient, admin_token: str
     )
     assert login.status_code == 200
     manager_headers = auth_headers(login.json()["access_token"])
-    assert (
-        await client.get(f"{API_PREFIX}/base-sections", headers=manager_headers)
-    ).status_code == 200
+    # Базовые разделы — отдельное право (base_sections:manage): менеджеру недоступны.
+    denied_base_sections = await client.get(
+        f"{API_PREFIX}/base-sections", headers=manager_headers
+    )
+    assert denied_base_sections.status_code == 403
     forbidden = await client.get(f"{API_PREFIX}/educational-plans", headers=manager_headers)
     assert forbidden.status_code == 200
 

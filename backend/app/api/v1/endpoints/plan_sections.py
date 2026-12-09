@@ -28,13 +28,15 @@ router = APIRouter(prefix="/plan-sections", tags=["plan-sections"])
 
 _READ = [Depends(require_permission(Permission.PLANS_READ))]
 _MANAGE = [Depends(require_permission(Permission.PLANS_MANAGE))]
+# Справочник базовых разделов — отдельное право: недоступен менеджерам.
+_BASE_MANAGE = [Depends(require_permission(Permission.BASE_SECTIONS_MANAGE))]
 
 
 @base_router.get(
     "",
     response_model=list[BaseSectionRead],
     summary="Базовые разделы",
-    dependencies=_MANAGE,
+    dependencies=_BASE_MANAGE,
 )
 async def list_base_sections(service: BaseSectionServiceDep) -> list[BaseSection]:
     return await service.list_sections()
@@ -45,7 +47,7 @@ async def list_base_sections(service: BaseSectionServiceDep) -> list[BaseSection
     response_model=BaseSectionRead,
     status_code=status.HTTP_201_CREATED,
     summary="Создать базовый раздел",
-    dependencies=_MANAGE,
+    dependencies=_BASE_MANAGE,
 )
 async def create_base_section(
     payload: BaseSectionCreate, service: BaseSectionServiceDep
@@ -57,7 +59,7 @@ async def create_base_section(
     "/{section_id}",
     response_model=BaseSectionRead,
     summary="Редактировать базовый раздел",
-    dependencies=_MANAGE,
+    dependencies=_BASE_MANAGE,
 )
 async def update_base_section(
     section_id: int, payload: BaseSectionUpdate, service: BaseSectionServiceDep
@@ -69,7 +71,7 @@ async def update_base_section(
     "/{section_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Удалить базовый раздел",
-    dependencies=_MANAGE,
+    dependencies=_BASE_MANAGE,
 )
 async def delete_base_section(section_id: int, service: BaseSectionServiceDep) -> None:
     await service.delete_section(section_id)

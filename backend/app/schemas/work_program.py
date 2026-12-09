@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import UUID4, BaseModel, ConfigDict, Field, field_validator
@@ -17,6 +17,58 @@ AssessmentColumn = Literal["result", "criteria", "method"]
 AttestationType = Literal["проект", "работа"]
 
 MAX_STEP = 8
+
+SampleStatus = Literal["processing", "ready", "failed"]
+SAMPLE_STATUS_PROCESSING: SampleStatus = "processing"
+SAMPLE_STATUS_READY: SampleStatus = "ready"
+SAMPLE_STATUS_FAILED: SampleStatus = "failed"
+
+
+class SampleContentRead(BaseModel):
+    """Отдельная программа, найденная ИИ внутри файла примерных программ."""
+
+    id: UUID4
+    position: int
+    discipline_code: str | None
+    discipline_name: str
+    spec_code: str | None
+    # Подходит ли программа для текущей РП (дисциплина и специальность совпали).
+    matches: bool | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SampleContentFullRead(SampleContentRead):
+    """Извлечённое ИИ содержимое одной программы из файла."""
+
+    sample_id: UUID4
+    file_name: str | None
+    status: SampleStatus
+    data: SampleContentData
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SampleCompetencyGroup(BaseModel):
+    """Умения и знания одного кода компетенции из примерной программы."""
+
+    code: str = Field(min_length=1, max_length=50)
+    skills: list[str] = Field(default_factory=list, max_length=20)
+    knowledge: list[str] = Field(default_factory=list, max_length=20)
+
+
+class SampleEditionWrite(BaseModel):
+    """Издание из примерной программы: поля ГОСТ Р 7.0.100-2018."""
+
+    kind: Literal["book", "article", "electronic", "normative"]
+    title: str = Field(min_length=1, max_length=2000)
+    authors: str | None = Field(default=None, max_length=2000)
+    title_info: str | None = Field(default=None, max_length=2000)
+    place: str | None = Field(default=None, max_length=500)
+    publisher: str | None = Field(default=None, max_length=500)
+    year: int | None = Field(default=None, ge=1000, le=2100)
+    pages: str | None = Field(default=None, max_length=100)
+    url: str | None = Field(default=None, max_length=2000)
 
 
 class WorkProgramCreate(BaseModel):
@@ -35,11 +87,19 @@ class SampleProgramRead(BaseModel):
     id: UUID4
     discipline_code: str | None
     discipline_name: str
+    status: SampleStatus = SAMPLE_STATUS_READY
+    # Ошибка обработки ИИ, если статус failed.
+    ai_error: str | None = None
+    # Код специальности, извлечённый ИИ (для сверки с учебным планом).
+    spec_code: str | None = None
     file_name: str | None
     preview_file_name: str | None
     has_preview_pdf: bool
+    created_by_id: UUID4 | None
     created_by_name: str | None
     created_at: datetime
+    # Отдельные программы внутри файла; matches считается только в контексте РП.
+    contents: list[SampleContentRead] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -267,6 +327,36 @@ class ValidationItemRead(BaseModel):
     message: str
 
 
+class EditionWrite(BaseModel):
+    """Прикрепление источника справочника с датой обращения."""
+
+    publication_id: UUID4
+    access_date: date | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SampleContentData(BaseModel):
+    """Структура программы, извлечённая ИИ (формат рабочих программ)."""
+
+    sections: list[SectionWrite] = Field(default_factory=list)
+    competencies: list[SampleCompetencyGroup] = Field(default_factory=list)
+    assessment_rows: list[AssessmentRowWrite] = Field(default_factory=list)
+    editions: list[SampleEditionWrite] = Field(default_factory=list)
+
+
+class EditionRead(BaseModel):
+    """Прикреплённый источник с готовой строкой ссылки."""
+
+    publication_id: UUID4
+    access_date: date | None
+    kind: Literal["book", "article", "electronic", "normative"]
+    title: str
+    reference: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class WorkProgramRead(BaseModel):
     """Краткая запись рабочей программы для списка."""
 
@@ -301,8 +391,8 @@ class WorkProgramDetail(WorkProgramRead):
     hours: HoursRead
     competency_rows: list[CompetencyRowRead]
     sections: list[SectionRead]
-    material_support: list[str]
-    editions: list[str]
+    auditorium_ids: list[UUID4]
+    editions: list[EditionRead]
     assessment_rows: list[AssessmentRowRead]
     responsible: list[ResponsiblePersonRead]
     competencies: list[WorkProgramCompetencyRead]
@@ -310,6 +400,8 @@ class WorkProgramDetail(WorkProgramRead):
     discipline_semesters: list[SemesterHoursRead]
     validation_errors: list[ValidationItemRead]
     generation_errors: list[ValidationItemRead]
+    # У текущего пользователя есть файлы примерных программ в обработке ИИ.
+    samples_processing: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -323,18 +415,19 @@ class WorkProgramUpdate(BaseModel):
     hours: HoursUpdate | None = None
     competency_rows: list[CompetencyRowWrite] | None = None
     sections: list[SectionWrite] | None = None
-    material_support: list[str] | None = None
-    editions: list[str] | None = None
+    auditorium_ids: list[UUID4] | None = None
+    editions: list[EditionWrite] | None = None
     assessment_rows: list[AssessmentRowWrite] | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
-    @field_validator("material_support", "editions")
+    @field_validator("auditorium_ids")
     @classmethod
-    def normalize_list(cls, value: list[str] | None) -> list[str] | None:
+    def normalize_auditorium_ids(cls, value: list[UUID4] | None) -> list[UUID4] | None:
         if value is None:
             return None
-        return [item for item in (normalize_row_text(raw) for raw in value) if item]
+        # Порядок выбора сохраняем, повторы убираем.
+        return list(dict.fromkeys(value))
 
 
 class WorkProgramAdvance(BaseModel):
@@ -413,6 +506,11 @@ __all__ = [
     "PracticalSettingsRead",
     "PracticalSettingsUpdate",
     "ResponsiblePersonRead",
+    "SampleCompetencyGroup",
+    "SampleContentData",
+    "SampleContentFullRead",
+    "SampleContentRead",
+    "SampleEditionWrite",
     "SampleProgramList",
     "SampleProgramRead",
     "SemesterHoursRead",

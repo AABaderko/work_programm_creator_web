@@ -40,7 +40,7 @@ function detail(
     },
     competency_rows: [],
     sections: [],
-    material_support: [],
+    auditorium_ids: [],
     editions: [],
     assessment_rows: [],
     responsible: [],
@@ -49,6 +49,7 @@ function detail(
     discipline_semesters: [],
     validation_errors: [],
     generation_errors: [],
+    samples_processing: false,
   }
 }
 

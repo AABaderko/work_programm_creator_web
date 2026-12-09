@@ -45,12 +45,19 @@ export const queryKeys = {
   practiceCompetencyList: (practiceId: string) =>
     [...queryKeys.practiceCompetencies, 'list', practiceId] as const,
   workPrograms: ['work-programs'] as const,
+  publications: ['publications'] as const,
   workProgramList: (params: WorkProgramQuery) =>
     [...queryKeys.workPrograms, 'list', params] as const,
   workProgram: (workProgramId: string) =>
     [...queryKeys.workPrograms, 'detail', workProgramId] as const,
   workProgramSamples: (workProgramId: string) =>
     [...queryKeys.workPrograms, 'samples', workProgramId] as const,
+  allSamples: (search: string) =>
+    [...queryKeys.workPrograms, 'samples', 'all', search || ''] as const,
+  sampleContent: (contentId: string) =>
+    [...queryKeys.workPrograms, 'samples', 'content', contentId] as const,
+  aiSettings: ['settings', 'ai'] as const,
+  aiModels: ['settings', 'ai', 'models'] as const,
   availableDisciplines: (planId: string) =>
     [...queryKeys.workPrograms, 'available-disciplines', planId] as const,
   practicalSettings: ['work-programs', 'practical-settings'] as const,

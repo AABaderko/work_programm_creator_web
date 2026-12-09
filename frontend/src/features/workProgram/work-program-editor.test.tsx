@@ -34,6 +34,10 @@ vi.mock('@/entities/workProgram/hooks', () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
+  useApplySampleContentMutation: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
 }))
 
 import { WorkProgramEditor } from '@/features/workProgram/work-program-editor'
@@ -70,7 +74,7 @@ const detail: WorkProgramDetail = {
   },
   competency_rows: [],
   sections: [],
-  material_support: [],
+  auditorium_ids: [],
   editions: [],
   assessment_rows: [],
   responsible: [],
@@ -79,6 +83,7 @@ const detail: WorkProgramDetail = {
   discipline_semesters: [],
   validation_errors: [],
   generation_errors: [],
+  samples_processing: false,
 }
 
 describe('WorkProgramEditor', () => {
@@ -94,6 +99,15 @@ describe('WorkProgramEditor', () => {
     expect(screen.getByRole('button', { name: /Коды компетенций/ })).toBeDisabled()
     expect(screen.getByRole('button', { name: /Объём часов/ })).toBeDisabled()
     expect(screen.getByText('Этап 2. Примерная программа')).toBeInTheDocument()
+  })
+  it('блокирует переход дальше, пока ИИ обрабатывает загруженный файл', () => {
+    render(
+      <MemoryRouter>
+        <WorkProgramEditor detail={{ ...detail, samples_processing: true }} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('button', { name: /Далее/ })).toBeDisabled()
+    expect(screen.getByText(/ИИ обрабатывает загруженный файл/)).toBeInTheDocument()
   })
 
   it('показывает кнопку формирования на любом этапе и блокирует при ошибках', () => {

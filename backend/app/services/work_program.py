@@ -10,6 +10,8 @@ from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.assessment_text import split_assessment_items
+from app.core.bibliography import build_reference, sort_publications
 from app.core.competency_text import normalize_competency_name
 from app.core.docx_renderer import DocxTemplateRenderer
 from app.core.exceptions import ForbiddenError, NotFoundError, ValidationError
@@ -19,8 +21,12 @@ from app.core.practical_components import (
     HOUR_COMPONENT_CODES,
     HOUR_COMPONENT_LABELS,
 )
+from app.core.work_program_text import has_letter_edges
+from app.models.auditorium import Auditorium
 from app.models.discipline import Discipline, DisciplineControl, DisciplineSemester
 from app.models.educational_plan import EducationalPlan
+from app.models.publication import Publication
+from app.models.sample_program_content import SampleProgramContent
 from app.models.stored_file import StoredFile
 from app.models.user import User
 from app.models.work_program import (
@@ -35,16 +41,19 @@ from app.models.work_program import (
     WorkProgram,
     WorkProgramAssessmentRow,
     WorkProgramCompetencyRow,
+    WorkProgramEdition,
     WorkProgramSection,
     WorkProgramTheme,
     WorkProgramThemeEntry,
 )
+from app.repositories.auditorium import AuditoriumGroupRepository, AuditoriumRepository
 from app.repositories.college_profile import CollegeProfileRepository
 from app.repositories.competency import CompetencyRepository
 from app.repositories.department import DepartmentRepository
 from app.repositories.educational_plan import EducationalPlanRepository
 from app.repositories.plan_base import PlanEntityRepository
 from app.repositories.position import PositionRepository
+from app.repositories.publication import PublicationRepository
 from app.repositories.sample_program import SampleProgramRepository
 from app.repositories.specialty_department import SpecialtyDepartmentRepository
 from app.repositories.user import UserRepository
@@ -52,18 +61,26 @@ from app.repositories.work_program import WorkProgramRepository
 from app.repositories.work_program_settings import WorkProgramSettingsRepository
 from app.schemas.work_program import (
     MAX_STEP,
+    SAMPLE_STATUS_READY,
     AssessmentRowRead,
+    AssessmentRowWrite,
     AvailableDisciplineRead,
     CompetencyRowRead,
+    EditionRead,
     HoursRead,
     HoursRowRead,
     HoursUpdate,
     ResponsiblePersonRead,
+    SampleContentData,
+    SampleContentFullRead,
+    SampleContentRead,
     SampleProgramRead,
     SectionRead,
+    SectionWrite,
     SemesterHoursRead,
     ThemeEntryRead,
     ThemeRead,
+    ThemeWrite,
     ValidationItemRead,
     WorkProgramCompetencyRead,
     WorkProgramCreate,
@@ -144,6 +161,76 @@ def _file_base_name(group_name: str | None, discipline_name: str) -> str:
     base = " ".join(part for part in parts if part.strip())
     base = re.sub(r"[\\/:*?\"<>|\r\n\t]+", " ", base)
     return re.sub(r"\s+", " ", base).strip()[:180] or "РП"
+
+
+def _strip_plan_prefix(title: str, *, kind: str) -> str:
+    """Убрать автонумерацию из названия («Раздел 1. Введение» → «Введение»).
+
+    Номерные префиксы «Раздел 1.» и «Тема 1.2.» дублируются при переносе
+    и в рабочей программе не нужны: нумерация считается автоматически.
+    """
+    result = title.strip()
+    pattern = re.compile(rf"^{kind}\s*\d+(?:\.\d+)*\s*[.:)\\-]*\s*", re.IGNORECASE)
+    # Префикс может задваиваться («Раздел 1. Раздел 1. ...»), срезаем циклом.
+    for _ in range(3):
+        stripped = pattern.sub("", result, count=1)
+        if stripped == result:
+            break
+        result = stripped.strip()
+    return result or title.strip()
+
+
+def _theme_weight(theme: ThemeWrite) -> int:
+    return int(theme.total_hours or 0) + sum(int(entry.hours or 0) for entry in theme.entries)
+
+
+# Висячие знаки по краям формулировок умений и знаний (скобки разрешены).
+_COMPETENCY_EDGE_CHARS = " \t:;,.-–—-*•·\"'«»"
+
+
+def _normalized_code(value: str | None) -> str:
+    """Код для сверки: буквы и цифры без разделителей и ведущих нулей.
+
+    Убирает ВСЕ пробелы, точки, дефисы и прочие знаки и ведущие нули в
+    числах, чтобы «ОК. 01», «ОК 1», «ок1» и «ОК-01» считались одним кодом.
+    Используется только для сопоставления, не для отображения.
+    """
+    text = (value or "").upper()
+    segments = [segment for segment in re.split(r"[^\wА-Яа-яЁё]+", text) if segment]
+    normalized: list[str] = []
+    for segment in segments:
+        normalized.append(re.sub(r"\d+", lambda match: str(int(match.group())), segment))
+    return "".join(normalized)
+
+
+def _normalized_name(value: str | None) -> str:
+    """Название дисциплины: нижний регистр, без пунктуации и пробелов."""
+    return re.sub(r"[^0-9а-яёa-z]+", "", (value or "").lower())
+
+
+def _content_matches(
+    content: SampleProgramContent,
+    *,
+    discipline_code: str | None,
+    discipline_name: str,
+    spec_code: str | None,
+) -> bool:
+    """Подходит ли извлечённая программа к дисциплине и специальности РП."""
+    code_match = bool(
+        content.discipline_code
+        and discipline_code
+        and _normalized_code(content.discipline_code) == _normalized_code(discipline_code)
+    )
+    name_match = _normalized_name(content.discipline_name) == _normalized_name(discipline_name)
+    if not (code_match or name_match):
+        return False
+    # Специальность сверяем, только если она известна у обеих записей.
+    spec_mismatch = (
+        content.spec_code
+        and spec_code
+        and _normalized_code(content.spec_code) != _normalized_code(spec_code)
+    )
+    return not spec_mismatch
 
 
 def _hour_defaults(discipline: Discipline) -> dict[str, Any]:
@@ -233,6 +320,86 @@ def _ordered_entries(theme: WorkProgramTheme) -> list[WorkProgramThemeEntry]:
 def _theme_hours(theme: WorkProgramTheme) -> int:
     """Часы темы: строка «Содержание» плюс часы всех записей."""
     return int(theme.total_hours or 0) + sum(int(entry.hours or 0) for entry in theme.entries)
+
+
+def _section_weight(section: SectionWrite | WorkProgramSection) -> int:
+    """Часы раздела для распределения по семестрам."""
+    themes: Any = section.themes
+    return sum(
+        int(getattr(theme, "total_hours", 0) or 0)
+        + sum(int(getattr(entry, "hours", 0) or 0) for entry in (theme.entries or []))
+        for theme in themes
+    )
+
+
+def _assign_semesters(
+    sections: list[SectionWrite], semesters: list[tuple[int, int]]
+) -> None:
+    """Распределить темы примерной по семестрам дисциплины.
+
+    Темы идут в исходном порядке, а семестры назначаются так, чтобы часовая
+    нагрузка распределилась по возможности равномерно: доля семестра
+    пропорциональна его часам в учебном плане. Когда граница семестров
+    проходит внутри раздела, раздел делится на части с тем же названием.
+    Если в примерной семестров больше, чем в дисциплине, соседние темы
+    объединяются в один семестр.
+    """
+    if not semesters:
+        return
+    total_weight = sum(_theme_weight(theme) for section in sections for theme in section.themes)
+    total_limit = sum(max(hours, 0) for _, hours in semesters)
+    if total_limit > 0:
+        shares = [max(hours, 0) / total_limit * total_weight for _, hours in semesters]
+    else:
+        shares = [total_weight / len(semesters)] * len(semesters)
+
+    result: list[SectionWrite] = []
+    semester_index = 0
+    accumulated = 0.0
+    part_themes: list[ThemeWrite] = []
+    part_title: str | None = None
+
+    def flush() -> None:
+        nonlocal part_themes, part_title
+        if part_themes and part_title is not None:
+            result.append(
+                SectionWrite(
+                    semester=semesters[semester_index][0],
+                    title=part_title,
+                    themes=part_themes,
+                )
+            )
+        part_themes = []
+        part_title = None
+
+    for section in sections:
+        if not section.themes:
+            flush()
+            result.append(
+                SectionWrite(semester=semesters[semester_index][0], title=section.title, themes=[])
+            )
+            continue
+        for theme in section.themes:
+            weight = _theme_weight(theme)
+            # Доля текущего семестра набрана — переходим к следующему
+            # (раздел при необходимости делится на части).
+            if (
+                accumulated > 0
+                and accumulated + weight > shares[semester_index] + 0.5
+                and semester_index < len(semesters) - 1
+            ):
+                flush()
+                semester_index += 1
+                accumulated = 0.0
+            if part_title is None:
+                part_title = section.title
+            part_themes.append(theme)
+            accumulated += weight
+        # Граница раздела: часть закрывается, чтобы темы следующего раздела
+        # не склеивались с текущим.
+        flush()
+
+    sections[:] = result
 
 
 def _section_hours(section: WorkProgramSection) -> dict[str, int | bool]:
@@ -359,6 +526,9 @@ class WorkProgramService:
         self._converter = converter
         self._plans = EducationalPlanRepository(session)
         self._work_programs = WorkProgramRepository(session)
+        self._auditoriums = AuditoriumRepository(session)
+        self._auditorium_groups = AuditoriumGroupRepository(session)
+        self._publications = PublicationRepository(session)
         self._samples = SampleProgramRepository(session)
         self._settings = WorkProgramSettingsRepository(session)
         self._competencies = CompetencyRepository(session)
@@ -441,8 +611,7 @@ class WorkProgramService:
             is_completed=False,
             verified=False,
             hours=hours,
-            material_support=[],
-            editions=[],
+            auditorium_ids=[],
         )
         await self._work_programs.add(work_program)
         await self._session.commit()
@@ -523,10 +692,12 @@ class WorkProgramService:
             await self._replace_competency_rows(work_program, payload.competency_rows)
         if payload.sections is not None:
             await self._replace_sections(work_program, payload.sections)
-        if payload.material_support is not None:
-            work_program.material_support = list(payload.material_support)
+        if payload.auditorium_ids is not None:
+            work_program.auditorium_ids = await self._resolve_auditorium_ids(
+                work_program.plan_id, payload.auditorium_ids
+            )
         if payload.editions is not None:
-            work_program.editions = list(payload.editions)
+            await self._replace_editions(work_program, payload.editions)
         if payload.assessment_rows is not None:
             await self._replace_assessment_rows(work_program, payload.assessment_rows)
 
@@ -534,6 +705,58 @@ class WorkProgramService:
 
         await self._session.commit()
         return await self.get(work_program.id, user)
+
+    async def _resolve_auditorium_ids(
+        self, plan_id: uuid.UUID, auditorium_ids: list[uuid.UUID]
+    ) -> list[str]:
+        """Проверить, что выбранные аудитории принадлежат плану, и сохранить их порядок."""
+        if not auditorium_ids:
+            return []
+        plan_auditoriums = await self._auditoriums.list_by_owner(plan_id, 0, 1000)
+        available = {auditorium.id for auditorium in plan_auditoriums}
+        if any(item not in available for item in auditorium_ids):
+            raise ValidationError("Аудитория не принадлежит выбранному учебному плану")
+        return [str(item) for item in auditorium_ids]
+
+    async def _replace_editions(self, work_program: WorkProgram, rows: list[Any]) -> None:
+        """Заменить прикреплённые источники и их даты обращения."""
+        publication_ids: list[uuid.UUID] = []
+        seen: set[uuid.UUID] = set()
+        for row in rows:
+            if row.publication_id not in seen:
+                seen.add(row.publication_id)
+                publication_ids.append(row.publication_id)
+        publications = await self._publications.list_by_ids(publication_ids)
+        if len(publications) != len(publication_ids):
+            raise ValidationError("Выбранный источник отсутствует в справочнике изданий")
+
+        work_program.editions.clear()
+        await self._session.flush()
+        for position, row in enumerate(rows):
+            work_program.editions.append(
+                WorkProgramEdition(
+                    publication_id=row.publication_id,
+                    position=position,
+                    access_date=row.access_date,
+                )
+            )
+        await self._session.flush()
+
+    async def _edition_lines(self, work_program: WorkProgram) -> list[str]:
+        """Строки списка литературы: отсортированный и пронумерованный перечень.
+
+        Порядок по ГОСТ: нормативные документы → отечественные →
+        зарубежные → интернет-ресурсы, внутри раздела — по описанию.
+        Дата обращения электронных источников берётся из рабочей программы.
+        """
+        publications = await self._publications.list_by_ids(
+            [row.publication_id for row in work_program.editions]
+        )
+        dates = {row.publication_id: row.access_date for row in work_program.editions}
+        lines: list[str] = []
+        for index, publication in enumerate(sort_publications(publications), start=1):
+            lines.append(f"{index}. {build_reference(publication, dates.get(publication.id))}")
+        return lines
 
     def _hours_payload(self, payload: HoursUpdate) -> dict[str, Any]:
         return {
@@ -629,10 +852,16 @@ class WorkProgramService:
     # ------------------------------------------------------------------ этапы
 
     async def advance(self, work_program_id: uuid.UUID, step: int, user: User) -> WorkProgram:
+        # Пока ИИ обрабатывает загруженный файл, продвигаться нельзя:
+        # данные примерной программы ещё не перенесены.
+        if await self._samples.has_processing_for_user(user.id):
+            raise ValidationError(
+                "Дождитесь окончания обработки загруженных примерных программ ИИ"
+            )
         work_program = await self._load(work_program_id, user, write=True)
         if step != work_program.current_step:
             raise ValidationError(f"Сейчас доступен этап {work_program.current_step}, а не {step}")
-        errors = self._validate_step(work_program, step)
+        errors = await self._validate_step(work_program, step)
         if errors:
             raise ValidationError(errors[0].message)
         if step < MAX_STEP:
@@ -641,10 +870,13 @@ class WorkProgramService:
             await self._session.commit()
         return await self.get(work_program.id, user)
 
-    def _validate_step(self, work_program: WorkProgram, step: int) -> list[ValidationItemRead]:
-        return [item for item in self._validate(work_program) if item.step == step]
+    async def _validate_step(
+        self, work_program: WorkProgram, step: int
+    ) -> list[ValidationItemRead]:
+        items = await self._validate(work_program)
+        return [item for item in items if item.step == step]
 
-    def _validate(
+    async def _validate(
         self, work_program: WorkProgram, *, for_generation: bool = False
     ) -> list[ValidationItemRead]:
         errors: list[ValidationItemRead] = []
@@ -756,11 +988,11 @@ class WorkProgramService:
                         ValidationItemRead(step=5, message="У каждой темы должно быть название")
                     )
 
-        if not work_program.material_support:
+        if not work_program.auditorium_ids:
             errors.append(
                 ValidationItemRead(
                     step=6,
-                    message="Добавьте требования к материально-техническому обеспечению",
+                    message="Выберите хотя бы одну аудиторию из учебного плана",
                 )
             )
 
@@ -768,9 +1000,29 @@ class WorkProgramService:
             errors.append(
                 ValidationItemRead(
                     step=7,
-                    message="Добавьте хотя бы одно печатное или электронное издание",
+                    message="Выберите хотя бы одно издание из справочника",
                 )
             )
+        else:
+            publications = await self._publications.list_by_ids(
+                [row.publication_id for row in work_program.editions]
+            )
+            electronic = {
+                publication.id: publication.title
+                for publication in publications
+                if publication.kind == "electronic"
+            }
+            for row in work_program.editions:
+                if row.access_date is None and row.publication_id in electronic:
+                    errors.append(
+                        ValidationItemRead(
+                            step=7,
+                            message=(
+                                f"Укажите дату обращения для источника "
+                                f"«{electronic[row.publication_id]}»"
+                            ),
+                        )
+                    )
 
         for assessment_section, label in (
             (ASSESSMENT_SECTION_SKILLS, "умений"),
@@ -795,9 +1047,26 @@ class WorkProgramService:
 
     def _semester_limits(self, work_program: WorkProgram) -> dict[int, int]:
         return {
-            semester.number: int(semester.total_hours or 0)
+            semester.number: self._semester_limit(semester)
             for semester in work_program.discipline.semesters
         }
+
+    @staticmethod
+    def _semester_limit(semester: DisciplineSemester) -> int:
+        """Часы семестра для тематического плана.
+
+        «Итого» учебного плана — только аудиторные часы; самостоятельная
+        работа хранится отдельно и тоже входит в часы семестра.
+        """
+        total = int(semester.total_hours or 0)
+        audited = sum(
+            int(getattr(semester, field) or 0)
+            for field in ("lecture_hours", "practice_hours", "lab_hours")
+        )
+        self_study = int(semester.self_study_hours or 0)
+        if total >= audited + self_study and total > 0:
+            return total
+        return total + self_study
 
     def _read_hours(self, work_program: WorkProgram) -> HoursRead:
         """Часы для UI: все виды работ, включая нулевые значения."""
@@ -844,11 +1113,11 @@ class WorkProgramService:
     async def list_samples(
         self,
         *,
-        discipline_code: str | None,
-        discipline_name: str,
-        search: str | None,
-        skip: int,
-        limit: int,
+        discipline_code: str | None = None,
+        discipline_name: str | None = None,
+        search: str | None = None,
+        skip: int = 0,
+        limit: int = 50,
     ) -> tuple[list[SampleProgramRead], int]:
         items, total = await self._samples.list_for_discipline(
             discipline_code=discipline_code,
@@ -862,13 +1131,56 @@ class WorkProgramService:
     async def list_samples_for_work_program(
         self, work_program_id: uuid.UUID, user: User, *, search: str | None, skip: int, limit: int
     ) -> tuple[list[SampleProgramRead], int]:
+        """Примерные программы для РП: все записи, соответствующие дисциплине и специальности.
+
+        Показываются:
+        - файлы, загруженные в этой РП (в том числе обрабатываемые и ошибочные);
+        - файлы, загруженные в других РП, но содержащие программу, которая
+          совпала по дисциплине и специальности этой рабочей программы.
+        """
         work_program = await self._load(work_program_id, user)
-        return await self.list_samples(
-            discipline_code=work_program.discipline.index,
-            discipline_name=work_program.discipline.name,
-            search=search,
-            skip=skip,
-            limit=limit,
+        discipline = work_program.discipline
+        context = {
+            "discipline_code": discipline.index,
+            "discipline_name": discipline.name,
+            "spec_code": work_program.plan.spec_code,
+        }
+        items = await self._samples.list_all(search=search)
+        relevant = [
+            sample
+            for sample in items
+            if self._sample_relevant(
+                sample,
+                discipline=discipline,
+                spec_code=context["spec_code"],
+                user=user,
+            )
+        ]
+        page = relevant[skip : skip + limit]
+        return [self.sample_read(item, context=context) for item in page], len(relevant)
+
+    @staticmethod
+    def _sample_relevant(
+        sample: SampleProgram,
+        *,
+        discipline: Discipline,
+        spec_code: str | None,
+        user: User,
+    ) -> bool:
+        # Файлы в обработке или с ошибкой не привязаны к дисциплине — их видит
+        # только загрузивший пользователь, чтобы дождаться результат или удалить.
+        if sample.status != SAMPLE_STATUS_READY:
+            return sample.created_by_id == user.id
+        # Готовые записи показываются по совпадению извлечённой программы
+        # с дисциплиной и специальностью этой рабочей программы.
+        return any(
+            _content_matches(
+                content,
+                discipline_code=discipline.index,
+                discipline_name=discipline.name,
+                spec_code=spec_code,
+            )
+            for content in sample.contents
         )
 
     async def upload_sample(
@@ -880,7 +1192,9 @@ class WorkProgramService:
         content: bytes,
         content_type: str | None,
     ) -> SampleProgram:
-        work_program = await self._load(work_program_id, user, write=True)
+        # Загружать можно в любую свою (или менеджерскую) рабочую программу,
+        # но сама запись примерной от неё не зависит.
+        await self._load(work_program_id, user, write=True)
         if not content:
             raise ValidationError("Файл пустой")
         if len(content) > _MAX_SAMPLE_SIZE:
@@ -901,15 +1215,17 @@ class WorkProgramService:
                     prepared.pdf, f"{file_name.rsplit('.', 1)[0]}.pdf", PDF_CONTENT_TYPE
                 )
             sample = SampleProgram(
-                discipline_code=work_program.discipline.index,
-                discipline_name=work_program.discipline.name,
+                # Дисциплина и специальность определяются ИИ из содержимого файла,
+                # а не берутся из рабочей программы, в которой файл загрузили.
+                discipline_code=None,
+                discipline_name="",
                 file_id=stored_file.id,
                 preview_pdf_file_id=(preview_file.id if preview_file is not None else None),
                 created_by_id=user.id,
+                # Запись создаётся сразу, а ИИ разбирает файл в фоне.
+                status="processing",
             )
             await self._samples.add(sample)
-            work_program.sample_program_id = sample.id
-            await self._clear_generated_files(work_program)
             await self._session.commit()
         except Exception:
             await self._files.discard(stored_file)
@@ -941,19 +1257,255 @@ class WorkProgramService:
             raise NotFoundError("Файл примерной программы не найден")
         return await self._files.read(file_id)
 
-    def sample_read(self, sample: SampleProgram) -> SampleProgramRead:
+    async def get_sample_content(
+        self, content_id: uuid.UUID, user: User
+    ) -> SampleContentFullRead:
+        """Содержимое программы, извлечённое ИИ из файла примерных программ."""
+        content = await self._session.get(SampleProgramContent, content_id)
+        if content is None:
+            raise NotFoundError("Программа из примерной программы не найдена")
+        sample = await self._samples.get_by_id(content.sample_program_id)
+        if sample is None:
+            raise NotFoundError("Примерная рабочая программа не найдена")
+        return SampleContentFullRead(
+            id=content.id,
+            position=content.position,
+            discipline_code=content.discipline_code,
+            discipline_name=content.discipline_name,
+            spec_code=content.spec_code,
+            sample_id=sample.id,
+            file_name=sample.file.original_name if sample.file else None,
+            status=sample.status,
+            data=SampleContentData.model_validate(content.data),
+        )
+
+    async def delete_sample(self, sample_id: uuid.UUID, user: User) -> None:
+        """Удалить примерную программу вместе с файлами и извлечёнными данными.
+
+        Свою запись удаляет автор, чужую — только администратор или менеджер.
+        Рабочие программы, выбравшие эту запись, теряют ссылку, но перенесённые
+        данные остаются.
+        """
+        sample = await self._samples.get_by_id(sample_id)
+        if sample is None:
+            raise NotFoundError("Примерная рабочая программа не найдена")
+        if sample.created_by_id != user.id and not self._is_privileged(user):
+            raise ForbiddenError("Удалить можно только свою примерную программу")
+        file_id = sample.file_id
+        preview_id = sample.preview_pdf_file_id
+        await self._samples.delete(sample)
+        await self._session.commit()
+        await self._files.delete(file_id)
+        await self._files.delete(preview_id)
+
+    def sample_read(
+        self,
+        sample: SampleProgram,
+        *,
+        context: dict[str, str | None] | None = None,
+    ) -> SampleProgramRead:
+        """Примерная программа для ответа API.
+
+        context — коды и название дисциплины/специальности рабочей программы,
+        относительно которой считается совпадение извлечённых ИИ программ.
+        """
+        contents: list[SampleContentRead] = []
+        for content in sample.contents:
+            matches = (
+                _content_matches(
+                    content,
+                    discipline_code=context["discipline_code"],
+                    discipline_name=context["discipline_name"] or "",
+                    spec_code=context["spec_code"],
+                )
+                if context is not None
+                else None
+            )
+            contents.append(
+                SampleContentRead(
+                    id=content.id,
+                    position=content.position,
+                    discipline_code=content.discipline_code,
+                    discipline_name=content.discipline_name,
+                    spec_code=content.spec_code,
+                    matches=matches,
+                )
+            )
         return SampleProgramRead(
             id=sample.id,
             discipline_code=sample.discipline_code,
             discipline_name=sample.discipline_name,
+            status=sample.status,
+            ai_error=sample.ai_error,
+            spec_code=sample.spec_code,
             file_name=sample.file.original_name if sample.file else None,
             preview_file_name=(
                 sample.preview_pdf_file.original_name if sample.preview_pdf_file else None
             ),
             has_preview_pdf=sample.preview_pdf_file_id is not None,
+            created_by_id=sample.created_by_id,
             created_by_name=sample.created_by.full_name if sample.created_by else None,
             created_at=sample.created_at,
+            contents=contents,
         )
+
+    async def apply_sample_content(
+        self, work_program_id: uuid.UUID, content_id: uuid.UUID, user: User
+    ) -> WorkProgram:
+        """Перенести данные примерной программы в рабочую программу.
+
+        Заменяются умения и знания (по кодам компетенций), разделы и темы,
+        оценочные средства и издания. Часы остаются из учебного плана.
+        """
+        work_program = await self._load(work_program_id, user, write=True)
+        content = await self._session.get(SampleProgramContent, content_id)
+        if content is None:
+            raise NotFoundError("Программа из примерной программы не найдена")
+        sample = await self._samples.get_by_id(content.sample_program_id)
+        if sample is None:
+            raise NotFoundError("Примерная рабочая программа не найдена")
+        if sample.status != SAMPLE_STATUS_READY:
+            if sample.status == "processing":
+                raise ValidationError("Примерная программа ещё обрабатывается ИИ")
+            raise ValidationError(
+                sample.ai_error or "Примерная программа обработана с ошибкой"
+            )
+        if not _content_matches(
+            content,
+            discipline_code=work_program.discipline.index,
+            discipline_name=work_program.discipline.name,
+            spec_code=work_program.plan.spec_code,
+        ):
+            raise ValidationError(
+                "Примерная программа не соответствует дисциплине или специальности"
+                " этой рабочей программы"
+            )
+        data = SampleContentData.model_validate(content.data)
+        # Семестры из примерной не переносятся буквально: разделы и темы
+        # распределяются по всем семестрам дисциплины равномерно по часам.
+        _assign_semesters(
+            data.sections,
+            [
+                (int(semester.number), self._semester_limit(semester))
+                for semester in work_program.discipline.semesters
+            ],
+        )
+        # Номерные префиксы «Раздел 1.», «Тема 1.2.» в названия не переносятся:
+        # в рабочей программе нумерация строится автоматически. Скрытые часы
+        # «Содержания» тоже не переносятся: у тем с занятиями часы живут
+        # только в занятиях, чтобы итоги сходились с видимыми данными.
+        for section in data.sections:
+            section.title = _strip_plan_prefix(section.title, kind="раздел")
+            for theme in section.themes:
+                theme.title = _strip_plan_prefix(theme.title, kind="тема")
+                if theme.entries:
+                    theme.total_hours = 0
+        await self._replace_sections(work_program, data.sections)
+        await self._replace_sample_competency_rows(work_program, data)
+        # Оценочные средства тоже пересобираются: старые записи примерных
+        # могли хранить перечень одной ячейкой — делим и чистим при переносе.
+        assessment_rows: list[AssessmentRowWrite] = []
+        seen_items: set[tuple[str, str, str]] = set()
+        for row in data.assessment_rows:
+            for item in split_assessment_items(row.text):
+                key = (row.section, row.column, item.lower())
+                if key in seen_items:
+                    continue
+                seen_items.add(key)
+                assessment_rows.append(
+                    AssessmentRowWrite(section=row.section, column=row.column, text=item)
+                )
+        await self._replace_assessment_rows(work_program, assessment_rows)
+        await self._replace_sample_editions(work_program, data.editions)
+        work_program.sample_program_id = sample.id
+        await self._clear_generated_files(work_program)
+        await self._session.commit()
+        return await self.get(work_program.id, user)
+
+    async def _replace_sample_competency_rows(
+        self, work_program: WorkProgram, data: SampleContentData
+    ) -> None:
+        """Умения и знания: коды компетенций сверяются с дисциплиной РП.
+
+        Сами коды не создаются — тексты привязываются к компетенциям,
+        которые уже есть у дисциплины; незнакомые коды пропускаются.
+        Тексты чистятся по краям (скобки, знаки препинания): строки должны
+        начинаться и заканчиваться буквой, иначе деталь РП не отдаётся.
+        Не проходящие очистку формулировки пропускаются.
+        """
+        competencies = await self._competencies.list_for_discipline(work_program.discipline_id)
+        by_code = {_normalized_code(item.index): item for item in competencies}
+        rows: list[WorkProgramCompetencyRow] = []
+        for group in data.competencies:
+            competency = by_code.get(_normalized_code(group.code))
+            if competency is None:
+                continue
+            for kind, texts in (("skill", group.skills), ("knowledge", group.knowledge)):
+                for text in texts:
+                    cleaned = text.strip(_COMPETENCY_EDGE_CHARS)
+                    if not cleaned or not has_letter_edges(cleaned):
+                        continue
+                    rows.append(
+                        WorkProgramCompetencyRow(
+                            competency_id=competency.id,
+                            kind=kind,
+                            text=cleaned,
+                            position=len(rows),
+                        )
+                    )
+        work_program.competency_rows.clear()
+        await self._session.flush()
+        for position, row in enumerate(rows):
+            row.position = position
+            work_program.competency_rows.append(row)
+        await self._session.flush()
+
+    async def _replace_sample_editions(
+        self, work_program: WorkProgram, editions: list[Any]
+    ) -> None:
+        """Издания примерной программы: ищем их в справочнике или создаём."""
+        publication_ids: list[uuid.UUID] = []
+        seen: set[uuid.UUID] = set()
+        for edition in editions:
+            publication = await self._find_or_create_publication(edition, work_program)
+            if publication.id not in seen:
+                seen.add(publication.id)
+                publication_ids.append(publication.id)
+        work_program.editions.clear()
+        await self._session.flush()
+        for position, publication_id in enumerate(publication_ids):
+            work_program.editions.append(
+                WorkProgramEdition(
+                    publication_id=publication_id,
+                    position=position,
+                    # Дату обращения пользователь проставит сам.
+                    access_date=None,
+                )
+            )
+        await self._session.flush()
+
+    async def _find_or_create_publication(self, edition: Any, work_program: WorkProgram) -> Any:
+        existing = await self._publications.find_similar(
+            title=edition.title,
+            authors=edition.authors or "",
+            year=edition.year,
+        )
+        if existing is not None:
+            return existing
+        publication = Publication(
+            kind=edition.kind,
+            title=edition.title,
+            authors=edition.authors or "",
+            title_info=edition.title_info or "",
+            place=edition.place or "",
+            publisher=edition.publisher or "",
+            year=edition.year,
+            pages=edition.pages or "",
+            url=edition.url or "",
+            created_by_id=work_program.created_by_id,
+        )
+        await self._publications.add(publication)
+        return publication
 
     # ------------------------------------------------------------------ генерация
 
@@ -961,7 +1513,7 @@ class WorkProgramService:
         work_program = await self._load(work_program_id, user, write=True)
         if work_program.current_step < MAX_STEP:
             raise ValidationError("Сначала пройдите все этапы редактирования")
-        errors = self._validate(work_program, for_generation=True)
+        errors = await self._validate(work_program, for_generation=True)
         if errors:
             raise ValidationError(errors[0].message)
 
@@ -991,6 +1543,38 @@ class WorkProgramService:
             await self._session.rollback()
             raise
         return await self.get(work_program.id, user)
+
+    async def _material_support_lines(self, work_program: WorkProgram) -> list[str]:
+        """Строки МТО: группа аудиторий и перечисление выбранных аудиторий.
+
+        Каждая группа — отдельная строка (в DOCX это отдельный абзац),
+        аудитории внутри группы перечисляются в одной строке.
+        """
+        selected_ids = {str(item) for item in work_program.auditorium_ids}
+        if not selected_ids:
+            return []
+        auditoriums = await self._auditoriums.list_by_owner(work_program.plan_id, 0, 1000)
+        groups = await self._auditorium_groups.list_by_owner(work_program.plan_id, 0, 1000)
+        selected = [item for item in auditoriums if str(item.id) in selected_ids]
+        if not selected:
+            return []
+
+        grouped: dict[uuid.UUID | None, list[Auditorium]] = defaultdict(list)
+        for auditorium in selected:
+            grouped[auditorium.group_id].append(auditorium)
+
+        lines: list[str] = []
+        for group in groups:
+            items = grouped.get(group.id)
+            if not items:
+                continue
+            names = ", ".join(f'"{auditorium.name}"' for auditorium in items)
+            lines.append(f"{group.name}: {names}" if group.name else names)
+        ungrouped = grouped.get(None)
+        if ungrouped:
+            names = ", ".join(f'"{auditorium.name}"' for auditorium in ungrouped)
+            lines.append(names)
+        return lines
 
     async def _build_context(
         self, work_program: WorkProgram
@@ -1033,12 +1617,12 @@ class WorkProgramService:
             grouped = rows_by_competency[item.id]
             for skill in grouped["skill"]:
                 text = skill.get("text")
-                if isinstance(text, str):
-                    competency_skills.append(text)
+                if isinstance(text, str) and text.strip():
+                    competency_skills.append(text.strip())
             for knowledge in grouped["knowledge"]:
                 text = knowledge.get("text")
-                if isinstance(text, str):
-                    competency_knowledge.append(text)
+                if isinstance(text, str) and text.strip():
+                    competency_knowledge.append(text.strip())
             competency_context.append(
                 {
                     "index": item.index,
@@ -1050,8 +1634,9 @@ class WorkProgramService:
             )
         theme_competency_codes = ", ".join(item.index for item in competencies)
         competencies_codes = "\n".join(item.index for item in competencies)
-        competencies_skills = "; ".join(competency_skills)
-        competencies_knowledge = "; ".join(competency_knowledge)
+        # Каждый пункт умений/знаний — с новой строки (в шаблоне выравнивание по ширине).
+        competencies_skills = "\n".join(competency_skills)
+        competencies_knowledge = "\n".join(competency_knowledge)
 
         assessment: dict[str, dict[str, list[dict[str, object]]]] = {
             section: {column: [] for column in ("result", "criteria", "method")}
@@ -1062,22 +1647,34 @@ class WorkProgramService:
                 {"text": assessment_row.text, "position": assessment_row.position}
             )
 
+        def _format_assessment_items(items: list[dict[str, object]]) -> str:
+            formatted: list[str] = []
+            for item in items:
+                raw = str(item.get("text") or "").strip()
+                if not raw:
+                    continue
+                text = raw
+                # нормализуем маркеры/окончания, затем приводим к формату "- ...;"
+                while text.startswith(("-", "•", "*")):
+                    text = text[1:].strip()
+                text = text.rstrip(";").rstrip(".").strip()
+                if not text:
+                    continue
+                formatted.append(f"- {text};")
+            return "\n".join(formatted)
+
         def merged_assessment(section: str) -> list[dict[str, str]]:
+            """Одна строка на категорию: все пункты в одной ячейке (формат '- ...;')."""
             columns = assessment[section]
-            length = max((len(items) for items in columns.values()), default=0)
-            merged: list[dict[str, str]] = []
-            for row_index in range(length):
-                merged.append(
-                    {
-                        column: (
-                            str(columns[column][row_index]["text"])
-                            if row_index < len(columns[column])
-                            else ""
-                        )
-                        for column in ("result", "criteria", "method")
-                    }
-                )
-            return merged
+            has_any = any(columns[column] for column in ("result", "criteria", "method"))
+            if not has_any:
+                return []
+            return [
+                {
+                    column: _format_assessment_items(columns[column])
+                    for column in ("result", "criteria", "method")
+                }
+            ]
 
         cmk = author.cmk if author is not None else None
         context: dict[str, object] = {
@@ -1142,8 +1739,8 @@ class WorkProgramService:
                 "practical_components": hours.practical_components,
             },
             "themes": self._docx_theme_rows(work_program, hours, theme_competency_codes),
-            "material_support": list(work_program.material_support),
-            "editions": list(work_program.editions),
+            "material_support": await self._material_support_lines(work_program),
+            "editions": await self._edition_lines(work_program),
             "assessment": assessment,
             "assessment_skills_rows": merged_assessment(ASSESSMENT_SECTION_SKILLS),
             "assessment_knowledge_rows": merged_assessment(ASSESSMENT_SECTION_KNOWLEDGE),
@@ -1158,6 +1755,28 @@ class WorkProgramService:
         return plan, discipline, context
 
     # ------------------------------------------------------------------ ответы
+
+    async def _editions_read(self, work_program: WorkProgram) -> list[EditionRead]:
+        """Прикреплённые источники с готовой строкой ссылки для ответа API."""
+        publications = await self._publications.list_by_ids(
+            [row.publication_id for row in work_program.editions]
+        )
+        by_id = {publication.id: publication for publication in publications}
+        lines: list[EditionRead] = []
+        for row in work_program.editions:
+            publication = by_id.get(row.publication_id)
+            if publication is None:
+                continue
+            lines.append(
+                EditionRead(
+                    publication_id=row.publication_id,
+                    access_date=row.access_date,
+                    kind=publication.kind,
+                    title=publication.title,
+                    reference=build_reference(publication),
+                )
+            )
+        return lines
 
     def to_read(self, work_program: WorkProgram) -> WorkProgramRead:
         return WorkProgramRead(
@@ -1330,7 +1949,9 @@ class WorkProgramService:
         )
         return rows
 
-    async def to_detail(self, work_program: WorkProgram) -> WorkProgramDetail:
+    async def to_detail(
+        self, work_program: WorkProgram, user: User | None = None
+    ) -> WorkProgramDetail:
         hours = self._read_hours(work_program)
         # Тип аттестации из учебного плана нельзя менять в программе.
         controls = await self._controls.list_by_owner(work_program.discipline_id, 0, 100)
@@ -1356,8 +1977,8 @@ class WorkProgramService:
                 for row in work_program.competency_rows
             ],
             sections=self._sections_read(work_program),
-            material_support=list(work_program.material_support),
-            editions=list(work_program.editions),
+            auditorium_ids=list(work_program.auditorium_ids),
+            editions=await self._editions_read(work_program),
             assessment_rows=[
                 AssessmentRowRead(
                     id=row.id,
@@ -1390,8 +2011,11 @@ class WorkProgramService:
                 )
                 for semester in semesters
             ],
-            validation_errors=self._validate(work_program),
-            generation_errors=self._validate(work_program, for_generation=True),
+            validation_errors=await self._validate(work_program),
+            generation_errors=await self._validate(work_program, for_generation=True),
+            samples_processing=(
+                await self._samples.has_processing_for_user(user.id) if user else False
+            ),
         )
 
     @staticmethod
@@ -1470,7 +2094,7 @@ class WorkProgramService:
             raise ValidationError(
                 "Скачать файл можно только после полного создания рабочей программы"
             )
-        errors = self._validate(work_program)
+        errors = await self._validate(work_program)
         if errors:
             raise ValidationError("Скачать файл можно только после исправления всех ошибок")
         file_id = work_program.docx_file_id if kind == "docx" else work_program.pdf_file_id

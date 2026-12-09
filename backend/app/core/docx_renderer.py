@@ -183,7 +183,7 @@ _EXTRA_PARAGRAPHS: dict[int, list[ET.Element]] = {}
 
 
 def _normalized_multiline_p_pr(paragraph: ET.Element) -> ET.Element:
-    """pPr for multiline values: no indent, centered."""
+    """pPr для многострочных значений: убираем отступы, сохраняем/задаём выравнивание."""
     p_pr = paragraph.find(W + "pPr")
     result = deepcopy(p_pr) if p_pr is not None else ET.Element(W + "pPr")
     ind = result.find(W + "ind")
@@ -194,14 +194,14 @@ def _normalized_multiline_p_pr(paragraph: ET.Element) -> ET.Element:
     jc = result.find(W + "jc")
     if jc is None:
         jc = ET.SubElement(result, W + "jc")
-    jc.set(W + "val", "center")
+        jc.set(W + "val", "both")
     return result
 
 
 def _set_paragraph_multiline(
     paragraph: ET.Element, first_text: ET.Element, run: ET.Element | None, text: str
 ) -> None:
-    """Replace newlines with separate paragraphs (same formatting, centered, no indent)."""
+    """Разворачивает переносы строк в отдельные абзацы (форматирование абзаца сохраняется)."""
     lines = text.split("\n")
     normalized_p_pr = _normalized_multiline_p_pr(paragraph)
 

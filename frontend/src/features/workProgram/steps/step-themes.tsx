@@ -1,7 +1,18 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
+import type { DragEvent as ReactDragEvent } from 'react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  GripVertical,
+  Plus,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import type { Section, ThemeEntryKind } from '@/entities/workProgram/types'
+import { AutoGrowTextarea } from '@/shared/ui/auto-grow-textarea'
 import { cn } from '@/shared/lib/utils'
 import { badgeVariants } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -16,7 +27,6 @@ import { Label } from '@/shared/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Switch } from '@/shared/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
-import { Textarea } from '@/shared/ui/textarea'
 import type { WorkProgramStepProps } from './types'
 
 type AddableKind = Exclude<ThemeEntryKind, 'content'>
@@ -209,23 +219,13 @@ function AutoGrowField({
   invalid,
   onChange,
 }: AutoGrowFieldProps): JSX.Element {
-  const ref = useRef<HTMLTextAreaElement>(null)
-  useEffect(() => {
-    const element = ref.current
-    if (element) {
-      element.style.height = 'auto'
-      element.style.height = `${element.scrollHeight}px`
-    }
-  }, [value])
   return (
-    <Textarea
-      ref={ref}
-      rows={1}
+    <AutoGrowTextarea
       value={value}
       placeholder={placeholder}
       aria-label={ariaLabel}
       className={cn(
-        'min-h-8 resize-none overflow-hidden py-1.5',
+        'min-h-8 py-1.5',
         invalid ? 'border-destructive focus-visible:ring-destructive' : '',
       )}
       onChange={(event) => onChange(event.target.value)}
@@ -252,6 +252,13 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
   const [showAllSemesters, setShowAllSemesters] = useState(false)
   const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<string>>(new Set())
   const [collapsedThemes, setCollapsedThemes] = useState<ReadonlySet<string>>(new Set())
+  // Drag&drop: что тащим и над каким приёмником парим (для подсветки).
+  type DragInfo =
+    | { kind: 'section'; sectionKey: string }
+    | { kind: 'theme'; sectionKey: string; themeKey: string }
+    | { kind: 'entry'; sectionKey: string; themeKey: string; entryKey: string }
+  const [dragging, setDragging] = useState<DragInfo | null>(null)
+  const [dropHint, setDropHint] = useState<string | null>(null)
 
   const toggleSectionCollapsed = (key: string): void => {
     setCollapsedSections((current) => {
@@ -280,7 +287,17 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
   const limits = useMemo(() => {
     const result = new Map<number, number>()
     for (const semester of detail.discipline_semesters) {
-      result.set(semester.number, semester.total_hours)
+      // «Итого» учебного плана — только аудиторные часы; самостоятельная
+      // работа хранится отдельно и тоже входит в часы семестра.
+      const audited =
+        semester.theory_hours + semester.practice_hours + semester.lab_hours
+      const selfStudy = semester.self_study_hours
+      result.set(
+        semester.number,
+        semester.total_hours >= audited + selfStudy && semester.total_hours > 0
+          ? semester.total_hours
+          : semester.total_hours + selfStudy,
+      )
     }
     return result
   }, [detail.discipline_semesters])
@@ -453,6 +470,54 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
   useEffect(() => {
     reportErrors(errors)
   }, [errors, reportErrors])
+  // Пока тащим элемент, показываем все семестры — иначе некуда перетаскивать.
+  useEffect(() => {
+    if (dragging !== null && !showAllSemesters) setShowAllSemesters(true)
+  }, [dragging, showAllSemesters])
+  // Автопрокрутка страницы при перетаскивании у верхней/нижней границы экрана.
+  useEffect(() => {
+    if (dragging === null) return
+    const autoScroll = (event: DragEvent): void => {
+      const margin = 100
+      if (event.clientY < margin) {
+        window.scrollBy(0, -24)
+      } else if (window.innerHeight - event.clientY < margin) {
+        window.scrollBy(0, 24)
+      }
+    }
+    document.addEventListener('dragover', autoScroll)
+    return () => document.removeEventListener('dragover', autoScroll)
+  }, [dragging])
+  const handleDragStart =
+    (info: DragInfo) =>
+    (event: ReactDragEvent): void => {
+      setDragging(info)
+      event.dataTransfer.effectAllowed = 'move'
+      // text/plain обязателен для Firefox, иначе перенос не начнётся.
+      event.dataTransfer.setData('text/plain', info.kind)
+    }
+  const handleDragOver =
+    (targetKey: string, valid: boolean) =>
+    (event: ReactDragEvent): void => {
+      if (!dragging || !valid) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      if (dropHint !== targetKey) setDropHint(targetKey)
+    }
+  const handleDrop =
+    (valid: boolean, apply: () => void) =>
+    (event: ReactDragEvent): void => {
+      if (!dragging || !valid) return
+      event.preventDefault()
+      setDragging(null)
+      setDropHint(null)
+      apply()
+    }
+  const handleDragEnd = (): void => {
+    setDragging(null)
+    setDropHint(null)
+  }
+  const isDropActive = (targetKey: string): boolean => dropHint === targetKey && dragging !== null
 
   const persist = (next: LocalSection[]): void => {
     setSections(next)
@@ -589,6 +654,83 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
       entries: theme.entries.filter((entry) => entry.key !== entryKey),
     }))
   }
+  /** Перенос занятия в другую тему (другого раздела или семестра). */
+  const moveEntryToTheme = (
+    fromSectionKey: string,
+    fromThemeKey: string,
+    entryKey: string,
+    toSectionKey: string,
+    toThemeKey: string,
+  ): void => {
+    if (fromSectionKey === toSectionKey && fromThemeKey === toThemeKey) return
+    const source = sections.find((section) => section.key === fromSectionKey)
+    const sourceTheme = source?.themes.find((theme) => theme.key === fromThemeKey)
+    const entry = sourceTheme?.entries.find((item) => item.key === entryKey)
+    if (!entry) return
+    persist(
+      sections.map((section) => {
+        if (section.key === fromSectionKey && section.key === toSectionKey) {
+          return {
+            ...section,
+            themes: section.themes.map((theme) => {
+              if (theme.key === fromThemeKey) {
+                return { ...theme, entries: theme.entries.filter((item) => item.key !== entryKey) }
+              }
+              if (theme.key === toThemeKey) {
+                return { ...theme, entries: [...theme.entries, entry] }
+              }
+              return theme
+            }),
+          }
+        }
+        if (section.key === fromSectionKey) {
+          return {
+            ...section,
+            themes: section.themes.map((theme) =>
+              theme.key === fromThemeKey
+                ? { ...theme, entries: theme.entries.filter((item) => item.key !== entryKey) }
+                : theme,
+            ),
+          }
+        }
+        if (section.key === toSectionKey) {
+          return {
+            ...section,
+            themes: section.themes.map((theme) =>
+              theme.key === toThemeKey ? { ...theme, entries: [...theme.entries, entry] } : theme,
+            ),
+          }
+        }
+        return section
+      }),
+    )
+  }
+  /** Перенос темы в другой раздел (в том числе другого семестра). */
+  const moveThemeToSection = (
+    fromSectionKey: string,
+    themeKey: string,
+    toSectionKey: string,
+  ): void => {
+    if (fromSectionKey === toSectionKey) return
+    const source = sections.find((section) => section.key === fromSectionKey)
+    const theme = source?.themes.find((item) => item.key === themeKey)
+    if (!theme) return
+    persist(
+      sections.map((section) => {
+        if (section.key === fromSectionKey) {
+          return { ...section, themes: section.themes.filter((item) => item.key !== themeKey) }
+        }
+        if (section.key === toSectionKey) {
+          return { ...section, themes: [...section.themes, theme] }
+        }
+        return section
+      }),
+    )
+  }
+  /** Перенос раздела в другой семестр. */
+  const moveSectionToSemester = (sectionKey: string, toSemester: number): void => {
+    updateSection(sectionKey, { semester: toSemester })
+  }
 
   const moveEntry = (
     sectionKey: string,
@@ -723,6 +865,38 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
     const canAddKind = kindAvailable(section.semester)
     const collapsed = collapsedThemes.has(theme.key)
     const unnamed = theme.title.trim().length === 0
+    // Приёмник строки темы: занятия из других тем и целиком темы из других
+    // разделов — наводиться точно на заголовок раздела не нужно.
+    const acceptsEntries =
+      dragging?.kind === 'entry' &&
+      !(dragging.sectionKey === section.key && dragging.themeKey === theme.key)
+    const acceptsThemes =
+      dragging?.kind === 'theme' && dragging.sectionKey !== section.key
+    const themeDropKey = `theme:${theme.key}`
+    const themeDropActive = isDropActive(themeDropKey)
+    const themeDropProps = {
+      onDragOver: handleDragOver(themeDropKey, acceptsEntries || acceptsThemes),
+      onDragLeave: (event: ReactDragEvent) => {
+        const related = event.relatedTarget as Node | null
+        if (related && event.currentTarget.contains(related)) return
+        if (dropHint === themeDropKey) setDropHint(null)
+      },
+      onDrop: handleDrop(acceptsEntries || acceptsThemes, () => {
+        if (dragging?.kind === 'entry') {
+          moveEntryToTheme(
+            dragging.sectionKey,
+            dragging.themeKey,
+            dragging.entryKey,
+            section.key,
+            theme.key,
+          )
+        } else if (dragging?.kind === 'theme') {
+          moveThemeToSection(dragging.sectionKey, dragging.themeKey, section.key)
+        }
+      }),
+      className: cn(themeDropActive && 'bg-primary/10 ring-2 ring-inset ring-primary/70'),
+      'data-drop-active': themeDropActive ? 'true' : undefined,
+    }
 
     const controlsCell = (
       <div className="space-y-1.5">
@@ -740,6 +914,19 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
           </Button>
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex items-center gap-2">
+              <span
+                draggable
+                onDragStart={handleDragStart({
+                  kind: 'theme',
+                  sectionKey: section.key,
+                  themeKey: theme.key,
+                })}
+                onDragEnd={handleDragEnd}
+                className={cn('cursor-grab text-muted-foreground active:cursor-grabbing', dragging?.kind === 'theme' && dragging.themeKey === theme.key && 'opacity-40')}
+                title="Перетащите тему в другой раздел (можно другого семестра)"
+              >
+                <GripVertical className="h-4 w-4" />
+              </span>
               <span className="whitespace-nowrap font-semibold">Тема {themeNumber}</span>
             </div>
             <AutoGrowField
@@ -867,10 +1054,25 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
       const label = numbering.entryLabel.get(entry.key) ?? ''
       const unnamed = entry.title.trim().length === 0
       return (
-        <TableRow key={entry.key}>
+        <TableRow key={entry.key} {...themeDropProps}>
           <TableCell className="py-2 align-top">
             <div className="space-y-0.5">
-              <AutoGrowField
+              <div className="flex items-start gap-1">
+                <span
+                  draggable
+                  onDragStart={handleDragStart({
+                    kind: 'entry',
+                    sectionKey: section.key,
+                    themeKey: theme.key,
+                    entryKey: entry.key,
+                  })}
+                  onDragEnd={handleDragEnd}
+                  className={cn('mt-1 cursor-grab text-muted-foreground active:cursor-grabbing', dragging?.kind === 'entry' && dragging.entryKey === entry.key && 'opacity-40')}
+                  title="Перетащите занятие в другую тему"
+                >
+                  <GripVertical className="h-3.5 w-3.5" />
+                </span>
+                <AutoGrowField
                 value={entry.title}
                 placeholder="Название занятия"
                 ariaLabel={`Название занятия: ${label || 'занятие'}`}
@@ -880,7 +1082,8 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                     title: value,
                   })
                 }
-              />
+                />
+                </div>
               <span className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 {label}
               </span>
@@ -947,7 +1150,7 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
 
     if (collapsed) {
       return (
-        <TableRow key={theme.key}>
+        <TableRow key={theme.key} {...themeDropProps}>
           <TableCell className="align-top">{controlsCell}</TableCell>
           <TableCell className="bg-muted/40 font-bold text-xs">Содержание</TableCell>
           <TableCell className="bg-muted/40 font-bold text-xs">{total}</TableCell>
@@ -958,7 +1161,7 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
 
     return (
       <Fragment key={theme.key}>
-        <TableRow>
+        <TableRow {...themeDropProps}>
           <TableCell rowSpan={rowCount} className="align-top">
             {controlsCell}
           </TableCell>
@@ -1065,7 +1268,23 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
             ).map((kind) => `${KIND_SHORT_LABELS[kind]} ${kindRemaining(group.semester, kind)} ч`)
             return (
               <Fragment key={`semester-${group.semester}`}>
-                <TableRow>
+                <TableRow
+                  onDragOver={handleDragOver(
+                    `semester:${group.semester}`,
+                    dragging?.kind === 'section',
+                  )}
+                  onDragLeave={() => {
+                    if (dropHint === `semester:${group.semester}`) setDropHint(null)
+                  }}
+                  onDrop={handleDrop(dragging?.kind === 'section', () => {
+                    if (dragging?.kind !== 'section') return
+                    moveSectionToSemester(dragging.sectionKey, group.semester)
+                  })}
+                  className={cn(
+                    isDropActive(`semester:${group.semester}`) &&
+                      'bg-primary/10 ring-2 ring-inset ring-primary/70',
+                  )}
+                >
                   <TableCell colSpan={4} className="bg-muted/60">
                     <div className="space-y-0.5">
                       <span className={`font-semibold ${exceeded ? 'text-destructive' : ''}`}>
@@ -1095,9 +1314,27 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                   )
                   const sectionCollapsed = collapsedSections.has(section.key)
                   const sectionUnnamed = section.title.trim().length === 0
+                  const acceptsThemesForSection =
+                    dragging?.kind === 'theme' && dragging.sectionKey !== section.key
                   return (
                     <Fragment key={section.key}>
-                      <TableRow>
+                      <TableRow
+                        onDragOver={handleDragOver(
+                          `section:${section.key}`,
+                          dragging?.kind === 'theme' && dragging.sectionKey !== section.key,
+                        )}
+                        onDragLeave={() => {
+                          if (dropHint === `section:${section.key}`) setDropHint(null)
+                        }}
+                        onDrop={handleDrop(dragging?.kind === 'theme' && dragging.sectionKey !== section.key, () => {
+                          if (dragging?.kind !== 'theme') return
+                          moveThemeToSection(dragging.sectionKey, dragging.themeKey, section.key)
+                        })}
+                        className={cn(
+                          isDropActive(`section:${section.key}`) &&
+                            'bg-primary/10 ring-2 ring-inset ring-primary/70',
+                        )}
+                      >
                         <TableCell colSpan={2} className="bg-background">
                           <div className="flex flex-wrap items-start gap-2">
                             <Button
@@ -1117,6 +1354,18 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                                 <ChevronDown className="h-4 w-4" />
                               )}
                             </Button>
+                            <span
+                              draggable
+                              onDragStart={handleDragStart({
+                                kind: 'section',
+                                sectionKey: section.key,
+                              })}
+                              onDragEnd={handleDragEnd}
+                              className={cn('mt-1.5 cursor-grab text-muted-foreground active:cursor-grabbing', dragging?.kind === 'section' && dragging.sectionKey === section.key && 'opacity-40')}
+                              title="Перетащите раздел в другой семестр"
+                            >
+                              <GripVertical className="h-4 w-4" />
+                            </span>
                             <span className="pt-1.5 font-semibold">Раздел {sectionNumber}.</span>
                             <div className="min-w-40 flex-1 space-y-0.5">
                               <AutoGrowField
@@ -1173,7 +1422,23 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                       {sectionCollapsed ? null : (
                         <>
                           {section.themes.map((theme) => renderTheme(section, theme))}
-                          <TableRow>
+                                                    <TableRow
+                            onDragOver={handleDragOver(
+                              `add-theme:${section.key}`,
+                              acceptsThemesForSection,
+                            )}
+                            onDragLeave={() => {
+                              if (dropHint === `add-theme:${section.key}`) setDropHint(null)
+                            }}
+                            onDrop={handleDrop(acceptsThemesForSection, () => {
+                              if (dragging?.kind !== 'theme') return
+                              moveThemeToSection(dragging.sectionKey, dragging.themeKey, section.key)
+                            })}
+                            className={cn(
+                              isDropActive(`add-theme:${section.key}`) &&
+                                'bg-primary/10 ring-2 ring-inset ring-primary/70',
+                            )}
+                          >
                             <TableCell colSpan={3} />
                             <TableCell className="py-2 text-right">
                               <div className="flex items-center justify-end gap-2">

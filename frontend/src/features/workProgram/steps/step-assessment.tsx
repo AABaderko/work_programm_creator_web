@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AlertCircle, CheckCircle2, Plus, Trash2 } from 'lucide-react'
 import type { AssessmentColumn, AssessmentSection } from '@/entities/workProgram/types'
+import { AutoGrowTextarea } from '@/shared/ui/auto-grow-textarea'
 import { Button } from '@/shared/ui/button'
-import { Textarea } from '@/shared/ui/textarea'
 import type { WorkProgramStepProps } from './types'
 
 interface LocalRow {
@@ -141,9 +141,8 @@ export function StepAssessment({ detail, save, reportErrors }: WorkProgramStepPr
                     <div className="space-y-2">
                       {columnRows.map(({ row, index }) => (
                         <div key={index} className="flex items-start gap-1">
-                          <Textarea
+                          <AutoGrowTextarea
                             value={row.text}
-                            rows={2}
                             aria-label={`${column.label}: строка ${index + 1}`}
                             onChange={(event) =>
                               persist(

@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    ai_settings,
     auditoriums,
     auth,
     cmks,
@@ -14,6 +15,7 @@ from app.api.v1.endpoints import (
     plan_sections,
     positions,
     practices,
+    publications,
     roles,
     specialty_departments,
     users,
@@ -37,4 +39,6 @@ api_router.include_router(auditoriums.groups_router)
 api_router.include_router(auditoriums.router)
 api_router.include_router(disciplines.router)
 api_router.include_router(practices.router)
+api_router.include_router(publications.router)
+api_router.include_router(ai_settings.router)
 api_router.include_router(work_programs.router)

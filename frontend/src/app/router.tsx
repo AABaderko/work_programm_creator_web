@@ -12,6 +12,9 @@ import HomePage from '@/pages/home-page'
 import LoginPage from '@/pages/login-page'
 import NotFoundPage from '@/pages/not-found-page'
 import PositionsPage from '@/pages/positions-page'
+import PublicationsPage from '@/pages/publications-page'
+import SampleProgramsPage from '@/pages/sample-programs-page'
+import SettingsPage from '@/pages/settings-page'
 import SpecialtyDepartmentsPage from '@/pages/specialty-departments-page'
 import UsersPage from '@/pages/users-page'
 import WorkProgramCreatePage from '@/pages/work-program-create-page'
@@ -119,6 +122,30 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: '/settings',
+        element: (
+          <RequirePermission permission="ai:manage">
+            <SettingsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/publications',
+        element: (
+          <RequirePermission permission="plans:read">
+            <PublicationsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/sample-programs',
+        element: (
+          <RequirePermission permission="plans:read">
+            <SampleProgramsPage />
+          </RequirePermission>
+        ),
+      },
+      {
         path: '/work-programs/:workProgramId',
         element: (
           <RequirePermission permission="plans:read">
@@ -129,7 +156,7 @@ export const router = createBrowserRouter([
       {
         path: '/base-sections',
         element: (
-          <RequirePermission permission="plans:manage">
+          <RequirePermission permission="base_sections:manage">
             <BaseSectionsPage />
           </RequirePermission>
         ),

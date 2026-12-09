@@ -18,15 +18,89 @@ export interface PracticalSettings {
   updated_at: string | null
 }
 
+export type SampleStatus = 'processing' | 'ready' | 'failed'
+export interface SampleContent {
+  id: string
+  position: number
+  discipline_code: string | null
+  discipline_name: string
+  spec_code: string | null
+  /** Подходит ли программа для текущей РП (null — вне контекста РП). */
+  matches: boolean | null
+}
 export interface SampleProgram {
   id: string
   discipline_code: string | null
   discipline_name: string
+  status: SampleStatus
+  ai_error: string | null
+  spec_code: string | null
   file_name: string | null
   preview_file_name: string | null
   has_preview_pdf: boolean
+  created_by_id: string | null
   created_by_name: string | null
   created_at: string
+  contents: SampleContent[]
+}
+
+/** Структура программы, извлечённая ИИ (формат рабочих программ). */
+export interface SampleThemeEntryData {
+  kind: ThemeEntryKind
+  title: string | null
+  hours: number
+}
+export interface SampleThemeData {
+  title: string
+  content: string | null
+  total_hours: number
+  competency_codes: string[]
+  entries: SampleThemeEntryData[]
+}
+export interface SampleSectionData {
+  semester: number
+  title: string
+  themes: SampleThemeData[]
+}
+export interface SampleCompetencyGroupData {
+  code: string
+  skills: string[]
+  knowledge: string[]
+}
+export interface SampleAssessmentRowData {
+  section: AssessmentSection
+  column: AssessmentColumn
+  text: string
+}
+export interface SampleEditionData {
+  kind: 'book' | 'article' | 'electronic' | 'normative'
+  title: string
+  authors: string | null
+  year: number | null
+  url: string | null
+}
+export interface SampleContentData {
+  sections: SampleSectionData[]
+  competencies: SampleCompetencyGroupData[]
+  assessment_rows: SampleAssessmentRowData[]
+  editions: SampleEditionData[]
+}
+/** Содержимое одной программы из файла с метаданными записи. */
+export interface SampleContentFull {
+  id: string
+  position: number
+  discipline_code: string | null
+  discipline_name: string
+  spec_code: string | null
+  sample_id: string
+  file_name: string | null
+  status: SampleStatus
+  data: SampleContentData
+}
+export interface SampleProgramQuery {
+  search?: string
+  skip?: number
+  limit?: number
 }
 
 export interface HoursRow {
@@ -151,8 +225,8 @@ export interface WorkProgramDetail extends WorkProgram {
   hours: WorkProgramHours
   competency_rows: CompetencyRow[]
   sections: Section[]
-  material_support: string[]
-  editions: string[]
+  auditorium_ids: string[]
+  editions: WorkProgramEdition[]
   assessment_rows: AssessmentRow[]
   responsible: ResponsiblePerson[]
   competencies: WorkProgramCompetency[]
@@ -160,6 +234,8 @@ export interface WorkProgramDetail extends WorkProgram {
   discipline_semesters: SemesterHours[]
   validation_errors: ValidationItem[]
   generation_errors: ValidationItem[]
+  /** У пользователя есть файлы примерных программ в обработке ИИ. */
+  samples_processing: boolean
 }
 
 export interface WorkProgramListResponse {
@@ -182,6 +258,21 @@ export interface CreateWorkProgramRequest {
   plan_id: string
   discipline_id: string
   group_name?: string
+}
+
+/** Данные прикрепления источника при сохранении программы. */
+export interface WorkProgramEditionWrite {
+  publication_id: string
+  access_date: string | null
+}
+
+/** Прикреплённый к программе источник с датой обращения. */
+export interface WorkProgramEdition {
+  publication_id: string
+  access_date: string | null
+  kind: 'book' | 'article' | 'electronic' | 'normative'
+  title: string
+  reference: string
 }
 
 export interface UpdateWorkProgramRequest {
@@ -209,8 +300,8 @@ export interface UpdateWorkProgramRequest {
       }>
     }>
   }>
-  material_support?: string[]
-  editions?: string[]
+  auditorium_ids?: string[]
+  editions?: WorkProgramEditionWrite[]
   assessment_rows?: Array<{
     section: AssessmentSection
     column: AssessmentColumn

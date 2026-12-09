@@ -98,7 +98,7 @@ const workProgram: WorkProgramDetail = {
   },
   competency_rows: [],
   sections: [],
-  material_support: [],
+  auditorium_ids: [],
   editions: [],
   assessment_rows: [],
   responsible: [],
@@ -107,6 +107,7 @@ const workProgram: WorkProgramDetail = {
   discipline_semesters: [],
   validation_errors: [],
   generation_errors: [],
+  samples_processing: false,
 }
 
 function createWrapper(queryClient: QueryClient) {

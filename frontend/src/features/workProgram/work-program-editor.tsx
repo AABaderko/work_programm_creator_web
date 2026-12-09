@@ -49,7 +49,10 @@ export function WorkProgramEditor({ detail }: { detail: WorkProgramDetail }): JS
   const currentErrors = errorsByStep[activeStep] ?? []
   const isCurrentStepPassed = activeStep < detail.current_step
   const isLastStep = activeStep === STEPS.length
-  const canLeaveCurrentStep = isCurrentStepPassed || currentErrors.length === 0
+  // Пока ИИ обрабатывает загруженный файл, продвигаться нельзя.
+  const samplesProcessing = detail.samples_processing
+  const canLeaveCurrentStep =
+    (isCurrentStepPassed || currentErrors.length === 0) && !samplesProcessing
   // Незаполненные названия разделов/тем/занятий не доходят до сервера,
   // поэтому формирование блокируем по локальным ошибкам этапа 5.
   const thematicErrors = errorsByStep[5] ?? []
@@ -246,6 +249,12 @@ export function WorkProgramEditor({ detail }: { detail: WorkProgramDetail }): JS
               Назад
             </Button>
             <div className="flex flex-wrap items-center gap-2">
+              {samplesProcessing ? (
+                <span className="text-xs text-muted-foreground">
+                  ИИ обрабатывает загруженный файл — переход к следующему этапу
+                  будет доступен после завершения
+                </span>
+              ) : null}
               {!isLastStep ? (
                 <Button
                   type="button"

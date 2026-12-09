@@ -2428,6 +2428,11 @@ export interface components {
       preview_file_name: string | null
       /** Has Preview Pdf */
       has_preview_pdf: boolean
+      /**
+       * Created By Id
+       * Format: uuid4
+       */
+      created_by_id: string | null
       /** Created By Name */
       created_by_name: string | null
       /**

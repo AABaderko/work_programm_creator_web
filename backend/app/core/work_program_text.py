@@ -13,6 +13,13 @@ def normalize_row_text(value: str) -> str:
 
 
 def has_letter_edges(value: str) -> bool:
-    """Строка начинается и заканчивается буквой."""
+    """Строка начинается и заканчивается буквой; скобки на краях разрешены."""
     text = value.strip()
-    return bool(text) and text[0].isalpha() and text[-1].isalpha()
+    if not text:
+        return False
+
+    def is_edge_ok(char: str) -> bool:
+        return char.isalpha() or char in "()"
+
+    first, last = text[0], text[-1]
+    return is_edge_ok(first) and is_edge_ok(last)

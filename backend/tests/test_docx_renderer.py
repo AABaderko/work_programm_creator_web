@@ -376,7 +376,9 @@ def test_multiline_value_renders_separate_paragraphs() -> None:
         p_pr = p.find(ns + "pPr")
         assert p_pr is not None
         jc = p_pr.find(ns + "jc")
-        assert jc is not None and jc.get(ns + "val") == "center"
+        # Многострочные значения выравниваются по ширине, если шаблон
+        # не задал своё выравнивание (умения и знания в DOCX).
+        assert jc is not None and jc.get(ns + "val") == "both"
         ind = p_pr.find(ns + "ind")
         assert ind is not None
         assert ind.get(ns + "left") == "0"

@@ -4,8 +4,10 @@ import type {
   CreateWorkProgramRequest,
   PracticalComponent,
   PracticalSettings,
+  SampleContentFull,
   SampleProgram,
   SampleProgramListResponse,
+  SampleProgramQuery,
   UpdateWorkProgramRequest,
   ValidationResponse,
   WorkProgram,
@@ -71,6 +73,22 @@ export const workProgramApi = {
         params: { search: search || undefined },
       })
     ).data,
+  // Все примерные программы (страница «Примерные рабочие программы»).
+  listAllSamples: async (params: SampleProgramQuery = {}): Promise<SampleProgramListResponse> =>
+    (
+      await apiClient.get<SampleProgramListResponse>('/work-programs/samples', {
+        params: {
+          search: params.search || undefined,
+          skip: params.skip,
+          limit: params.limit,
+        },
+      })
+    ).data,
+  getSampleContent: async (contentId: string): Promise<SampleContentFull> =>
+    (await apiClient.get<SampleContentFull>(`/work-programs/samples/contents/${contentId}`)).data,
+  deleteSample: async (sampleId: string): Promise<void> => {
+    await apiClient.delete(`/work-programs/samples/${sampleId}`)
+  },
 
   uploadSample: async (workProgramId: string, file: File): Promise<SampleProgram> => {
     const formData = new FormData()
@@ -92,5 +110,11 @@ export const workProgramApi = {
       await apiClient.get<Blob>(`/work-programs/samples/${sampleId}/${kind}`, {
         responseType: 'blob',
       })
+    ).data,
+  applySampleContent: async (workProgramId: string, contentId: string): Promise<WorkProgramDetail> =>
+    (
+      await apiClient.post<WorkProgramDetail>(
+        `/work-programs/${workProgramId}/samples/contents/${contentId}/apply`,
+      )
     ).data,
 }

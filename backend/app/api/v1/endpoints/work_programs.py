@@ -3,10 +3,19 @@
 from __future__ import annotations
 
 import uuid
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 
 from app.api.deps import (
     CurrentUser,
@@ -20,6 +29,7 @@ from app.schemas.work_program import (
     AvailableDisciplineRead,
     PracticalSettingsRead,
     PracticalSettingsUpdate,
+    SampleContentFullRead,
     SampleProgramList,
     SampleProgramRead,
     WorkProgramAdvance,
@@ -30,6 +40,8 @@ from app.schemas.work_program import (
     WorkProgramUpdate,
     WorkProgramValidationRead,
 )
+from app.services.sample_ai import process_sample
+from app.storage import FileStorage, get_file_storage
 
 DOCX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -107,13 +119,13 @@ async def update_practical_settings(
 @router.get(
     "/samples",
     response_model=SampleProgramList,
-    summary="Примерные программы по дисциплине",
+    summary="Все примерные программы или отфильтрованные по дисциплине",
 )
 async def list_samples(
     service: WorkProgramServiceDep,
     user: CurrentUser,
     discipline_code: str | None = Query(default=None, max_length=50),
-    discipline_name: str = Query(..., min_length=1, max_length=500),
+    discipline_name: str | None = Query(default=None, min_length=1, max_length=500),
     search: str | None = Query(default=None, max_length=200),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
@@ -126,6 +138,33 @@ async def list_samples(
         limit=limit,
     )
     return SampleProgramList(items=items, total=total)
+
+
+@router.get(
+    "/samples/contents/{content_id}",
+    response_model=SampleContentFullRead,
+    summary="Содержимое программы, извлечённое ИИ из файла",
+)
+async def get_sample_content(
+    content_id: uuid.UUID,
+    service: WorkProgramServiceDep,
+    user: CurrentUser,
+) -> SampleContentFullRead:
+    return await service.get_sample_content(content_id, user)
+
+
+@router.delete(
+    "/samples/{sample_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить примерную программу с файлами и извлечёнными данными",
+)
+async def delete_sample(
+    sample_id: uuid.UUID,
+    service: WorkProgramServiceDep,
+    user: CurrentUser,
+) -> None:
+    """Свою запись удаляет автор, чужую — только администратор или менеджер."""
+    await service.delete_sample(sample_id, user)
 
 
 @router.get(
@@ -156,7 +195,7 @@ async def create_work_program(
     user: CurrentUser,
 ) -> WorkProgramDetail:
     work_program = await service.create(payload, user)
-    return await service.to_detail(work_program)
+    return await service.to_detail(work_program, user)
 
 
 @router.get(
@@ -169,7 +208,7 @@ async def get_work_program(
     service: WorkProgramServiceDep,
     user: CurrentUser,
 ) -> WorkProgramDetail:
-    return await service.to_detail(await service.get(work_program_id, user))
+    return await service.to_detail(await service.get(work_program_id, user), user)
 
 
 @router.patch(
@@ -184,7 +223,7 @@ async def update_work_program(
     user: CurrentUser,
 ) -> WorkProgramDetail:
     work_program = await service.update(work_program_id, payload, user)
-    return await service.to_detail(work_program)
+    return await service.to_detail(work_program, user)
 
 
 @router.delete(
@@ -213,7 +252,7 @@ async def advance_work_program(
     user: CurrentUser,
 ) -> WorkProgramDetail:
     work_program = await service.advance(work_program_id, payload.step, user)
-    return await service.to_detail(work_program)
+    return await service.to_detail(work_program, user)
 
 
 @router.get(
@@ -226,7 +265,7 @@ async def validate_work_program(
     service: WorkProgramServiceDep,
     user: CurrentUser,
 ) -> WorkProgramValidationRead:
-    detail = await service.to_detail(await service.get(work_program_id, user))
+    detail = await service.to_detail(await service.get(work_program_id, user), user)
     return WorkProgramValidationRead(
         errors=detail.generation_errors,
         can_generate=not detail.generation_errors,
@@ -275,6 +314,8 @@ async def upload_work_program_sample(
     work_program_id: uuid.UUID,
     service: WorkProgramServiceDep,
     user: CurrentUser,
+    background_tasks: BackgroundTasks,
+    storage: Annotated[FileStorage, Depends(get_file_storage)],
     file: UploadFile = File(...),
 ) -> SampleProgramRead:
     sample = await service.upload_sample(
@@ -284,7 +325,26 @@ async def upload_work_program_sample(
         content=await file.read(),
         content_type=file.content_type,
     )
+    # Обработка ИИ продолжается после закрытия вкладки: фоновая задача
+    # выполняется в процессе приложения со своей сессией базы данных.
+    background_tasks.add_task(process_sample, sample.id, storage)
     return service.sample_read(sample)
+
+
+@router.post(
+    "/{work_program_id}/samples/contents/{content_id}/apply",
+    response_model=WorkProgramDetail,
+    summary="Перенести данные примерной программы в рабочую программу",
+)
+async def apply_sample_content(
+    work_program_id: uuid.UUID,
+    content_id: uuid.UUID,
+    service: WorkProgramServiceDep,
+    user: CurrentUser,
+) -> WorkProgramDetail:
+    """Заменяет данные этапов данными примерной программы (с предупреждением в UI)."""
+    work_program = await service.apply_sample_content(work_program_id, content_id, user)
+    return await service.to_detail(work_program, user)
 
 
 @router.get(

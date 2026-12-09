@@ -21,6 +21,8 @@ export function useWorkProgramQuery(workProgramId: string, enabled = true) {
     queryKey: queryKeys.workProgram(workProgramId),
     queryFn: () => workProgramApi.get(workProgramId),
     enabled,
+    // Пока ИИ обрабатывает файл, статус в деталях обновляется опросом.
+    refetchInterval: (query) => (query.state.data?.samples_processing ? 4000 : false),
   })
 }
 
@@ -37,6 +39,34 @@ export function useWorkProgramSamplesQuery(workProgramId: string, search?: strin
     queryKey: [...queryKeys.workProgramSamples(workProgramId), search ?? ''],
     queryFn: () => workProgramApi.listSamples(workProgramId, search),
     enabled: Boolean(workProgramId),
+    // Пока есть файлы в обработке ИИ, статусы обновляются опросом.
+    refetchInterval: (query) =>
+      query.state.data?.items.some((sample) => sample.status === 'processing') ? 3000 : false,
+  })
+}
+export function useAllSamplesQuery(search?: string) {
+  return useQuery({
+    queryKey: queryKeys.allSamples(search ?? ''),
+    queryFn: () => workProgramApi.listAllSamples({ search }),
+    // Пока есть файлы в обработке ИИ, статусы обновляются опросом.
+    refetchInterval: (query) =>
+      query.state.data?.items.some((sample) => sample.status === 'processing') ? 3000 : false,
+  })
+}
+export function useSampleContentQuery(contentId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.sampleContent(contentId),
+    queryFn: () => workProgramApi.getSampleContent(contentId),
+    enabled: enabled && Boolean(contentId),
+  })
+}
+export function useDeleteSampleMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (sampleId: string) => workProgramApi.deleteSample(sampleId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.workPrograms })
+    },
   })
 }
 
@@ -121,6 +151,18 @@ export function useUploadWorkProgramSampleMutation(workProgramId: string) {
         queryKey: queryKeys.workProgramSamples(workProgramId),
       })
       await queryClient.invalidateQueries({ queryKey: queryKeys.workProgram(workProgramId) })
+    },
+  })
+}
+export function useApplySampleContentMutation(workProgramId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (contentId: string) => workProgramApi.applySampleContent(workProgramId, contentId),
+    onSuccess: async (detail) => {
+      queryClient.setQueryData(queryKeys.workProgram(workProgramId), detail)
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.workProgramSamples(workProgramId),
+      })
     },
   })
 }
