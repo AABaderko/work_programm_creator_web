@@ -27,9 +27,7 @@ class WorkProgramRepository:
             select(WorkProgram)
             .where(WorkProgram.id == work_program_id)
             .options(
-                selectinload(WorkProgram.created_by)
-                .selectinload(User.cmk)
-                .selectinload(Cmk.chair)
+                selectinload(WorkProgram.created_by).selectinload(User.cmk).selectinload(Cmk.chair)
             )
             .execution_options(populate_existing=True)
         )

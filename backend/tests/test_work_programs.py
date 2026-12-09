@@ -969,9 +969,7 @@ async def test_manager_can_view_and_edit_others_program(
     viewer_headers = auth_headers(tokens["wp-viewer"])
 
     # Менеджер видит чужую программу в списке и может её открыть.
-    listed = await work_program_client.get(
-        f"{API_PREFIX}/work-programs", headers=manager_headers
-    )
+    listed = await work_program_client.get(f"{API_PREFIX}/work-programs", headers=manager_headers)
     assert listed.status_code == 200
     assert listed.json()["total"] == 1
     viewed = await work_program_client.get(

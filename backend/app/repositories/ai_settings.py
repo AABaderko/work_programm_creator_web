@@ -15,9 +15,7 @@ class AiSettingsRepository:
         self._session = session
 
     async def get(self) -> AiSettings | None:
-        result = await self._session.execute(
-            select(AiSettings).where(AiSettings.id == SETTINGS_ID)
-        )
+        result = await self._session.execute(select(AiSettings).where(AiSettings.id == SETTINGS_ID))
         return result.scalar_one_or_none()
 
     async def save(

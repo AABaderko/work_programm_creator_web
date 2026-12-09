@@ -79,9 +79,7 @@ async def complete(
     }
     try:
         async with httpx.AsyncClient(timeout=_timeout()) as client:
-            response = await client.post(
-                url, headers=_auth_headers(api_key), json=body
-            )
+            response = await client.post(url, headers=_auth_headers(api_key), json=body)
     except httpx.HTTPError as error:
         raise AiRequestError(f"Провайдер ИИ недоступен: {error}") from error
     if response.status_code >= 400:

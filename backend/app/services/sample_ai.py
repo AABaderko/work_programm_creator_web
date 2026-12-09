@@ -257,9 +257,7 @@ def _normalize_theme(raw: Any) -> dict[str, Any] | None:
             }
         )
     competency_codes = [
-        _trunc(code, 100)
-        for code in (raw.get("competency_codes") or [])
-        if _trunc(code, 100)
+        _trunc(code, 100) for code in (raw.get("competency_codes") or []) if _trunc(code, 100)
     ]
     total_hours = _int(raw.get("total_hours"))
     if entries:
@@ -431,9 +429,7 @@ class SampleAiProcessor:
             await session.commit()
             return
         if sample.file_id is None:
-            self._mark(
-                sample, SAMPLE_STATUS_FAILED, "Файл примерной программы отсутствует"
-            )
+            self._mark(sample, SAMPLE_STATUS_FAILED, "Файл примерной программы отсутствует")
             await session.commit()
             return
         _, content = await files.read(sample.file_id)
@@ -486,9 +482,7 @@ class SampleAiProcessor:
                     data=data.model_dump(mode="json"),
                 )
             )
-        spec_codes = [
-            program["spec_code"] for program, _ in pairs if program["spec_code"]
-        ]
+        spec_codes = [program["spec_code"] for program, _ in pairs if program["spec_code"]]
         sample.spec_code = spec_codes[0] if spec_codes else None
         # Дисциплина записи — из содержимого файла, а не из рабочей программы.
         first_program, _ = pairs[0]

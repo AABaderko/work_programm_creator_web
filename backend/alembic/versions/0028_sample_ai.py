@@ -1,4 +1,5 @@
 """Настройки ИИ и извлечённые ИИ программы в файлах примерных программ."""
+
 from __future__ import annotations
 
 from collections.abc import Sequence

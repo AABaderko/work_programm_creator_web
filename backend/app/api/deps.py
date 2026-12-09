@@ -260,6 +260,7 @@ async def get_ai_settings_service(
 ) -> AiSettingsService:
     return AiSettingsService(session)
 
+
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
 PositionServiceDep = Annotated[PositionService, Depends(get_position_service)]

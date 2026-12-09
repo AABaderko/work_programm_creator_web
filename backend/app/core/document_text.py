@@ -52,9 +52,7 @@ def _extract_pdf(content: bytes) -> str:
     return _truncate("\n".join(lines))
 
 
-def extract_text(
-    file_name: str, content: bytes, *, preview_pdf: bytes | None = None
-) -> str:
+def extract_text(file_name: str, content: bytes, *, preview_pdf: bytes | None = None) -> str:
     """Текст документа для отправки в ИИ.
 
     DOCX и PDF разбираются напрямую; старый формат .doc разбирается по
@@ -70,9 +68,7 @@ def extract_text(
     elif preview_pdf is not None:
         text = _extract_pdf(preview_pdf)
     else:
-        raise ValidationError(
-            "Не удалось прочитать документ: поддерживаются .doc, .docx и .pdf"
-        )
+        raise ValidationError("Не удалось прочитать документ: поддерживаются .doc, .docx и .pdf")
     if not text.strip():
         raise ValidationError("В документе не найдено текста для обработки ИИ")
     return text

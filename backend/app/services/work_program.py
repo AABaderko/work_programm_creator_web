@@ -332,9 +332,7 @@ def _section_weight(section: SectionWrite | WorkProgramSection) -> int:
     )
 
 
-def _assign_semesters(
-    sections: list[SectionWrite], semesters: list[tuple[int, int]]
-) -> None:
+def _assign_semesters(sections: list[SectionWrite], semesters: list[tuple[int, int]]) -> None:
     """Распределить темы примерной по семестрам дисциплины.
 
     Темы идут в исходном порядке, а семестры назначаются так, чтобы часовая
@@ -855,9 +853,7 @@ class WorkProgramService:
         # Пока ИИ обрабатывает загруженный файл, продвигаться нельзя:
         # данные примерной программы ещё не перенесены.
         if await self._samples.has_processing_for_user(user.id):
-            raise ValidationError(
-                "Дождитесь окончания обработки загруженных примерных программ ИИ"
-            )
+            raise ValidationError("Дождитесь окончания обработки загруженных примерных программ ИИ")
         work_program = await self._load(work_program_id, user, write=True)
         if step != work_program.current_step:
             raise ValidationError(f"Сейчас доступен этап {work_program.current_step}, а не {step}")
@@ -1257,9 +1253,7 @@ class WorkProgramService:
             raise NotFoundError("Файл примерной программы не найден")
         return await self._files.read(file_id)
 
-    async def get_sample_content(
-        self, content_id: uuid.UUID, user: User
-    ) -> SampleContentFullRead:
+    async def get_sample_content(self, content_id: uuid.UUID, user: User) -> SampleContentFullRead:
         """Содержимое программы, извлечённое ИИ из файла примерных программ."""
         content = await self._session.get(SampleProgramContent, content_id)
         if content is None:
@@ -1367,9 +1361,7 @@ class WorkProgramService:
         if sample.status != SAMPLE_STATUS_READY:
             if sample.status == "processing":
                 raise ValidationError("Примерная программа ещё обрабатывается ИИ")
-            raise ValidationError(
-                sample.ai_error or "Примерная программа обработана с ошибкой"
-            )
+            raise ValidationError(sample.ai_error or "Примерная программа обработана с ошибкой")
         if not _content_matches(
             content,
             discipline_code=work_program.discipline.index,

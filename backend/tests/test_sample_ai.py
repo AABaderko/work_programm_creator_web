@@ -361,9 +361,7 @@ async def test_upload_blocks_advance(
     async def no_process(sample_id: uuid.UUID, storage: Any) -> None:
         return None
 
-    monkeypatch.setattr(
-        "app.api.v1.endpoints.work_programs.process_sample", no_process
-    )
+    monkeypatch.setattr("app.api.v1.endpoints.work_programs.process_sample", no_process)
     client = work_program_client
     plan, discipline = await _plan_with_discipline(client, admin_token)
     draft = await _create_draft(client, admin_token, plan, discipline)
@@ -489,9 +487,7 @@ async def test_apply_sample_content_replaces_data(
     assert sections[0]["title"] == "Фонетика"
     assert sections[0]["themes"][0]["title"] == "Тема 1"
     assert sections[0]["themes"][0]["entries"][0]["kind"] == "lecture"
-    competency = next(
-        item for item in detail["competencies"] if item["index"] == "ОК 1"
-    )
+    competency = next(item for item in detail["competencies"] if item["index"] == "ОК 1")
     rows = [row for row in detail["competency_rows"] if row["competency_id"] == competency["id"]]
     assert [(row["kind"], row["text"]) for row in rows] == [
         ("skill", "Уметь читать"),
@@ -777,9 +773,7 @@ async def test_apply_maps_zero_padded_competency_codes(
                 "discipline_code": "ОП.01",
                 "spec_code": "09.02.06",
                 "sections": [],
-                "competencies": [
-                    {"code": "ОК 01", "skills": ["Уметь читать"], "knowledge": []}
-                ],
+                "competencies": [{"code": "ОК 01", "skills": ["Уметь читать"], "knowledge": []}],
                 "assessment": [],
                 "editions": [],
             }
@@ -1072,9 +1066,9 @@ async def test_processor_creates_publications_immediately(
     async with session_maker() as session:
         total = (
             await session.execute(
-                select(func.count()).select_from(Publication).where(
-                    Publication.title.in_(["Учебник", "Грамота.ру"])
-                )
+                select(func.count())
+                .select_from(Publication)
+                .where(Publication.title.in_(["Учебник", "Грамота.ру"]))
             )
         ).scalar_one()
         assert total == 2
@@ -1083,9 +1077,9 @@ async def test_processor_creates_publications_immediately(
         await SampleAiProcessor(session_maker).process(sample_id, storage=file_storage)
         total = (
             await session.execute(
-                select(func.count()).select_from(Publication).where(
-                    Publication.title.in_(["Учебник", "Грамота.ру"])
-                )
+                select(func.count())
+                .select_from(Publication)
+                .where(Publication.title.in_(["Учебник", "Грамота.ру"]))
             )
         ).scalar_one()
         assert total == 2

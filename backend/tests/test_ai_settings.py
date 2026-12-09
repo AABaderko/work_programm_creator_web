@@ -50,9 +50,7 @@ async def test_get_default_settings(client: AsyncClient, admin_token: str) -> No
 
 
 @pytest.mark.asyncio
-async def test_update_settings_keeps_key_untouched(
-    client: AsyncClient, admin_token: str
-) -> None:
+async def test_update_settings_keeps_key_untouched(client: AsyncClient, admin_token: str) -> None:
     first = await client.put(
         API_AI_SETTINGS,
         json={"base_url": "http://ai.local/v1", "api_key": "sk-abc123", "model": "gpt-test"},
@@ -228,8 +226,6 @@ async def test_models_list_from_provider(
     assert captured == {"base_url": "http://form.local/v1", "api_key": "sk-form"}
 
     # Без тела запроса используются сохранённые ссылка и ключ.
-    response = await client.post(
-        f"{API_AI_SETTINGS}/models", headers=auth_headers(admin_token)
-    )
+    response = await client.post(f"{API_AI_SETTINGS}/models", headers=auth_headers(admin_token))
     assert response.status_code == 200, response.text
     assert captured == {"base_url": "http://saved.local/v1", "api_key": "sk-saved"}

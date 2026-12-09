@@ -75,9 +75,7 @@ class SampleProgramRepository:
                     SampleProgram.discipline_code.ilike(pattern),
                 )
             )
-        result = await self._session.execute(
-            statement.order_by(SampleProgram.created_at.desc())
-        )
+        result = await self._session.execute(statement.order_by(SampleProgram.created_at.desc()))
         return list(result.scalars().all())
 
     async def delete(self, sample: SampleProgram) -> None:
