@@ -94,6 +94,8 @@ const workProgram: WorkProgramDetail = {
     practical_components: ['practice'],
     attestation_type: null,
     attestation_type_locked: false,
+    mandatory_diff_credits: false,
+    attestation_rows: [],
     rows: [{ key: 'practice', label: 'Практика', hours: 20 }],
   },
   competency_rows: [],

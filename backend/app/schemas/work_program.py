@@ -110,6 +110,9 @@ class HoursRowRead(BaseModel):
     key: str
     label: str
     hours: int
+    # Источники («лекций», «практических занятий», …), из которых часы
+    # перенесены в дифференцированный зачет.
+    moved_from: list[str] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -123,7 +126,12 @@ class HoursRead(BaseModel):
     attestation_type: AttestationType | None
     # Тип задан учебным планом — редактировать его нельзя.
     attestation_type_locked: bool = False
+    # Переключатель «Обязательные дифференцированные зачеты» из учебного плана.
+    mandatory_diff_credits: bool = True
     rows: list[HoursRowRead]
+    # Промежуточная аттестация, разбитая по типам из учебного плана:
+    # «Промежуточная аттестация (Экзамен)», «Промежуточная аттестация (Зачет)» и т.д.
+    attestation_rows: list[HoursRowRead] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 

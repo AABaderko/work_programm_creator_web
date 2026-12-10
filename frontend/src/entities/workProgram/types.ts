@@ -107,6 +107,8 @@ export interface HoursRow {
   key: string
   label: string
   hours: number
+  /** Источники часов, перенесенных в счет дифференцированного зачета (лекции/практика/лаб.). */
+  moved_from?: string[]
 }
 
 export interface WorkProgramHours {
@@ -116,7 +118,11 @@ export interface WorkProgramHours {
   attestation_type: AttestationType | null
   /** Тип задан учебным планом — редактировать нельзя. */
   attestation_type_locked: boolean
+  /** Переключатель «Обязательные дифференцированные зачеты» из учебного плана. */
+  mandatory_diff_credits: boolean
   rows: HoursRow[]
+  /** Промежуточная аттестация, разбитая по типам из учебного плана. */
+  attestation_rows: HoursRow[]
 }
 
 export interface CompetencyRow {

@@ -60,6 +60,7 @@ interface RemainingRow {
   key: string
   label: string
   hours: number
+  moved_from?: string[]
 }
 
 interface KindHours {
@@ -289,8 +290,7 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
     for (const semester of detail.discipline_semesters) {
       // «Итого» учебного плана — только аудиторные часы; самостоятельная
       // работа хранится отдельно и тоже входит в часы семестра.
-      const audited =
-        semester.theory_hours + semester.practice_hours + semester.lab_hours
+      const audited = semester.theory_hours + semester.practice_hours + semester.lab_hours
       const selfStudy = semester.self_study_hours
       result.set(
         semester.number,
@@ -398,6 +398,21 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
     if (consultations > 0) {
       result.push({ key: 'consultations', label: 'Консультации', hours: consultations })
     }
+    // Промежуточная аттестация разбита по типам учебного плана:
+    // «Промежуточная аттестация (Экзамен)», «Промежуточная аттестация (Зачет)» и т.д.
+    if (detail.hours.attestation_rows.length > 0) {
+      for (const row of detail.hours.attestation_rows) {
+        if (row.hours > 0) {
+          result.push({
+            key: row.key,
+            label: row.label,
+            hours: row.hours,
+            moved_from: row.moved_from,
+          })
+        }
+      }
+      return result
+    }
     const attestation = byKey.get('attestation') ?? 0
     if (attestation > 0) {
       result.push({
@@ -413,6 +428,16 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
     () => remainingRows.reduce((sum, row) => sum + row.hours, 0),
     [remainingRows],
   )
+
+  const movedSources = useMemo(() => {
+    const sources = new Set<string>()
+    for (const row of remainingRows) {
+      for (const source of row.moved_from ?? []) {
+        sources.add(source)
+      }
+    }
+    return Array.from(sources)
+  }, [remainingRows])
 
   const specifiedTotal = themesTotal + remainingTotal
   const requiredTotal = detail.discipline_total_hours
@@ -870,8 +895,7 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
     const acceptsEntries =
       dragging?.kind === 'entry' &&
       !(dragging.sectionKey === section.key && dragging.themeKey === theme.key)
-    const acceptsThemes =
-      dragging?.kind === 'theme' && dragging.sectionKey !== section.key
+    const acceptsThemes = dragging?.kind === 'theme' && dragging.sectionKey !== section.key
     const themeDropKey = `theme:${theme.key}`
     const themeDropActive = isDropActive(themeDropKey)
     const themeDropProps = {
@@ -922,7 +946,10 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                   themeKey: theme.key,
                 })}
                 onDragEnd={handleDragEnd}
-                className={cn('cursor-grab text-muted-foreground active:cursor-grabbing', dragging?.kind === 'theme' && dragging.themeKey === theme.key && 'opacity-40')}
+                className={cn(
+                  'cursor-grab text-muted-foreground active:cursor-grabbing',
+                  dragging?.kind === 'theme' && dragging.themeKey === theme.key && 'opacity-40',
+                )}
                 title="Перетащите тему в другой раздел (можно другого семестра)"
               >
                 <GripVertical className="h-4 w-4" />
@@ -1067,23 +1094,26 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                     entryKey: entry.key,
                   })}
                   onDragEnd={handleDragEnd}
-                  className={cn('mt-1 cursor-grab text-muted-foreground active:cursor-grabbing', dragging?.kind === 'entry' && dragging.entryKey === entry.key && 'opacity-40')}
+                  className={cn(
+                    'mt-1 cursor-grab text-muted-foreground active:cursor-grabbing',
+                    dragging?.kind === 'entry' && dragging.entryKey === entry.key && 'opacity-40',
+                  )}
                   title="Перетащите занятие в другую тему"
                 >
                   <GripVertical className="h-3.5 w-3.5" />
                 </span>
                 <AutoGrowField
-                value={entry.title}
-                placeholder="Название занятия"
-                ariaLabel={`Название занятия: ${label || 'занятие'}`}
-                invalid={unnamed}
-                onChange={(value) =>
-                  updateEntry(section.key, theme.key, entry.key, {
-                    title: value,
-                  })
-                }
+                  value={entry.title}
+                  placeholder="Название занятия"
+                  ariaLabel={`Название занятия: ${label || 'занятие'}`}
+                  invalid={unnamed}
+                  onChange={(value) =>
+                    updateEntry(section.key, theme.key, entry.key, {
+                      title: value,
+                    })
+                  }
                 />
-                </div>
+              </div>
               <span className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 {label}
               </span>
@@ -1326,10 +1356,13 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                         onDragLeave={() => {
                           if (dropHint === `section:${section.key}`) setDropHint(null)
                         }}
-                        onDrop={handleDrop(dragging?.kind === 'theme' && dragging.sectionKey !== section.key, () => {
-                          if (dragging?.kind !== 'theme') return
-                          moveThemeToSection(dragging.sectionKey, dragging.themeKey, section.key)
-                        })}
+                        onDrop={handleDrop(
+                          dragging?.kind === 'theme' && dragging.sectionKey !== section.key,
+                          () => {
+                            if (dragging?.kind !== 'theme') return
+                            moveThemeToSection(dragging.sectionKey, dragging.themeKey, section.key)
+                          },
+                        )}
                         className={cn(
                           isDropActive(`section:${section.key}`) &&
                             'bg-primary/10 ring-2 ring-inset ring-primary/70',
@@ -1361,7 +1394,12 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                                 sectionKey: section.key,
                               })}
                               onDragEnd={handleDragEnd}
-                              className={cn('mt-1.5 cursor-grab text-muted-foreground active:cursor-grabbing', dragging?.kind === 'section' && dragging.sectionKey === section.key && 'opacity-40')}
+                              className={cn(
+                                'mt-1.5 cursor-grab text-muted-foreground active:cursor-grabbing',
+                                dragging?.kind === 'section' &&
+                                  dragging.sectionKey === section.key &&
+                                  'opacity-40',
+                              )}
                               title="Перетащите раздел в другой семестр"
                             >
                               <GripVertical className="h-4 w-4" />
@@ -1422,7 +1460,7 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                       {sectionCollapsed ? null : (
                         <>
                           {section.themes.map((theme) => renderTheme(section, theme))}
-                                                    <TableRow
+                          <TableRow
                             onDragOver={handleDragOver(
                               `add-theme:${section.key}`,
                               acceptsThemesForSection,
@@ -1432,7 +1470,11 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                             }}
                             onDrop={handleDrop(acceptsThemesForSection, () => {
                               if (dragging?.kind !== 'theme') return
-                              moveThemeToSection(dragging.sectionKey, dragging.themeKey, section.key)
+                              moveThemeToSection(
+                                dragging.sectionKey,
+                                dragging.themeKey,
+                                section.key,
+                              )
                             })}
                             className={cn(
                               isDropActive(`add-theme:${section.key}`) &&
@@ -1490,6 +1532,14 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                 <TableRow key={row.key}>
                   <TableCell colSpan={2} className="font-semibold">
                     {row.label}
+                    {(row.moved_from?.length ?? 0) > 0 ? (
+                      <span
+                        className="cursor-help align-super text-[10px] font-bold text-muted-foreground"
+                        title={`Часы перенесены из ${(row.moved_from ?? []).join(', ')} в счет дифференцированного зачета`}
+                      >
+                        {' '}*
+                      </span>
+                    ) : null}
                   </TableCell>
                   <TableCell className="font-semibold">{row.hours}</TableCell>
                   <TableCell />
@@ -1506,6 +1556,16 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
           </TableRow>
         </TableBody>
       </Table>
+
+      {movedSources.length > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          <span className="font-semibold" aria-hidden="true">
+            *
+          </span>{' '}
+          Часы перенесены из {movedSources.join(', ')} в счет дифференцированного зачета (когда
+          часы аттестации не указаны в учебном плане).
+        </p>
+      ) : null}
 
       {groups.some((group) => group.sections.length > 0) ? (
         <div className="flex flex-wrap gap-2">

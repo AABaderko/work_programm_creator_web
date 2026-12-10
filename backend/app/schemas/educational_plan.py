@@ -27,6 +27,8 @@ class EducationalPlanCreate(BaseModel):
     document_type: Literal["спо", "нпо"] = "спо"
     program_kind: Literal["профессия", "специальность"] = "специальность"
     ed_form: Literal["очная", "заочная"]
+    # Переключатель «Обязательные дифференцированные зачеты».
+    mandatory_diff_credits: bool = True
     year_begin: int = Field(ge=1900, le=2100)
     fgos_number: PlanNumber | None = None
     fgos_date: date | None = None
@@ -48,6 +50,7 @@ class EducationalPlanUpdate(BaseModel):
     program_kind: Literal["профессия", "специальность"] | None = None
     ed_form: Literal["очная", "заочная"] | None = None
     year_begin: int | None = Field(default=None, ge=1900, le=2100)
+    mandatory_diff_credits: bool | None = None
     fgos_number: PlanNumber | None = None
     fgos_date: date | None = None
     ratif_number: PlanNumber | None = None
@@ -71,6 +74,7 @@ class EducationalPlanRead(BaseModel):
     program_kind: Literal["профессия", "специальность"]
     ed_form: str
     year_begin: int
+    mandatory_diff_credits: bool
     fgos_number: str | None
     fgos_date: date | None
     ratif_number: str | None

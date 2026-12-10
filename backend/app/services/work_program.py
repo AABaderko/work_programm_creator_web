@@ -15,7 +15,15 @@ from app.core.bibliography import build_reference, sort_publications
 from app.core.competency_text import normalize_competency_name
 from app.core.docx_renderer import DocxTemplateRenderer
 from app.core.exceptions import ForbiddenError, NotFoundError, ValidationError
-from app.core.plan_constants import PROGRAM_KIND_PROFESSION, PROGRAM_KIND_SPECIALTY
+from app.core.plan_constants import (
+    ATTESTATION_CONTROL_TYPES,
+    CONTROL_TYPES,
+    COURSE_PROJECT_CONTROL_TYPES,
+    DIFF_CREDIT_CONTROL_TYPE,
+    DIFF_CREDIT_LECTURE_HOURS,
+    PROGRAM_KIND_PROFESSION,
+    PROGRAM_KIND_SPECIALTY,
+)
 from app.core.practical_components import (
     DEFAULT_PRACTICAL_COMPONENTS,
     HOUR_COMPONENT_CODES,
@@ -233,8 +241,150 @@ def _content_matches(
     return not spec_mismatch
 
 
+def _attestation_type_label(control_type: int) -> str | None:
+    """Название типа аттестации для строки «Промежуточная аттестация (…)»."""
+    if control_type in COURSE_PROJECT_CONTROL_TYPES:
+        return None
+    return CONTROL_TYPES.get(control_type)
+
+
+# Поля семестра, из которых берутся часы для дифференцированного зачета:
+# сначала лекционные, при их отсутствии — практические, затем лабораторные.
+_DIFF_CREDIT_SOURCE_FIELDS: tuple[str, ...] = ("lecture_hours", "practice_hours", "lab_hours")
+# Названия источников для подсказки «Часы перенесены из …».
+_DIFF_CREDIT_SOURCE_LABELS: dict[str, str] = {
+    "lecture_hours": "лекций",
+    "practice_hours": "практических занятий",
+    "lab_hours": "лабораторных работ",
+}
+
+
+def _diff_credit_sources(
+    discipline: Discipline,
+    controls: list[DisciplineControl],
+    mandatory_diff_credits: bool,
+) -> dict[str, int]:
+    """Часы, перешедшие в дифференцированный зачет, по полю-источнику семестра.
+
+    Переключатель «Обязательные дифференцированные зачеты» работает, только
+    если часы промежуточной аттестации в плане не указаны: в семестре с диф
+    зачетом сначала берутся два часа лекционных занятий, при их отсутствии —
+    практических, затем лабораторных.
+    """
+    if not mandatory_diff_credits:
+        return {}
+    semester_by_id = {semester.id: semester for semester in discipline.semesters}
+    diff_semesters: dict[uuid.UUID, DisciplineSemester] = {}
+    for control in controls:
+        if control.control_type != DIFF_CREDIT_CONTROL_TYPE:
+            continue
+        semester = semester_by_id.get(control.semester_id)
+        if semester is None or int(semester.attestation_hours or 0) > 0:
+            continue
+        diff_semesters.setdefault(semester.id, semester)
+    moved_by_field: dict[str, int] = defaultdict(int)
+    for semester in sorted(diff_semesters.values(), key=lambda item: item.number):
+        for field in _DIFF_CREDIT_SOURCE_FIELDS:
+            available = int(getattr(semester, field) or 0)
+            if available > 0:
+                moved_by_field[field] += min(DIFF_CREDIT_LECTURE_HOURS, available)
+                break
+    return dict(moved_by_field)
+
+
+def _attestation_split(
+    discipline: Discipline,
+    controls: list[DisciplineControl],
+    mandatory_diff_credits: bool,
+    attestation_total: int,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Промежуточная аттестация, разбитая по типам из учебного плана.
+
+    Общее количество часов аттестации распределяется по типам из промежуточной
+    аттестации плана («Экзамен», «Зачет», «Дифференцированный зачет», …) и
+    возвращается строками вида «Промежуточная аттестация (Экзамен)». Типы
+    курсового проектирования (проект, работа) к часам аттестации не относятся.
+
+    Если переключатель «Обязательные дифференцированные зачеты» включен и часы
+    аттестации в учебном плане не указаны, то в семестре с дифференцированным
+    зачетом последняя лекция идет в счет диф зачета (при отсутствии лекционных
+    часов — практические или лабораторные): ее часы переходят в аттестацию.
+    Строки аттестации, созданные из перенесенных часов, получают `moved_from` —
+    названия источников («лекций», «практических занятий», …). Возвращает
+    строки аттестации и часы по полям-источникам, перешедшие в диф зачет.
+    """
+    semester_by_id = {semester.id: semester for semester in discipline.semesters}
+    types_by_semester: dict[int, set[int]] = defaultdict(set)
+    for control in controls:
+        semester = semester_by_id.get(control.semester_id)
+        if semester is None:
+            continue
+        if _attestation_type_label(control.control_type) is None:
+            continue
+        types_by_semester[semester.number].add(control.control_type)
+
+    hours_by_type: dict[int, int] = defaultdict(int)
+    found_types: set[int] = set()
+    for types in types_by_semester.values():
+        found_types.update(types)
+    for control_type in found_types:
+        hours_by_type[control_type] = 0
+    moved_from_by_type: dict[int, list[str]] = defaultdict(list)
+    moved_by_field: dict[str, int] = {}
+    if attestation_total > 0:
+        # Часы указаны в плане — перенос из занятий не применяется.
+        semester_hours = {
+            semester.number: int(semester.attestation_hours or 0)
+            for semester in discipline.semesters
+        }
+        if sum(semester_hours.values()) == attestation_total:
+            # Часы семестров сходятся с общим количеством — распределяем по семестрам.
+            for number, hours in semester_hours.items():
+                semester_types = sorted(types_by_semester.get(number, set()))
+                if not semester_types or hours <= 0:
+                    continue
+                share, extra = divmod(hours, len(semester_types))
+                for position, control_type in enumerate(semester_types):
+                    hours_by_type[control_type] += share + (1 if position < extra else 0)
+        else:
+            ordered_types = sorted(found_types)
+            if ordered_types:
+                share, extra = divmod(attestation_total, len(ordered_types))
+                for position, control_type in enumerate(ordered_types):
+                    hours_by_type[control_type] += share + (1 if position < extra else 0)
+    else:
+        # Часов аттестации в плане не указано: последняя лекция семестра
+        # с дифференцированным зачетом идет в счет диф зачета.
+        moved_by_field = _diff_credit_sources(discipline, controls, mandatory_diff_credits)
+        moved_total = sum(moved_by_field.values())
+        if moved_total > 0 and DIFF_CREDIT_CONTROL_TYPE in found_types:
+            hours_by_type[DIFF_CREDIT_CONTROL_TYPE] += moved_total
+            moved_from_by_type[DIFF_CREDIT_CONTROL_TYPE] = [
+                _DIFF_CREDIT_SOURCE_LABELS[field]
+                for field in _DIFF_CREDIT_SOURCE_FIELDS
+                if field in moved_by_field
+            ]
+
+    rows = [
+        {
+            "key": f"attestation_{control_type}",
+            "label": f"Промежуточная аттестация ({_attestation_type_label(control_type)})",
+            "hours": hours_by_type[control_type],
+            "moved_from": moved_from_by_type.get(control_type, []),
+        }
+        for control_type in ATTESTATION_CONTROL_TYPES
+        if control_type in hours_by_type
+    ]
+    return rows, moved_by_field
+
+
 def _hour_defaults(discipline: Discipline) -> dict[str, Any]:
-    """Часы по умолчанию из учебного плана и правила практической подготовки."""
+    """Часы по умолчанию из учебного плана и правила практической подготовки.
+
+    Часы хранятся как в учебном плане; разбивку аттестации по типам и перенос
+    последней лекции в дифференцированный зачет делает `_read_hours` —
+    так переключатель плана применяется к существующим программам.
+    """
     rows: list[dict[str, Any]] = []
     for key, field in _DISCIPLINE_HOUR_FIELDS.items():
         if key == "mandatory":
@@ -445,7 +595,10 @@ def _numbering(
 
 
 def _remaining_hours(hours: HoursRead) -> list[tuple[str, str, int]]:
-    """Оставшиеся часы семестра: курсовое проектирование, консультации, аттестация."""
+    """Оставшиеся часы семестра: курсовое проектирование, консультации, аттестация.
+
+    Аттестация разбивается по типам из учебного плана, если он указан.
+    """
     by_key = {row.key: int(row.hours or 0) for row in hours.rows}
     result: list[tuple[str, str, int]] = []
     course_project = by_key.get("course_project", 0)
@@ -455,10 +608,35 @@ def _remaining_hours(hours: HoursRead) -> list[tuple[str, str, int]]:
     consultations = by_key.get("consultations", 0)
     if consultations > 0:
         result.append(("consultations", "Консультации", consultations))
+    if hours.attestation_rows:
+        for row in hours.attestation_rows:
+            if row.hours > 0:
+                result.append((row.key, row.label, row.hours))
+        return result
     attestation = by_key.get("attestation", 0)
     if attestation > 0:
         result.append(("attestation", "Промежуточная аттестация", attestation))
     return result
+
+
+def _hours_context_rows(hours: HoursRead) -> list[dict[str, Any]]:
+    """Строки часов для документа: аттестация разбивается по типам из плана.
+
+    Служебный признак `moved_from` в документ не попадает.
+    """
+    rows: list[dict[str, Any]] = []
+    for row in sorted(hours.rows, key=lambda item: _hour_row_rank(item.key)):
+        if row.hours <= 0:
+            continue
+        if row.key == "attestation" and hours.attestation_rows:
+            rows.extend(
+                item.model_dump(exclude={"moved_from"})
+                for item in hours.attestation_rows
+                if item.hours > 0
+            )
+        else:
+            rows.append(row.model_dump(exclude={"moved_from"}))
+    return rows
 
 
 def _thematic_totals(work_program: WorkProgram, hours: HoursRead) -> tuple[int, int]:
@@ -876,7 +1054,7 @@ class WorkProgramService:
         self, work_program: WorkProgram, *, for_generation: bool = False
     ) -> list[ValidationItemRead]:
         errors: list[ValidationItemRead] = []
-        hours = self._read_hours(work_program)
+        hours = await self._read_hours(work_program)
         discipline = work_program.discipline
 
         if not work_program.verified:
@@ -922,8 +1100,8 @@ class WorkProgramService:
                 ValidationItemRead(
                     step=4,
                     message=(
-                        "Укажите вид промежуточной аттестации для курсового проекта: "
-                        "проект или работа"
+                        "Укажите вид работы для курсового проектирования: "
+                        "курсовой проект или курсовая работа"
                     ),
                 )
             )
@@ -1064,10 +1242,26 @@ class WorkProgramService:
             return total
         return total + self_study
 
-    def _read_hours(self, work_program: WorkProgram) -> HoursRead:
-        """Часы для UI: все виды работ, включая нулевые значения."""
+    async def _read_hours(
+        self,
+        work_program: WorkProgram,
+        controls: list[DisciplineControl] | None = None,
+    ) -> HoursRead:
+        """Часы для UI: все виды работ, включая нулевые значения.
+
+        Аттестация пересчитывается из учебного плана: разбивается по типам
+        промежуточной аттестации, а при включенном переключателе «Обязательные
+        дифференцированные зачеты» и не указанных в плане часах аттестации
+        последняя лекция семестра идет в счет диф зачета.
+        """
         data = work_program.hours or {}
         discipline = work_program.discipline
+        plan = await self._plans.get_by_id(work_program.plan_id)
+        mandatory_diff_credits = bool(plan.mandatory_diff_credits) if plan is not None else True
+        if controls is None:
+            controls = await self._controls.list_by_owner(work_program.discipline_id, 0, 100)
+        attestation_type = data.get("attestation_type")
+        attestation_type = attestation_type if attestation_type in ("проект", "работа") else None
         defaults = _hour_defaults(discipline)
         raw_rows = data.get("rows")
         stored: dict[str, int] = {}
@@ -1077,6 +1271,26 @@ class WorkProgramService:
                     stored[str(row.get("key"))] = int(row.get("hours", 0))
         if not stored:
             stored = {str(row["key"]): int(row["hours"]) for row in defaults["rows"]}
+        # Итог аттестации: значение из учебного плана; если план часов не указывает,
+        # берутся часы занятий, перешедшие в диф зачет.
+        discipline_attestation = int(discipline.attestation_hours or 0)
+        if discipline_attestation > 0:
+            attestation_total = discipline_attestation
+            attestation_raw, moved_by_field = _attestation_split(
+                discipline, controls, mandatory_diff_credits, attestation_total
+            )
+        else:
+            attestation_raw, moved_by_field = _attestation_split(
+                discipline, controls, mandatory_diff_credits, 0
+            )
+            moved_total = sum(moved_by_field.values())
+            attestation_total = max(int(stored.get("attestation", 0) or 0), moved_total)
+            if attestation_total > moved_total:
+                # Сохранённые пользователем часы аттестации приоритетнее переноса.
+                attestation_raw, moved_by_field = _attestation_split(
+                    discipline, controls, mandatory_diff_credits, attestation_total
+                )
+        attestation_rows = [HoursRowRead(**row) for row in attestation_raw]
         rows: list[HoursRowRead] = []
         for key in HOUR_COMPONENT_CODES:
             if key == "mandatory":
@@ -1086,8 +1300,22 @@ class WorkProgramService:
                 continue
             field = _DISCIPLINE_HOUR_FIELDS.get(key)
             fallback = getattr(discipline, field, 0) if field else 0
-            hours = stored.get(key, int(fallback or 0))
-            rows.append(HoursRowRead(key=key, label=label, hours=int(hours)))
+            hours_value = stored.get(key, int(fallback or 0))
+            if key == "attestation":
+                hours_value = attestation_total
+            elif key == "theory":
+                # Лекционные часы, перешедшие в диф зачет, уходят из теории.
+                moved = moved_by_field.get("lecture_hours", 0)
+                if moved > 0:
+                    hours_value = max(0, int(fallback or 0) - moved)
+            elif field in ("practice_hours", "lab_hours"):
+                # Часы, перешедшие в диф зачет, уходят из своего источника.
+                moved = moved_by_field.get(field, 0)
+                if moved > 0:
+                    hours_value = max(0, int(fallback or 0) - moved)
+            if key == "course_project":
+                label = _COURSE_PROJECT_LABELS.get(attestation_type, label)
+            rows.append(HoursRowRead(key=key, label=label, hours=int(hours_value)))
         components = data.get("practical_components")
         practical_components = (
             [str(item) for item in components]
@@ -1095,13 +1323,14 @@ class WorkProgramService:
             else list(DEFAULT_PRACTICAL_COMPONENTS)
         )
         practice_total = sum(row.hours for row in rows if row.key in set(practical_components))
-        attestation_type = data.get("attestation_type")
         return HoursRead(
             total_max=int(data.get("total_max", defaults["total_max"])),
             practice_total=practice_total,
             practical_components=practical_components,
-            attestation_type=attestation_type if attestation_type in ("проект", "работа") else None,
+            attestation_type=attestation_type,
+            mandatory_diff_credits=mandatory_diff_credits,
             rows=rows,
+            attestation_rows=attestation_rows,
         )
 
     # ------------------------------------------------------------------ примерные программы
@@ -1593,7 +1822,8 @@ class WorkProgramService:
             }
 
         author = work_program.created_by
-        hours = self._read_hours(work_program)
+        controls = await self._controls.list_by_owner(work_program.discipline_id, 0, 100)
+        hours = await self._read_hours(work_program, controls)
         rows_by_competency: dict[uuid.UUID, dict[str, list[dict[str, object]]]] = defaultdict(
             lambda: {"skill": [], "knowledge": []}
         )
@@ -1723,11 +1953,7 @@ class WorkProgramService:
                 "total_max": hours.total_max,
                 "practice_total": hours.practice_total,
                 "attestation_type": hours.attestation_type,
-                "rows": [
-                    row.model_dump()
-                    for row in sorted(hours.rows, key=lambda item: _hour_row_rank(item.key))
-                    if row.hours > 0
-                ],
+                "rows": _hours_context_rows(hours),
                 "practical_components": hours.practical_components,
             },
             "themes": self._docx_theme_rows(work_program, hours, theme_competency_codes),
@@ -1944,9 +2170,9 @@ class WorkProgramService:
     async def to_detail(
         self, work_program: WorkProgram, user: User | None = None
     ) -> WorkProgramDetail:
-        hours = self._read_hours(work_program)
         # Тип аттестации из учебного плана нельзя менять в программе.
         controls = await self._controls.list_by_owner(work_program.discipline_id, 0, 100)
+        hours = await self._read_hours(work_program, controls)
         hours.attestation_type_locked = _attestation_type_from_controls(controls) is not None
         semesters = sorted(work_program.discipline.semesters, key=lambda item: item.number)
         competencies = await self._competencies.list_for_discipline(work_program.discipline_id)

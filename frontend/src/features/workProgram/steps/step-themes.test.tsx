@@ -36,6 +36,8 @@ const detail: WorkProgramDetail = {
     practical_components: [],
     attestation_type: null,
     attestation_type_locked: false,
+    mandatory_diff_credits: false,
+    attestation_rows: [],
     rows: [],
   },
   competency_rows: [],
@@ -285,6 +287,32 @@ describe('StepThemes', () => {
     render(<StepThemes detail={withRemaining} save={vi.fn()} reportErrors={vi.fn()} />)
 
     // 84 всего − 12 на консультации и аттестацию = 72 часа, которые можно задать темам.
+    expect(screen.getByText('Задано по темам: 10 ч из 72 ч')).toBeInTheDocument()
+  })
+
+  it('показывает промежуточную аттестацию, разбитую по типам учебного плана', () => {
+    const withSplit: WorkProgramDetail = {
+      ...withPractice,
+      hours: {
+        ...withPractice.hours,
+        rows: [{ key: 'attestation', label: 'Промежуточная аттестация', hours: 12 }],
+        attestation_rows: [
+          { key: 'attestation_1', label: 'Промежуточная аттестация (Экзамен)', hours: 6 },
+          {
+            key: 'attestation_3',
+            label: 'Промежуточная аттестация (Дифференцированный зачет)',
+            hours: 6,
+          },
+        ],
+      },
+    }
+    render(<StepThemes detail={withSplit} save={vi.fn()} reportErrors={vi.fn()} />)
+
+    expect(screen.getByText('Промежуточная аттестация (Экзамен)')).toBeInTheDocument()
+    expect(
+      screen.getByText('Промежуточная аттестация (Дифференцированный зачет)'),
+    ).toBeInTheDocument()
+    // 84 всего − 12 на аттестацию по типам = 72 часа, которые можно задать темам.
     expect(screen.getByText('Задано по темам: 10 ч из 72 ч')).toBeInTheDocument()
   })
 

@@ -6,6 +6,7 @@ import { AuditoriumsSection } from '@/features/plans/auditoriums-section'
 import { CompetenciesSection } from '@/features/plans/competencies-section'
 import { DisciplineCompetenciesSection } from '@/features/plans/discipline-competencies-section'
 import { DisciplineControlsSection } from '@/features/plans/discipline-controls-section'
+import { DiffCreditsSwitch } from '@/features/plans/diff-credits-switch'
 import { DisciplineSemestersSection } from '@/features/plans/discipline-semesters-section'
 import { DisciplinesSection } from '@/features/plans/disciplines-section'
 import { DownloadPlanFileButton } from '@/features/plans/download-plan-file-button'
@@ -114,6 +115,7 @@ export default function EducationalPlanDetailPage(): JSX.Element {
         plan={plan}
         actions={
           <>
+            {canManage ? <DiffCreditsSwitch plan={plan} /> : null}
             {plan.file_id ? (
               <DownloadPlanFileButton planId={plan.id} fileName={plan.file_name} />
             ) : null}

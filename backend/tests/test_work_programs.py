@@ -554,9 +554,22 @@ async def test_generate_after_all_steps(
     assert section_row["merge_columns"] == 2
     assert section_row["bold_cells"] == [0, 1]
     attestation_row = next(
-        row for row in context_themes if row["name"] == "Промежуточная аттестация"
+        row for row in context_themes if row["name"] == "Промежуточная аттестация (Экзамен)"
     )
     assert attestation_row["merge_columns"] == 2
+    # Аттестация разбита по типам из учебного плана: экзамен и зачет.
+    attestation_names = [
+        row["name"] for row in context_themes if row["name"].startswith("Промежуточная аттестация")
+    ]
+    assert attestation_names == [
+        "Промежуточная аттестация (Экзамен)",
+        "Промежуточная аттестация (Зачет)",
+    ]
+    assert all(
+        row["merge_columns"] == 2
+        for row in context_themes
+        if row["name"].startswith("Промежуточная аттестация")
+    )
     total_row = next(row for row in context_themes if row["name"] == "Всего")
     assert total_row["total_hours"] == 84
     assert total_row["merge_columns"] == 2
@@ -1106,6 +1119,184 @@ async def test_attestation_type_locked_by_plan(
 
     assert draft["hours"]["attestation_type"] == "работа"
     assert draft["hours"]["attestation_type_locked"] is True
+
+
+DIFF_XML = """<?xml version="1.0" encoding="utf-8"?>
+<Document type="РУП СПО" OST="4" FGOS4="True" LastWrite="16.06.2026 16:52:13">
+  <Title spec_shifr="09.02.77" spec_name="Дифф дисциплина" RYP_number="521"
+         GOS_date="10.07.2023 0:00:00" year_begin="2026" ed_form="Очная">
+    <Ratif RatifDocNum="4" RatifDate="25.05.2026" WhoRatif="ЦМК" />
+  </Title>
+  <Plan>
+    <block code="2" index="ОП" name="ОБЩЕОБРАЗОВАТЕЛЬНАЯ ПОДГОТОВКА">
+      <disc index="ОП.01" name="Дифф дисциплина" o_maxN="50" itogo_oN="50" itogo_teory="30"
+            Cmptns="1">
+        <semesters_info>
+          <semester num="1" itogo="50" lect="30" pr="20">
+            <control ID="3" complete="1" />
+          </semester>
+        </semesters_info>
+      </disc>
+    </block>
+  </Plan>
+  <Competences>
+    <item code="1" index="ОК 1" name="Выбирать способы решения задач" />
+  </Competences>
+</Document>
+"""
+
+
+async def test_attestation_split_by_control_type(
+    work_program_client: AsyncClient, admin_token: str
+) -> None:
+    """Промежуточная аттестация разбивается по типам из учебного плана."""
+    plan, discipline = await _plan_with_discipline(work_program_client, admin_token)
+    draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+
+    # Часы аттестации в плане указаны только по семестрам (6 + 6), без итога.
+    assert draft["hours"]["mandatory_diff_credits"] is True
+    assert draft["hours"]["attestation_rows"] == [
+        {
+            "key": "attestation_1",
+            "label": "Промежуточная аттестация (Экзамен)",
+            "hours": 0,
+            "moved_from": [],
+        },
+        {
+            "key": "attestation_2",
+            "label": "Промежуточная аттестация (Зачет)",
+            "hours": 0,
+            "moved_from": [],
+        },
+    ]
+
+    # После сохранения часов аттестации они распределяются по типам семестров.
+    detail = await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {
+            "hours": {
+                "total_max": 84,
+                "practical_components": ["practice"],
+                "attestation_type": None,
+                "rows": [
+                    {"key": "attestation", "label": "Промежуточная аттестация", "hours": 12},
+                ],
+            }
+        },
+    )
+    assert detail["hours"]["attestation_rows"] == [
+        {
+            "key": "attestation_1",
+            "label": "Промежуточная аттестация (Экзамен)",
+            "hours": 6,
+            "moved_from": [],
+        },
+        {
+            "key": "attestation_2",
+            "label": "Промежуточная аттестация (Зачет)",
+            "hours": 6,
+            "moved_from": [],
+        },
+    ]
+
+
+async def test_diff_credit_takes_last_lecture_hours(
+    work_program_client: AsyncClient, admin_token: str
+) -> None:
+    """Переключатель «Обязательные дифференцированные зачеты»: последняя лекция в счет диф зачета.
+
+    Часы промежуточной аттестации в плане не указаны, в семестре стоит
+    дифференцированный зачет: два часа последней лекции переходят из теории
+    в аттестацию. Выключение переключателя возвращает часы в лекции.
+    """
+    plan, discipline = await _plan_with_discipline(
+        work_program_client,
+        admin_token,
+        xml=DIFF_XML,
+        file_name="группа 958_дифф зачет.osf",
+    )
+    draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+    hours = draft["hours"]
+
+    # Часы аттестации в плане не указаны — работает переключатель (включен по умолчанию).
+    assert hours["mandatory_diff_credits"] is True
+    assert hours["attestation_rows"] == [
+        {
+            "key": "attestation_3",
+            "label": "Промежуточная аттестация (Дифференцированный зачет)",
+            "hours": 2,
+            "moved_from": ["лекций"],
+        }
+    ]
+    by_key = {row["key"]: row["hours"] for row in hours["rows"]}
+    assert by_key["attestation"] == 2
+    assert by_key["theory"] == 28
+
+    # Выключаем переключатель на учебном плане — часы возвращаются в лекции.
+    updated = await work_program_client.patch(
+        f"{API_PREFIX}/educational-plans/{plan['id']}",
+        json={"mandatory_diff_credits": False},
+        headers=auth_headers(admin_token),
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["mandatory_diff_credits"] is False
+
+    detail = await work_program_client.get(
+        f"{API_PREFIX}/work-programs/{draft['id']}", headers=auth_headers(admin_token)
+    )
+    assert detail.status_code == 200, detail.text
+    hours = detail.json()["hours"]
+    assert hours["mandatory_diff_credits"] is False
+    assert hours["attestation_rows"] == [
+        {
+            "key": "attestation_3",
+            "label": "Промежуточная аттестация (Дифференцированный зачет)",
+            "hours": 0,
+            "moved_from": [],
+        }
+    ]
+    by_key = {row["key"]: row["hours"] for row in hours["rows"]}
+    assert by_key["attestation"] == 0
+    assert by_key["theory"] == 30
+
+
+DIFF_NO_LECTURE_XML = DIFF_XML.replace(
+    '<semester num="1" itogo="50" lect="30" pr="20">',
+    '<semester num="1" itogo="50" pr="30" lab="10">',
+).replace(
+    'itogo_teory="30"',
+    'itogo_pract="30" itogo_lab="10"',
+)
+
+
+async def test_diff_credit_falls_back_to_practice_hours(
+    work_program_client: AsyncClient, admin_token: str
+) -> None:
+    """Если лекционных часов нет, часы диф зачета берутся из практических."""
+    plan, discipline = await _plan_with_discipline(
+        work_program_client,
+        admin_token,
+        xml=DIFF_NO_LECTURE_XML,
+        file_name="группа 959_дифф зачет без лекций.osf",
+    )
+    draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+    hours = draft["hours"]
+
+    assert hours["attestation_rows"] == [
+        {
+            "key": "attestation_3",
+            "label": "Промежуточная аттестация (Дифференцированный зачет)",
+            "hours": 2,
+            "moved_from": ["практических занятий"],
+        }
+    ]
+    by_key = {row["key"]: row["hours"] for row in hours["rows"]}
+    assert by_key["attestation"] == 2
+    # Часов лекций нет — перенос из практических занятий.
+    assert by_key["practice"] == 28
+    assert by_key["lab"] == 10
 
 
 async def test_sections_numbering_and_entry_hours(

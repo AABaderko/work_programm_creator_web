@@ -15,6 +15,7 @@ const plan: EducationalPlan = {
   program_kind: 'специальность',
   ed_form: 'очная',
   year_begin: 2026,
+  mandatory_diff_credits: true,
   fgos_number: '519',
   fgos_date: '2023-07-10T00:00:00Z',
   ratif_number: '4',

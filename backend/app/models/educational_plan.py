@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Uuid, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Uuid, func, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.plan_constants import DOCUMENT_TYPE_SPO, PROGRAM_KIND_SPECIALTY
@@ -37,6 +37,12 @@ class EducationalPlan(Base):
     )
     program_kind: Mapped[str] = mapped_column(
         String(20), nullable=False, default=PROGRAM_KIND_SPECIALTY
+    )
+    # Переключатель «Обязательные дифференцированные зачеты»: если включен,
+    # последняя лекция семестра идет в счет дифференцированного зачета,
+    # когда часы аттестации в плане не указаны.
+    mandatory_diff_credits: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
     )
     ed_form: Mapped[str] = mapped_column(String(20), nullable=False)
     year_begin: Mapped[int] = mapped_column(Integer, nullable=False)

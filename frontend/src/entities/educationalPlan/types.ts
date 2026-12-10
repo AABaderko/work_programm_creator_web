@@ -18,6 +18,8 @@ export interface EducationalPlan {
   program_kind: ProgramKind
   ed_form: string
   year_begin: number
+  /** Переключатель «Обязательные дифференцированные зачеты» (по умолчанию включен). */
+  mandatory_diff_credits: boolean
   fgos_number: string | null
   fgos_date: string | null
   ratif_number: string | null
@@ -49,6 +51,7 @@ export interface CreateEducationalPlanRequest {
   program_kind: ProgramKind
   ed_form: EducationForm
   year_begin: number
+  mandatory_diff_credits?: boolean
   fgos_number?: string | null
   fgos_date?: string | null
   ratif_number?: string | null
@@ -65,6 +68,7 @@ export interface UpdateEducationalPlanRequest {
   program_kind?: ProgramKind
   ed_form?: EducationForm
   year_begin?: number
+  mandatory_diff_credits?: boolean
   fgos_number?: string | null
   fgos_date?: string | null
   ratif_number?: string | null
