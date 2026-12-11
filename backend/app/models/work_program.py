@@ -46,6 +46,7 @@ THEME_ENTRY_LECTURE = "lecture"
 THEME_ENTRY_PRACTICE = "practice"
 THEME_ENTRY_LAB = "lab"
 THEME_ENTRY_SELF_STUDY = "self_study"
+THEME_ENTRY_INDIVIDUAL_PROJECT = "individual_project"
 
 
 class SampleProgram(Base):

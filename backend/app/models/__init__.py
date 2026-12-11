@@ -19,6 +19,7 @@ from app.models.practice import Practice, PracticeCompetency, PracticeSemester
 from app.models.publication import Publication
 from app.models.role import Role
 from app.models.sample_program_content import SampleProgramContent
+from app.models.site_appearance import SiteAppearance
 from app.models.specialty_department import SpecialtyDepartment
 from app.models.stored_file import StoredFile
 from app.models.user import User
@@ -57,6 +58,7 @@ __all__ = [
     "Role",
     "SampleProgram",
     "SampleProgramContent",
+    "SiteAppearance",
     "SpecialtyDepartment",
     "StoredFile",
     "User",

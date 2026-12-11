@@ -41,6 +41,7 @@ from app.models.work_program import (
     ASSESSMENT_SECTION_KNOWLEDGE,
     ASSESSMENT_SECTION_SKILLS,
     THEME_ENTRY_CONTENT,
+    THEME_ENTRY_INDIVIDUAL_PROJECT,
     THEME_ENTRY_LAB,
     THEME_ENTRY_LECTURE,
     THEME_ENTRY_PRACTICE,
@@ -259,17 +260,16 @@ _DIFF_CREDIT_SOURCE_LABELS: dict[str, str] = {
 }
 
 
-def _diff_credit_sources(
+def _diff_credit_moves_by_semester(
     discipline: Discipline,
     controls: list[DisciplineControl],
     mandatory_diff_credits: bool,
-) -> dict[str, int]:
-    """Часы, перешедшие в дифференцированный зачет, по полю-источнику семестра.
+) -> dict[uuid.UUID, dict[str, int]]:
+    """Часы, перенесенные в диф. зачет, по семестрам и полям-источникам.
 
-    Переключатель «Обязательные дифференцированные зачеты» работает, только
-    если часы промежуточной аттестации в плане не указаны: в семестре с диф
-    зачетом сначала берутся два часа лекционных занятий, при их отсутствии —
-    практических, затем лабораторных.
+    Работает только если часы промежуточной аттестации в плане не указаны:
+    в семестре с диф. зачетом сначала берутся часы из лекций, при их отсутствии
+    — из практических, затем лабораторных. Возвращает {semester_id: {field: hours}}.
     """
     if not mandatory_diff_credits:
         return {}
@@ -282,13 +282,27 @@ def _diff_credit_sources(
         if semester is None or int(semester.attestation_hours or 0) > 0:
             continue
         diff_semesters.setdefault(semester.id, semester)
-    moved_by_field: dict[str, int] = defaultdict(int)
+    result: dict[uuid.UUID, dict[str, int]] = {}
     for semester in sorted(diff_semesters.values(), key=lambda item: item.number):
         for field in _DIFF_CREDIT_SOURCE_FIELDS:
             available = int(getattr(semester, field) or 0)
             if available > 0:
-                moved_by_field[field] += min(DIFF_CREDIT_LECTURE_HOURS, available)
+                result[semester.id] = {field: min(DIFF_CREDIT_LECTURE_HOURS, available)}
                 break
+    return result
+
+
+def _diff_credit_sources(
+    discipline: Discipline,
+    controls: list[DisciplineControl],
+    mandatory_diff_credits: bool,
+) -> dict[str, int]:
+    """Часы, перешедшие в дифференцированный зачет, по полю-источнику семестра."""
+    moved_by_field: dict[str, int] = defaultdict(int)
+    moves = _diff_credit_moves_by_semester(discipline, controls, mandatory_diff_credits)
+    for moved in moves.values():
+        for field, hours in moved.items():
+            moved_by_field[field] += hours
     return dict(moved_by_field)
 
 
@@ -445,6 +459,7 @@ _THEME_ENTRY_LABELS: dict[str, str] = {
     THEME_ENTRY_LECTURE: "Лекционное занятие",
     THEME_ENTRY_PRACTICE: "Практическая работа",
     THEME_ENTRY_LAB: "Лабораторная работа",
+    THEME_ENTRY_INDIVIDUAL_PROJECT: "Индивидуальный проект",
     THEME_ENTRY_SELF_STUDY: "Самостоятельная работа",
 }
 
@@ -559,7 +574,9 @@ def _section_hours(section: WorkProgramSection) -> dict[str, int | bool]:
         if entry.kind in (THEME_ENTRY_PRACTICE, THEME_ENTRY_LAB)
     )
     self_study = sum(
-        int(entry.hours or 0) for entry in entries if entry.kind == THEME_ENTRY_SELF_STUDY
+        int(entry.hours or 0)
+        for entry in entries
+        if entry.kind in (THEME_ENTRY_SELF_STUDY, THEME_ENTRY_INDIVIDUAL_PROJECT)
     )
     return {
         "total": sum(_theme_hours(theme) for theme in themes),
@@ -662,7 +679,7 @@ def _docx_entry_row(
     Работы нумеруются с «№» и точкой: «Практическая работа №1.».
     """
     label = labels.get(entry.id, "")
-    if entry.kind in (THEME_ENTRY_LECTURE, THEME_ENTRY_SELF_STUDY):
+    if entry.kind in (THEME_ENTRY_LECTURE, THEME_ENTRY_SELF_STUDY, THEME_ENTRY_INDIVIDUAL_PROJECT):
         text = entry.title or ""
     else:
         if match := _DOCX_WORK_LABEL_RE.match(label):
@@ -1054,8 +1071,11 @@ class WorkProgramService:
         self, work_program: WorkProgram, *, for_generation: bool = False
     ) -> list[ValidationItemRead]:
         errors: list[ValidationItemRead] = []
-        hours = await self._read_hours(work_program)
+        controls = await self._controls.list_by_owner(work_program.discipline_id, 0, 100)
+        hours = await self._read_hours(work_program, controls)
         discipline = work_program.discipline
+        plan = await self._plans.get_by_id(work_program.plan_id)
+        mandatory_diff_credits = bool(plan.mandatory_diff_credits) if plan is not None else True
 
         if not work_program.verified:
             errors.append(
@@ -1106,7 +1126,7 @@ class WorkProgramService:
                 )
             )
 
-        semester_limits = self._semester_limits(work_program)
+        semester_limits = self._semester_limits(work_program, controls, mandatory_diff_credits)
         semester_totals: dict[int, int] = defaultdict(int)
         for section in _ordered_sections(work_program):
             semester_totals[section.semester] += int(_section_hours(section)["total"])
@@ -1219,28 +1239,44 @@ class WorkProgramService:
                     )
         return errors
 
-    def _semester_limits(self, work_program: WorkProgram) -> dict[int, int]:
+    def _semester_limits(
+        self,
+        work_program: WorkProgram,
+        controls: list[DisciplineControl] | None = None,
+        mandatory_diff_credits: bool = True,
+    ) -> dict[int, int]:
+        moves_by_semester: dict[uuid.UUID, dict[str, int]] = {}
+        if controls is not None:
+            moves_by_semester = _diff_credit_moves_by_semester(
+                work_program.discipline, controls, mandatory_diff_credits
+            )
         return {
-            semester.number: self._semester_limit(semester)
+            semester.number: self._semester_limit(semester, moves_by_semester.get(semester.id, {}))
             for semester in work_program.discipline.semesters
         }
 
     @staticmethod
-    def _semester_limit(semester: DisciplineSemester) -> int:
-        """Часы семестра для тематического плана.
+    def _semester_limit(semester: DisciplineSemester, moved: dict[str, int] | None = None) -> int:
+        """Часов лимит для тематического плана.
 
-        «Итого» учебного плана — только аудиторные часы; самостоятельная
-        работа хранится отдельно и тоже входит в часы семестра.
+        «Итого» учебного плана — аудиторные часы; самостоятельная работа и
+        индивидуальный проект хранятся отдельно и тоже входят в часы семестра.
+        Часы, перенесенные в дифференцированный зачет из других видов работ,
+        вычитаются из лимита (они учитываются в аттестации, а не в темах).
         """
-        total = int(semester.total_hours or 0)
+        moved = moved or {}
+        moved_total = sum(moved.values())
+        total = max(0, int(semester.total_hours or 0) - moved_total)
         audited = sum(
-            int(getattr(semester, field) or 0)
+            max(0, int(getattr(semester, field) or 0) - int(moved.get(field, 0)))
             for field in ("lecture_hours", "practice_hours", "lab_hours")
         )
         self_study = int(semester.self_study_hours or 0)
-        if total >= audited + self_study and total > 0:
+        individual_project = int(semester.project_hours or 0)
+        known = audited + self_study + individual_project
+        if total >= known and total > 0:
             return total
-        return total + self_study
+        return max(0, total + self_study + individual_project)
 
     async def _read_hours(
         self,
@@ -1604,10 +1640,19 @@ class WorkProgramService:
         data = SampleContentData.model_validate(content.data)
         # Семестры из примерной не переносятся буквально: разделы и темы
         # распределяются по всем семестрам дисциплины равномерно по часам.
+        plan = await self._plans.get_by_id(work_program.plan_id)
+        mandatory_diff_credits = bool(plan.mandatory_diff_credits) if plan is not None else True
+        controls = await self._controls.list_by_owner(work_program.discipline_id, 0, 100)
+        moves_by_semester = _diff_credit_moves_by_semester(
+            work_program.discipline, controls, mandatory_diff_credits
+        )
         _assign_semesters(
             data.sections,
             [
-                (int(semester.number), self._semester_limit(semester))
+                (
+                    int(semester.number),
+                    self._semester_limit(semester, moves_by_semester.get(semester.id, {})),
+                )
                 for semester in work_program.discipline.semesters
             ],
         )
@@ -2175,6 +2220,11 @@ class WorkProgramService:
         hours = await self._read_hours(work_program, controls)
         hours.attestation_type_locked = _attestation_type_from_controls(controls) is not None
         semesters = sorted(work_program.discipline.semesters, key=lambda item: item.number)
+        plan = await self._plans.get_by_id(work_program.plan_id)
+        mandatory_diff_credits = bool(plan.mandatory_diff_credits) if plan is not None else True
+        moves_by_semester = _diff_credit_moves_by_semester(
+            work_program.discipline, controls, mandatory_diff_credits
+        )
         competencies = await self._competencies.list_for_discipline(work_program.discipline_id)
         return WorkProgramDetail(
             **self.to_read(work_program).model_dump(),
@@ -2221,11 +2271,28 @@ class WorkProgramService:
             discipline_semesters=[
                 SemesterHoursRead(
                     number=semester.number,
-                    total_hours=int(semester.total_hours or 0),
-                    theory_hours=int(semester.lecture_hours or 0),
-                    practice_hours=int(semester.practice_hours or 0),
-                    lab_hours=int(semester.lab_hours or 0),
+                    total_hours=max(
+                        0,
+                        int(semester.total_hours or 0)
+                        - sum(moves_by_semester.get(semester.id, {}).values()),
+                    ),
+                    theory_hours=max(
+                        0,
+                        int(semester.lecture_hours or 0)
+                        - int(moves_by_semester.get(semester.id, {}).get("lecture_hours", 0)),
+                    ),
+                    practice_hours=max(
+                        0,
+                        int(semester.practice_hours or 0)
+                        - int(moves_by_semester.get(semester.id, {}).get("practice_hours", 0)),
+                    ),
+                    lab_hours=max(
+                        0,
+                        int(semester.lab_hours or 0)
+                        - int(moves_by_semester.get(semester.id, {}).get("lab_hours", 0)),
+                    ),
                     self_study_hours=int(semester.self_study_hours or 0),
+                    individual_project_hours=int(semester.project_hours or 0),
                 )
                 for semester in semesters
             ],

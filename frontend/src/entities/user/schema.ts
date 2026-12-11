@@ -58,3 +58,21 @@ export type UpdateUserFormValues = {
   cmk_id: string
   is_active: boolean
 }
+
+/** Смена пароля пользователем лично: требуется текущий пароль. */
+export const changePasswordSchema = z
+  .object({
+    current_password: z.string().min(1, 'Введите текущий пароль'),
+    new_password: passwordField,
+    confirm_password: z.string().min(1, 'Повторите новый пароль'),
+  })
+  .refine((values) => values.new_password === values.confirm_password, {
+    path: ['confirm_password'],
+    message: 'Пароли не совпадают',
+  })
+
+export type ChangePasswordFormValues = {
+  current_password: string
+  new_password: string
+  confirm_password: string
+}

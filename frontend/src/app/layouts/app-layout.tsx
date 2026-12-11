@@ -9,22 +9,30 @@ import {
   FileText,
   Hash,
   Home,
+  KeyRound,
   Layers,
   Library,
   ListTree,
-  School,
+  LogOut,
   Settings2,
-  Sparkles,
   Users,
 } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router-dom'
-import { useMeQuery } from '@/entities/session/hooks'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useAppearanceLogoQuery, useAppearanceQuery } from '@/entities/appearance/hooks'
+import { useLogoObjectUrl } from '@/entities/appearance/lib/use-logo-object-url'
+import { useLogoutMutation, useMeQuery } from '@/entities/session/hooks'
 import { can } from '@/entities/user/lib/permissions'
 import { getRoleColorClasses } from '@/entities/user/lib/role-colors'
-import { LogoutButton } from '@/features/auth/logout-button'
+import { ChangePasswordDialog } from '@/features/auth/change-password-dialog'
 import { cn } from '@/shared/lib/utils'
-import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/shared/ui/dropdown-menu'
 
 interface NavItem {
   to: string
@@ -43,22 +51,11 @@ const navGroups: NavGroup[] = [
     label: 'Главная',
     items: [
       { to: '/home', label: 'Главная страница', icon: Home },
-      {
-        to: '/college',
-        label: 'Настройки колледжа',
-        icon: School,
-        permission: 'directories:read',
-      },
       { to: '/users', label: 'Пользователи', icon: Users, permission: 'users:read' },
       { to: '/positions', label: 'Должности', icon: Briefcase, permission: 'directories:read' },
       { to: '/departments', label: 'Отделения', icon: Building2, permission: 'directories:read' },
       { to: '/cmks', label: 'ЦМК', icon: Layers, permission: 'directories:read' },
-      {
-        to: '/settings',
-        label: 'Настройки ИИ',
-        icon: Sparkles,
-        permission: 'ai:manage',
-      },
+      { to: '/settings', label: 'Настройки', icon: Settings2 },
     ],
   },
   {
@@ -125,33 +122,78 @@ export function AppLayout(): JSX.Element {
     }))
     .filter((group) => group.items.length > 0)
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
+  const navigate = useNavigate()
+  const logout = useLogoutMutation()
+  const appearanceQuery = useAppearanceQuery()
+  const siteName = appearanceQuery.data?.site_name ?? 'Work Program Creator'
+  const logoBackdrop = appearanceQuery.data?.logo_backdrop ?? true
+  const hasLogo = Boolean(appearanceQuery.data?.logo_file_id)
+  const logoQuery = useAppearanceLogoQuery(hasLogo)
+  const logoUrl = useLogoObjectUrl(hasLogo ? logoQuery.data : undefined)
+
+  const handleLogout = (): void => {
+    logout.mutate(undefined, {
+      onSuccess: () => navigate('/login', { replace: true }),
+    })
+  }
 
   return (
     <div className="min-h-screen bg-muted/30">
       <header className="sticky top-0 z-40 border-b bg-background">
-        <div className="container flex h-16 items-center justify-between gap-4">
+        <div className="flex h-16 w-full items-center justify-between gap-4 px-4 md:px-8">
           <div className="flex items-center gap-3">
-            <span className="text-base font-semibold">Work Program Creator</span>
-            <Badge variant="outline">v0.1</Badge>
+            <div
+              className={cn(
+                'flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden',
+                logoBackdrop ? 'rounded-md border bg-muted/30' : 'bg-transparent',
+              )}
+            >
+              {logoUrl ? (
+                <img src={logoUrl} alt="Логотип сайта" className="h-full w-full object-contain" />
+              ) : null}
+            </div>
+            <span className="text-base font-semibold">{siteName}</span>
           </div>
           <div className="flex items-center gap-4">
             {user ? (
-              <div
-                className={cn(
-                  'hidden rounded-md border px-3 py-1.5 text-right sm:block',
-                  getRoleColorClasses(user.role.code),
-                )}
-              >
-                <div className="text-sm font-medium leading-none">{user.full_name}</div>
-                {user.position?.name ? (
-                  <div className="mt-1 text-xs opacity-80">{user.position.name}</div>
-                ) : null}
-              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className={cn(
+                      'block rounded-md border px-3 py-1.5 text-right',
+                      getRoleColorClasses(user.role.code),
+                    )}
+                    aria-label="Меню профиля"
+                  >
+                    <div className="text-sm font-medium leading-none">{user.full_name}</div>
+                    {user.position?.name ? (
+                      <div className="mt-1 text-xs opacity-80">{user.position.name}</div>
+                    ) : null}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setPasswordDialogOpen(true)}>
+                    <KeyRound className="h-4 w-4" />
+                    Сменить пароль
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onSelect={handleLogout}
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Выйти
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : null}
-            <LogoutButton />
           </div>
         </div>
       </header>
+
+      <ChangePasswordDialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen} />
 
       <div className="flex min-h-[calc(100vh-4rem)] flex-col lg:flex-row">
         {visibleGroups.length > 0 ? (

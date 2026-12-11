@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { ThemeApplier } from '@/app/theme-applier'
 import { Toaster } from '@/shared/ui/toaster'
 
 const queryClient = new QueryClient({
@@ -11,6 +12,7 @@ const queryClient = new QueryClient({
 export function AppProviders({ children }: { children: ReactNode }): JSX.Element {
   return (
     <QueryClientProvider client={queryClient}>
+      <ThemeApplier />
       {children}
       <Toaster richColors closeButton position="top-right" />
     </QueryClientProvider>

@@ -61,8 +61,7 @@ export function SampleContentsDialog({
         <DialogHeader>
           <DialogTitle>Извлечённое ИИ содержимое</DialogTitle>
           <DialogDescription>
-            {sample?.file_name ?? 'Файл'} · загружено{' '}
-            {sample ? formatDate(sample.created_at) : '—'}
+            {sample?.file_name ?? 'Файл'} · загружено {sample ? formatDate(sample.created_at) : '—'}
           </DialogDescription>
         </DialogHeader>
         {sample && sample.contents.length > 1 ? (
@@ -73,7 +72,9 @@ export function SampleContentsDialog({
                 type="button"
                 onClick={() => setContentId(item.id)}
                 className={`rounded-md border px-2 py-1 text-left text-xs transition-colors ${
-                  contentId === item.id ? 'border-primary bg-primary/5 font-medium' : 'hover:bg-accent'
+                  contentId === item.id
+                    ? 'border-primary bg-primary/5 font-medium'
+                    : 'hover:bg-accent'
                 }`}
               >
                 {item.discipline_code ? `${item.discipline_code} · ` : ''}
@@ -109,7 +110,10 @@ export function SampleContentsDialog({
                           <li key={themeIndex} className="text-sm">
                             <span className="font-medium">{theme.title}</span>
                             {theme.total_hours > 0 ? (
-                              <span className="text-muted-foreground"> — {theme.total_hours} ч</span>
+                              <span className="text-muted-foreground">
+                                {' '}
+                                — {theme.total_hours} ч
+                              </span>
                             ) : null}
                             {theme.entries.length > 0 ? (
                               <ul className="ml-4 list-disc text-xs text-muted-foreground">
@@ -205,9 +209,7 @@ export function SampleContentsDialog({
         ) : (
           <p className="text-sm text-muted-foreground">Выберите программу из файла.</p>
         )}
-        {contentQuery.isFetching && !content ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : null}
+        {contentQuery.isFetching && !content ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
       </DialogContent>
     </Dialog>
   )

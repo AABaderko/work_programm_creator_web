@@ -25,10 +25,7 @@ function copyReference(event: MouseEvent<HTMLButtonElement>, reference: string):
 }
 
 /** Таблица справочника изданий с готовыми ссылками по ГОСТ. */
-export function PublicationsTable({
-  publications,
-  canEdit,
-}: PublicationsTableProps): JSX.Element {
+export function PublicationsTable({ publications, canEdit }: PublicationsTableProps): JSX.Element {
   const deleteMutation = useDeletePublicationMutation()
   const [deletedId, setDeletedId] = useState<string | null>(null)
 

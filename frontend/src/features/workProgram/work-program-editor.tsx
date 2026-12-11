@@ -251,8 +251,8 @@ export function WorkProgramEditor({ detail }: { detail: WorkProgramDetail }): JS
             <div className="flex flex-wrap items-center gap-2">
               {samplesProcessing ? (
                 <span className="text-xs text-muted-foreground">
-                  ИИ обрабатывает загруженный файл — переход к следующему этапу
-                  будет доступен после завершения
+                  ИИ обрабатывает загруженный файл — переход к следующему этапу будет доступен после
+                  завершения
                 </span>
               ) : null}
               {!isLastStep ? (

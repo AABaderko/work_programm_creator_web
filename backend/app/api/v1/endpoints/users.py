@@ -10,7 +10,14 @@ from pydantic import UUID4
 from app.api.deps import CurrentUser, UserServiceDep, require_permission
 from app.core.permissions import Permission
 from app.models.user import User
-from app.schemas.user import UserCreate, UserList, UserRead, UserSelfUpdate, UserUpdate
+from app.schemas.user import (
+    ChangePasswordRequest,
+    UserCreate,
+    UserList,
+    UserRead,
+    UserSelfUpdate,
+    UserUpdate,
+)
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -27,6 +34,19 @@ async def update_current_user(
     service: UserServiceDep,
 ) -> User:
     return await service.update_self(user, payload)
+
+
+@router.post(
+    "/me/password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Сменить собственный пароль",
+)
+async def change_own_password(
+    payload: ChangePasswordRequest,
+    user: CurrentUser,
+    service: UserServiceDep,
+) -> None:
+    await service.change_password(user, payload)
 
 
 @router.get(

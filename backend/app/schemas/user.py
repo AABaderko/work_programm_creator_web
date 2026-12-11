@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi_users import schemas as users_schemas
-from pydantic import UUID4, ConfigDict, Field
+from pydantic import UUID4, BaseModel, ConfigDict, Field
 
 from app.schemas.cmk import CmkRead
 from app.schemas.common import Page
@@ -62,6 +62,13 @@ class UserSelfUpdate(users_schemas.BaseUserUpdate):
 
     full_name: FullNameStr | None = None
     password: PasswordStr | None = None
+
+
+class ChangePasswordRequest(BaseModel):
+    """Смена пароля пользователем: с проверкой текущего пароля."""
+
+    current_password: str = Field(min_length=1, max_length=128, description="Текущий пароль")
+    new_password: PasswordStr
 
 
 class UserRead(users_schemas.BaseUser[uuid.UUID]):

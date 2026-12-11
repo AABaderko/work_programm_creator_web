@@ -1,7 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/api/query-keys'
 import { userApi } from '@/entities/user/api'
-import type { CreateUserRequest, UpdateUserRequest, UserQuery } from '@/entities/user/types'
+import type {
+  ChangePasswordRequest,
+  CreateUserRequest,
+  UpdateUserRequest,
+  UserQuery,
+} from '@/entities/user/types'
 
 /**
  * Список пользователей. `enabled` позволяет не запрашивать его без права `users:read`
@@ -45,5 +50,11 @@ export function useDeleteUserMutation() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.users })
     },
+  })
+}
+
+export function useChangePasswordMutation() {
+  return useMutation({
+    mutationFn: (payload: ChangePasswordRequest) => userApi.changePassword(payload),
   })
 }

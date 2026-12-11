@@ -33,7 +33,32 @@ make seed            # (опционально) демо-данные
 
 # Backend:   http://localhost:8000/docs
 # Frontend:  http://localhost:5173
-3. Структура репозитория
+```
+
+## 3. Навигация по коду (codebase-memory)
+
+Для поиска файлов, символов и связей в коде **используйте MCP `codebase-memory`** (через `execute`, namespace `tools["codebase-memory"]`) как основной инструмент навигации. Это снижает слепой перебор файлов и помогает видеть реальные зависимости.
+
+- **Поиск символов/файлов по имени или паттерну:** `search_graph` (при необходимости `search_code` для текста + граф-контекста).
+- **Где определён символ / исходник:** `get_code_snippet` (после нахождения через `search_graph`).
+- **Связи и влияние изменений:** `trace_path` (callers/callees/data flow), `query_graph` (многоскачковые связи), `detect_changes` (что затронет текущий diff).
+- **Общая структура модуля/проекта:** `get_architecture`.
+- **Проверка покрытия индекса:** `check_index_coverage` для файла, на который опираетесь.
+
+Когда использовать `grep`/`glob`/`read` вместо codebase-memory:
+- точные строковые литералы, конфиги, комментарии, TODO/тексты;
+- не-кодовые файлы или случаи, когда нужен буквальный текст;
+- проверка фактического содержимого файла перед правкой.
+
+Практика: перед изменением кода сначала найдите точку входа через `codebase-memory`, затем проверьте callers/callees/импорты, и только после этого читайте/правьте конкретные файлы.
+
+## 4. Кодировка
+
+- Во всех файлах проекта и при работе с текстом **всегда используйте UTF-8** (без BOM, если формат не требует иного).
+- При чтении/записи файлов в скриптах явно указывайте `encoding="utf-8"` (Python) и UTF-8 для консольного вывода; на Windows не полагайтесь на кодировку по умолчанию (`cp1251`/`charmap`).
+- Не меняйте кодировку существующих файлов без необходимости; новые файлы создавайте только в UTF-8.
+
+## 5. Структура репозитория
 text
 .
 ├── backend/
@@ -71,7 +96,7 @@ text
 Правило: никогда не кладите бизнес-логику в api/v1/endpoints/ (backend)
 или в pages/ (frontend). Только композиция слоёв.
 
-4. Команды
+## 6. Команды
 Все команды — через Makefile. Не выдумывайте новые, добавляйте в Makefile.
 
 Команда	Что делает
@@ -87,15 +112,15 @@ make shell-back	Shell в backend-контейнере
 make shell-front	Shell во frontend-контейнере
 Перед коммитом обязательно: make format && make lint && make test.
 
-5. Правила backend
-5.1. Async everywhere
+## 7. Правила backend
+7.1. Async everywhere
 Все эндпоинты, сервисы, репозитории — async def.
 
 SQLAlchemy: только AsyncSession и create_async_engine.
 
 Запрещено использовать синхронный Session / create_engine.
 
-5.2. Слои
+7.2. Слои
 text
 endpoint  →  service  →  repository  →  model
    ↑            ↑
@@ -108,28 +133,28 @@ repository — только запросы к БД, возвращает мод�
 
 model — SQLAlchemy, без бизнес-методов.
 
-5.3. Pydantic v2
+7.3. Pydantic v2
 Все схемы — model_config = ConfigDict(from_attributes=True).
 
 Разделяйте XxxCreate, XxxUpdate (все поля опциональны), XxxRead.
 
 Не отдавайте модели БД напрямую — только через XxxRead.
 
-5.4. Конфиг
+7.4. Конфиг
 Все настройки — через app/core/config.py (pydantic-settings).
 
 Новые переменные обязательно добавляйте в .env.example с комментарием.
 
 Никогда не хардкодьте секреты, URL, пароли в коде.
 
-5.5. Ошибки
+7.5. Ошибки
 Единый формат: {"detail": "..."}.
 
 Бизнес-ошибки — кастомные исключения в app/core/exceptions.py, ловятся глобальным handler'ом.
 
 Не возвращайте 500 для валидации.
 
-5.6. API
+7.6. API
 Версионирование: /api/v1/.... Новые эндпоинты — через api/v1/router.py.
 
 Каждый роутер — с tags=["domain"] и summary.
@@ -138,55 +163,55 @@ model — SQLAlchemy, без бизнес-методов.
 
 /health — обязателен.
 
-5.7. Миграции
+7.7. Миграции
 Любое изменение моделей → Alembic-миграция (make migration m="...").
 
 Миграции должны быть обратимыми (пишите downgrade).
 
 Не редактируйте применённые миграции — создавайте новые.
 
-5.8. Стиль
+7.8. Стиль
 ruff + mypy --strict. Никаких # type: ignore без комментария-обоснования.
 
 from __future__ import annotations — не нужно (Python 3.12).
 
 Приватные функции — _leading_underscore.
 
-6. Правила frontend
-6.1. TypeScript strict
+## 8. Правила frontend
+8.1. TypeScript strict
 strict: true, noUncheckedIndexedAccess: true.
 
 Запрещено any. Используйте unknown + narrowing или дженерики.
 
 Типы API — генерируйте из OpenAPI (pnpm gen:api) или пишите в entities/*/types.ts.
 
-6.2. Данные с сервера — только React Query
+8.2. Данные с сервера — только React Query
 Запрещено useEffect + fetch/axios для загрузки данных.
 
 Каждый фича-модуль содержит хуки: useXxxList, useXxx, useCreateXxx, useUpdateXxx, useDeleteXxx.
 
 Инвалидация после мутаций — обязательна.
 
-6.3. HTTP-клиент
+8.3. HTTP-клиент
 Единственный axios-инстанс — src/api/client.ts.
 
 Не создавайте локальные axios.create в компонентах.
 
 Auth-заголовок и обработка 401 — в interceptors.
 
-6.4. Компоненты
+8.4. Компоненты
 Только функциональные + хуки.
 
 Один компонент = один файл = один дефолтный экспорт (для pages) или named (для shared).
 
 Файлы: PascalCase.tsx. Хуки: useSomething.ts. Утилиты: kebab-case.ts.
 
-6.5. Формы
+8.5. Формы
 React Hook Form + Zod resolver.
 
 Схема Zod — в entities/<entity>/schema.ts, переиспользуется в форме и в запросе.
 
-6.6. State
+8.6. State
 Server state — React Query.
 
 URL state — React Router (useSearchParams).
@@ -195,21 +220,21 @@ URL state — React Router (useSearchParams).
 
 Локальный — useState / useReducer.
 
-6.7. Стили
+8.7. Стили
 Tailwind. Кастомные токены — в tailwind.config.ts.
 
 Никаких inline-стилей кроме динамических вычислений.
 
 shadcn/ui — если добавляете компонент, копируйте в shared/ui/, не импортируйте напрямую из пакета.
 
-6.8. Env
+8.8. Env
 Все переменные — VITE_* в frontend/.env.example.
 
 Доступ только через import.meta.env.VITE_*.
 
 Не кладите секреты во фронтенд (они публичны).
 
-7. Тесты
+## 9. Тесты
 Backend
 pytest + pytest-asyncio + httpx.AsyncClient.
 
@@ -231,7 +256,7 @@ vitest + @testing-library/react.
 
 Падающие тесты → сначала фикс тестов, потом код.
 
-8. Git и коммиты
+## 10. Git и коммиты
 Conventional Commits: feat:, fix:, refactor:, test:, docs:, chore:.
 
 Один коммит = одно логическое изменение.
@@ -240,7 +265,7 @@ Conventional Commits: feat:, fix:, refactor:, test:, docs:, chore:.
 
 Никогда не коммитьте .env, node_modules/, __pycache__/, dist/, .venv/.
 
-9. CI
+## 11. CI
 .github/workflows/ci.yml прогоняет на каждый PR:
 
 make lint
@@ -253,7 +278,7 @@ Build Docker-образов (без push)
 
 Если CI красный — не мержим, не отключаем проверки.
 
-10. Чек-лист перед завершением задачи
+## 12. Чек-лист перед завершением задачи
 Агент обязан пройти чек-лист перед финальным ответом:
 
 □ Код собирается: make up поднимает с нуля.
@@ -270,7 +295,7 @@ Build Docker-образов (без push)
 □ Нет секретов в коде и коммитах.
 □ README актуален, если менялись команды запуска.
 □ CORS настроен для нового origin'а (если нужно).
-11. Запрещено
+## 13. Запрещено
 ❌ Синхронный SQLAlchemy в async-коде.
 
 ❌ allow_origins=["*"] в любом env, кроме локального.
@@ -291,7 +316,7 @@ Build Docker-образов (без push)
 
 ❌ Отключение тестов, линтеров или CI-шагов.
 
-12. Если не уверен
+## 14. Если не уверен
 Сначала прочитай существующий код в аналогичном модуле — следуй его паттерну.
 
 Если паттерна нет — предложи решение, опиши trade-offs, спроси подтверждение.
@@ -300,7 +325,7 @@ Build Docker-образов (без push)
 
 Любое отклонение от этих правил — с явным комментарием в коде и объяснением в PR.
 
-13. Полезные ссылки
+## 15. Полезные ссылки
 Backend OpenAPI: http://localhost:8000/docs
 
 Frontend: http://localhost:5173

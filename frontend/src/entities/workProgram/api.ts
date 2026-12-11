@@ -111,7 +111,10 @@ export const workProgramApi = {
         responseType: 'blob',
       })
     ).data,
-  applySampleContent: async (workProgramId: string, contentId: string): Promise<WorkProgramDetail> =>
+  applySampleContent: async (
+    workProgramId: string,
+    contentId: string,
+  ): Promise<WorkProgramDetail> =>
     (
       await apiClient.post<WorkProgramDetail>(
         `/work-programs/${workProgramId}/samples/contents/${contentId}/apply`,

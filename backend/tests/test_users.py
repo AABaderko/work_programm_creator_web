@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from httpx import AsyncClient
 
-from tests.conftest import API_PREFIX, auth_headers
+from tests.conftest import ADMIN_LOGIN, ADMIN_PASSWORD, API_PREFIX, auth_headers
 
 NEW_USER = {
     "login": "ivanov",
@@ -119,3 +119,56 @@ async def test_invalid_payload_rejected(client: AsyncClient, admin_token: str) -
     )
 
     assert response.status_code == 422
+
+
+async def test_change_password_requires_current_password(
+    client: AsyncClient, admin_token: str
+) -> None:
+    headers = auth_headers(admin_token)
+    wrong = await client.post(
+        f"{API_PREFIX}/users/me/password",
+        json={"current_password": "wrong-current-pass", "new_password": "new-secure-pass-456"},
+        headers=headers,
+    )
+    assert wrong.status_code == 422, wrong.text
+    assert wrong.json()["detail"] == "Текущий пароль указан неверно"
+
+    too_short = await client.post(
+        f"{API_PREFIX}/users/me/password",
+        json={"current_password": ADMIN_PASSWORD, "new_password": "short"},
+        headers=headers,
+    )
+    assert too_short.status_code == 422, too_short.text
+
+
+async def test_change_password_and_login_with_new_password(
+    client: AsyncClient, admin_token: str
+) -> None:
+    headers = auth_headers(admin_token)
+    changed = await client.post(
+        f"{API_PREFIX}/users/me/password",
+        json={"current_password": ADMIN_PASSWORD, "new_password": "new-secure-pass-456"},
+        headers=headers,
+    )
+    assert changed.status_code == 204, changed.text
+
+    old_login = await client.post(
+        f"{API_PREFIX}/auth/jwt/login",
+        data={"username": ADMIN_LOGIN, "password": ADMIN_PASSWORD},
+    )
+    assert old_login.status_code == 400, old_login.text
+
+    new_login = await client.post(
+        f"{API_PREFIX}/auth/jwt/login",
+        data={"username": ADMIN_LOGIN, "password": "new-secure-pass-456"},
+    )
+    assert new_login.status_code == 200, new_login.text
+
+    # Возвращаем исходный пароль, чтобы остальные тесты не зависели от порядка.
+    restored_headers = auth_headers(new_login.json()["access_token"])
+    restore = await client.post(
+        f"{API_PREFIX}/users/me/password",
+        json={"current_password": "new-secure-pass-456", "new_password": ADMIN_PASSWORD},
+        headers=restored_headers,
+    )
+    assert restore.status_code == 204, restore.text

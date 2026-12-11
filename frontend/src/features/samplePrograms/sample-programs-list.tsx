@@ -5,10 +5,7 @@ import { toast } from 'sonner'
 import { getErrorMessage } from '@/api/errors'
 import { useMeQuery } from '@/entities/session/hooks'
 import { isPrivileged } from '@/entities/user/lib/permissions'
-import {
-  useAllSamplesQuery,
-  useDeleteSampleMutation,
-} from '@/entities/workProgram/hooks'
+import { useAllSamplesQuery, useDeleteSampleMutation } from '@/entities/workProgram/hooks'
 import { workProgramApi } from '@/entities/workProgram/api'
 import type { SampleProgram } from '@/entities/workProgram/types'
 import { formatDateTime } from '@/shared/lib/date'
@@ -89,8 +86,8 @@ export function SampleProgramsList(): JSX.Element {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Примерные рабочие программы</h1>
         <p className="mt-1 text-muted-foreground">
-          Все загруженные файлы: содержимое, извлечённое ИИ, можно посмотреть и скачать.
-          Удалить можно свою запись; чужие удаляют администраторы и менеджеры.
+          Все загруженные файлы: содержимое, извлечённое ИИ, можно посмотреть и скачать. Удалить
+          можно свою запись; чужие удаляют администраторы и менеджеры.
         </p>
       </div>
       <div className="relative max-w-md">
@@ -142,11 +139,7 @@ export function SampleProgramsList(): JSX.Element {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {sample.contents.length > 0 ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => openContents(sample)}
-                        >
+                        <Button type="button" size="sm" onClick={() => openContents(sample)}>
                           Содержимое
                         </Button>
                       ) : null}
@@ -219,9 +212,9 @@ export function SampleProgramsList(): JSX.Element {
           <AlertDialogHeader>
             <AlertDialogTitle>Удалить примерную программу?</AlertDialogTitle>
             <AlertDialogDescription>
-              Файл «{deleting?.file_name ?? ''}» и всё извлечённое ИИ содержимое будут
-              удалены безвозвратно. Рабочие программы, выбравшие эту запись, потеряют
-              ссылку, но уже перенесённые данные останутся.
+              Файл «{deleting?.file_name ?? ''}» и всё извлечённое ИИ содержимое будут удалены
+              безвозвратно. Рабочие программы, выбравшие эту запись, потеряют ссылку, но уже
+              перенесённые данные останутся.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

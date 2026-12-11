@@ -28,7 +28,7 @@ vi.mock('@/entities/publication/api', () => ({
           container_title: '',
           issue: '',
           url: '',
-                created_by_id: 'user-1',
+          created_by_id: 'user-1',
           created_at: '2026-12-01T10:00:00Z',
           updated_at: '2026-12-01T10:00:00Z',
           reference: 'Иванов И. И. Русский язык. — Москва : Наука, 2020. — 400 с.',

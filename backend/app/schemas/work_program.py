@@ -326,6 +326,7 @@ class SemesterHoursRead(BaseModel):
     practice_hours: int
     lab_hours: int
     self_study_hours: int
+    individual_project_hours: int = 0
 
 
 class ValidationItemRead(BaseModel):

@@ -1,5 +1,6 @@
 import { apiClient } from '@/api/client'
 import type {
+  ChangePasswordRequest,
   CreateUserRequest,
   UpdateUserRequest,
   User,
@@ -10,6 +11,8 @@ import type {
 export const userApi = {
   list: async (params: UserQuery): Promise<UserListResponse> =>
     (await apiClient.get<UserListResponse>('/users', { params })).data,
+  changePassword: async (payload: ChangePasswordRequest): Promise<void> =>
+    (await apiClient.post('/users/me/password', payload)).data,
 
   create: async (payload: CreateUserRequest): Promise<User> =>
     (await apiClient.post<User>('/users', payload)).data,

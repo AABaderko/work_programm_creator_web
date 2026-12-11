@@ -132,6 +132,8 @@ function detail(editions: Array<{ publication_id: string; access_date: string | 
       practical_components: [],
       attestation_type: null,
       attestation_type_locked: false,
+      mandatory_diff_credits: false,
+      attestation_rows: [],
       rows: [],
     },
     competency_rows: [],

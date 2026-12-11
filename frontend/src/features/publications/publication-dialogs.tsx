@@ -83,9 +83,7 @@ interface EditPublicationDialogProps {
 }
 
 /** Диалог изменения источника справочника. */
-export function EditPublicationDialog({
-  publication,
-}: EditPublicationDialogProps): JSX.Element {
+export function EditPublicationDialog({ publication }: EditPublicationDialogProps): JSX.Element {
   const [open, setOpen] = useState(false)
   const updateMutation = useUpdatePublicationMutation(publication.id)
 

@@ -3205,6 +3205,11 @@ export interface components {
             lab_hours: number;
             /** Self Study Hours */
             self_study_hours: number;
+            /**
+             * Individual Project Hours
+             * @default 0
+             */
+            individual_project_hours: number;
         };
         /**
          * SiteAppearanceRead

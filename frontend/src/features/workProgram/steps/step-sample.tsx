@@ -89,9 +89,8 @@ export function StepSample({ detail }: WorkProgramStepProps): JSX.Element {
           <div>
             <p className="font-medium">Загрузить примерную рабочую программу</p>
             <p className="text-sm text-muted-foreground">
-              Поддерживаются DOCX, DOC и PDF. После загрузки ИИ извлечёт содержание:
-              в файле может быть несколько программ. Обработка продолжится,
-              даже если закрыть страницу.
+              Поддерживаются DOCX, DOC и PDF. После загрузки ИИ извлечёт содержание: в файле может
+              быть несколько программ. Обработка продолжится, даже если закрыть страницу.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -227,9 +226,8 @@ export function StepSample({ detail }: WorkProgramStepProps): JSX.Element {
                 ) : null}
                 {matches.length === 0 && !processing && !failed && sample.contents.length > 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    Программы из этого файла не соответствуют дисциплине
-                    «{detail.discipline_name}» — их нельзя выбрать здесь, но можно
-                    использовать в другой рабочей программе.
+                    Программы из этого файла не соответствуют дисциплине «{detail.discipline_name}»
+                    — их нельзя выбрать здесь, но можно использовать в другой рабочей программе.
                   </p>
                 ) : null}
               </div>
@@ -242,10 +240,9 @@ export function StepSample({ detail }: WorkProgramStepProps): JSX.Element {
           <AlertDialogHeader>
             <AlertDialogTitle>Перенести данные примерной программы?</AlertDialogTitle>
             <AlertDialogDescription>
-              В рабочую программу будут перенесены умения и знания, разделы и темы,
-              оценочные средства и издания из выбранной примерной программы.
-              Всё, что вы ввели в этих разделах самостоятельно, будет заменено.
-              Часы останутся из учебного плана.
+              В рабочую программу будут перенесены умения и знания, разделы и темы, оценочные
+              средства и издания из выбранной примерной программы. Всё, что вы ввели в этих разделах
+              самостоятельно, будет заменено. Часы останутся из учебного плана.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

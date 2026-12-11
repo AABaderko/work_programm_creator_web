@@ -23,7 +23,11 @@ vi.mock('@/entities/session/hooks', () => ({
 
 const role = { code: 'user' } as User['role']
 const plainUser = { id: 'user-1', is_superuser: false, role } as unknown as User
-const managerUser = { id: 'user-2', is_superuser: false, role: { code: 'manager' } as User['role'] } as unknown as User
+const managerUser = {
+  id: 'user-2',
+  is_superuser: false,
+  role: { code: 'manager' } as User['role'],
+} as unknown as User
 
 function sample(overrides: Partial<SampleProgram>): SampleProgram {
   return {
@@ -55,7 +59,12 @@ function renderList(): void {
 describe('SampleProgramsList', () => {
   it('обычному пользователю доступно удаление только своих примерных программ', () => {
     useMeQueryMock.mockReturnValue({ data: plainUser })
-    useAllSamplesQueryMock.mockReturnValue({ data: { items: [sample({ id: 'own' }), sample({ id: 'foreign', created_by_id: 'user-9' })], total: 2 } })
+    useAllSamplesQueryMock.mockReturnValue({
+      data: {
+        items: [sample({ id: 'own' }), sample({ id: 'foreign', created_by_id: 'user-9' })],
+        total: 2,
+      },
+    })
     useDeleteSampleMutationMock.mockReturnValue({ isPending: false, mutateAsync: vi.fn() })
 
     renderList()
@@ -65,7 +74,12 @@ describe('SampleProgramsList', () => {
 
   it('менеджер может удалять любые примерные программы', () => {
     useMeQueryMock.mockReturnValue({ data: managerUser })
-    useAllSamplesQueryMock.mockReturnValue({ data: { items: [sample({ id: 'own' }), sample({ id: 'foreign', created_by_id: 'user-9' })], total: 2 } })
+    useAllSamplesQueryMock.mockReturnValue({
+      data: {
+        items: [sample({ id: 'own' }), sample({ id: 'foreign', created_by_id: 'user-9' })],
+        total: 2,
+      },
+    })
     useDeleteSampleMutationMock.mockReturnValue({ isPending: false, mutateAsync: vi.fn() })
 
     renderList()

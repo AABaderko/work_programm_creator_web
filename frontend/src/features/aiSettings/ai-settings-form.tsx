@@ -18,13 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 import { FormError } from '@/shared/ui/form-error'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Spinner } from '@/shared/ui/spinner'
 const aiSettingsSchema = z.object({
   base_url: z
@@ -66,9 +60,7 @@ export function AiSettingsForm(): JSX.Element {
     const values = getValues()
     const enteredUrl = values.base_url?.trim() ?? ''
     if (enteredUrl && !z.string().trim().url().safeParse(enteredUrl).success) {
-      toast.error(
-        'Ссылка должна быть корректным URL, например https://api.openai.com/v1',
-      )
+      toast.error('Ссылка должна быть корректным URL, например https://api.openai.com/v1')
       return
     }
     try {
@@ -134,8 +126,8 @@ export function AiSettingsForm(): JSX.Element {
       <CardHeader>
         <CardTitle>Настройки ИИ</CardTitle>
         <CardDescription>
-          Подключение к OpenAI-совместимому API для разбора примерных рабочих программ.
-          Ключ хранится на сервере и не показывается целиком.
+          Подключение к OpenAI-совместимому API для разбора примерных рабочих программ. Ключ
+          хранится на сервере и не показывается целиком.
           {settings.updated_at ? ` Последнее изменение: ${formatDate(settings.updated_at)}.` : ''}
         </CardDescription>
       </CardHeader>
@@ -156,9 +148,8 @@ export function AiSettingsForm(): JSX.Element {
               {...register('base_url')}
             />
             <p className="text-xs text-muted-foreground">
-              Базовый URL вида https://host/v1 — к нему автоматически добавится
-              /chat/completions. Ссылку и ключ можно проверить кнопками ниже
-              без сохранения.
+              Базовый URL вида https://host/v1 — к нему автоматически добавится /chat/completions.
+              Ссылку и ключ можно проверить кнопками ниже без сохранения.
             </p>
             <FormError message={errors.base_url?.message} />
           </div>

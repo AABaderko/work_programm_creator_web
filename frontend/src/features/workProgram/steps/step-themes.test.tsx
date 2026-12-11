@@ -81,6 +81,7 @@ const detail: WorkProgramDetail = {
       practice_hours: 22,
       lab_hours: 0,
       self_study_hours: 0,
+      individual_project_hours: 0,
     },
   ],
   validation_errors: [],
@@ -137,6 +138,7 @@ const noKindHours: WorkProgramDetail = {
       practice_hours: 0,
       lab_hours: 0,
       self_study_hours: 0,
+      individual_project_hours: 0,
     },
   ],
 }

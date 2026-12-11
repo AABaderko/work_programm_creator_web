@@ -4,7 +4,6 @@ import { ProtectedRoute } from '@/features/auth/protected-route'
 import { RequirePermission } from '@/features/auth/require-permission'
 import BaseSectionsPage from '@/pages/base-sections-page'
 import CmksPage from '@/pages/cmks-page'
-import CollegePage from '@/pages/college-page'
 import DepartmentsPage from '@/pages/departments-page'
 import EducationalPlanDetailPage from '@/pages/educational-plan-detail-page'
 import EducationalPlansPage from '@/pages/educational-plans-page'
@@ -33,13 +32,12 @@ export const router = createBrowserRouter([
     ),
     children: [
       { path: '/home', element: <HomePage /> },
+      // Старые адреса настроек ведут на объединённую страницу «Настройки».
+      { path: '/appearance', element: <Navigate to="/settings" replace /> },
+      { path: '/college', element: <Navigate to="/settings" replace /> },
       {
-        path: '/college',
-        element: (
-          <RequirePermission permission="directories:read">
-            <CollegePage />
-          </RequirePermission>
-        ),
+        path: '/settings',
+        element: <SettingsPage />,
       },
       {
         path: '/users',
@@ -118,14 +116,6 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission="plans:manage">
             <WorkProgramSettingsPage />
-          </RequirePermission>
-        ),
-      },
-      {
-        path: '/settings',
-        element: (
-          <RequirePermission permission="ai:manage">
-            <SettingsPage />
           </RequirePermission>
         ),
       },

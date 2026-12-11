@@ -2,6 +2,12 @@ import type { Cmk } from '@/entities/cmk/types'
 import type { Position } from '@/entities/position/types'
 import type { Role } from '@/entities/role/types'
 
+/** Запрос на смену собственного пароля. */
+export interface ChangePasswordRequest {
+  current_password: string
+  new_password: string
+}
+
 /** Краткое представление пользователя для ссылок (председатель ЦМК, заведующий отделением). */
 export interface UserShort {
   id: string

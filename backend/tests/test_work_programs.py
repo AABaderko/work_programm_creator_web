@@ -1233,6 +1233,10 @@ async def test_diff_credit_takes_last_lecture_hours(
     by_key = {row["key"]: row["hours"] for row in hours["rows"]}
     assert by_key["attestation"] == 2
     assert by_key["theory"] == 28
+    # В семестре часы тоже уменьшаются (этап 5 считает лимит из них).
+    sem = {row["number"]: row for row in draft["discipline_semesters"]}[1]
+    assert sem["theory_hours"] == 28
+    assert sem["total_hours"] == 48
 
     # Выключаем переключатель на учебном плане — часы возвращаются в лекции.
     updated = await work_program_client.patch(
@@ -1260,6 +1264,9 @@ async def test_diff_credit_takes_last_lecture_hours(
     by_key = {row["key"]: row["hours"] for row in hours["rows"]}
     assert by_key["attestation"] == 0
     assert by_key["theory"] == 30
+    sem = {row["number"]: row for row in detail.json()["discipline_semesters"]}[1]
+    assert sem["theory_hours"] == 30
+    assert sem["total_hours"] == 50
 
 
 DIFF_NO_LECTURE_XML = DIFF_XML.replace(

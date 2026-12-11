@@ -288,15 +288,17 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
   const limits = useMemo(() => {
     const result = new Map<number, number>()
     for (const semester of detail.discipline_semesters) {
-      // «Итого» учебного плана — только аудиторные часы; самостоятельная
-      // работа хранится отдельно и тоже входит в часы семестра.
+      // «Итого» учебного плана — аудиторные часы; самостоятельная работа
+      // и индивидуальный проект хранятся отдельно и тоже входят в часы семестра.
       const audited = semester.theory_hours + semester.practice_hours + semester.lab_hours
       const selfStudy = semester.self_study_hours
+      const individualProject = semester.individual_project_hours ?? 0
+      const known = audited + selfStudy + individualProject
       result.set(
         semester.number,
-        semester.total_hours >= audited + selfStudy && semester.total_hours > 0
+        semester.total_hours >= known && semester.total_hours > 0
           ? semester.total_hours
-          : semester.total_hours + selfStudy,
+          : semester.total_hours + selfStudy + individualProject,
       )
     }
     return result
@@ -310,7 +312,8 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
         lecture: semester.theory_hours,
         practice: semester.practice_hours,
         lab: semester.lab_hours,
-        self_study: semester.self_study_hours,
+        // Индивидуальный проект учитывается вместе с самостоятельной работой.
+        self_study: semester.self_study_hours + (semester.individual_project_hours ?? 0),
       })
     }
     return result

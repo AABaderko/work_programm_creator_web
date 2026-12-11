@@ -196,6 +196,7 @@ export interface SemesterHours {
   practice_hours: number
   lab_hours: number
   self_study_hours: number
+  individual_project_hours: number
 }
 
 export interface ValidationItem {

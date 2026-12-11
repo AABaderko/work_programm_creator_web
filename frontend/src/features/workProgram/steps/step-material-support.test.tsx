@@ -75,6 +75,8 @@ function detail(auditoriumIds: string[] = []): WorkProgramDetail {
       practical_components: [],
       attestation_type: null,
       attestation_type_locked: false,
+      mandatory_diff_credits: false,
+      attestation_rows: [],
       rows: [],
     },
     competency_rows: [],

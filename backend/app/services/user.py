@@ -8,7 +8,7 @@ from pydantic import EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.directories import TEACHER_POSITION_CODE
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.permissions import ADMIN_ROLE_CODE
 from app.models.cmk import Cmk
 from app.models.position import Position
@@ -18,7 +18,12 @@ from app.repositories.cmk import CmkRepository
 from app.repositories.position import PositionRepository
 from app.repositories.role import RoleRepository
 from app.repositories.user import UserRepository
-from app.schemas.user import UserCreate, UserSelfUpdate, UserUpdate
+from app.schemas.user import (
+    ChangePasswordRequest,
+    UserCreate,
+    UserSelfUpdate,
+    UserUpdate,
+)
 from app.services.auth import UserManager
 
 
@@ -96,6 +101,19 @@ class UserService:
             await self._ensure_unique(email=payload.email, exclude_id=user.id)
         updated = await self._manager.update(payload, user, safe=True)
         return await self._reload(updated)
+
+    async def change_password(self, user: User, payload: ChangePasswordRequest) -> None:
+        """Смена собственного пароля после проверки текущего пароля."""
+        is_valid, updated_hash = self._manager.password_helper.verify_and_update(
+            payload.current_password, user.hashed_password
+        )
+        if not is_valid:
+            raise ValidationError("Текущий пароль указан неверно")
+
+        # Хэш из verify_and_update устаревшего формата приоритетен, иначе хэшируем новый пароль.
+        new_hash = self._manager.password_helper.hash(payload.new_password)
+        user.hashed_password = updated_hash or new_hash
+        await self._session.commit()
 
     async def delete_user(self, user_id: uuid.UUID, *, actor_id: uuid.UUID) -> None:
         if user_id == actor_id:

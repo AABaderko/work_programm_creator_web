@@ -156,6 +156,7 @@ describe('WorkProgramEditor', () => {
                 practice_hours: 22,
                 lab_hours: 0,
                 self_study_hours: 0,
+      individual_project_hours: 0,
               },
             ],
             sections: [
@@ -205,6 +206,7 @@ describe('WorkProgramEditor', () => {
                 practice_hours: 22,
                 lab_hours: 0,
                 self_study_hours: 0,
+      individual_project_hours: 0,
               },
             ],
             sections: [
