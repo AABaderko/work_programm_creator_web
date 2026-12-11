@@ -13,6 +13,7 @@ export interface TabItem {
 interface TabsProps {
   tabs: TabItem[]
   defaultId?: string
+  ariaLabel?: string
 }
 
 interface TabGroup {
@@ -37,7 +38,7 @@ function collectGroups(tabs: TabItem[]): TabGroup[] {
 }
 
 /** Простые вкладки: только активная вкладка монтирует своё содержимое. */
-export function Tabs({ tabs, defaultId }: TabsProps): JSX.Element {
+export function Tabs({ tabs, defaultId, ariaLabel }: TabsProps): JSX.Element {
   const [activeId, setActiveId] = useState(defaultId ?? tabs[0]?.id ?? '')
   const active = tabs.find((tab) => tab.id === activeId) ?? tabs[0]
   if (!active) return <div />
@@ -46,7 +47,7 @@ export function Tabs({ tabs, defaultId }: TabsProps): JSX.Element {
 
   return (
     <div className="space-y-4">
-      <div role="tablist" aria-label="Таблицы учебного плана" className="flex flex-col border-b">
+      <div role="tablist" aria-label={ariaLabel ?? 'Вкладки'} className="flex flex-col border-b">
         {groups.map((group, index) => (
           <div
             key={group.id}

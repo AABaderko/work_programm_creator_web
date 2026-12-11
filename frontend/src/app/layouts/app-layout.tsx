@@ -9,6 +9,7 @@ import {
   FileText,
   Hash,
   Home,
+  Inbox,
   KeyRound,
   Layers,
   Library,
@@ -17,13 +18,15 @@ import {
   Settings2,
   Users,
 } from 'lucide-react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAppearanceLogoQuery, useAppearanceQuery } from '@/entities/appearance/hooks'
 import { useLogoObjectUrl } from '@/entities/appearance/lib/use-logo-object-url'
 import { useLogoutMutation, useMeQuery } from '@/entities/session/hooks'
 import { can } from '@/entities/user/lib/permissions'
 import { getRoleColorClasses } from '@/entities/user/lib/role-colors'
 import { ChangePasswordDialog } from '@/features/auth/change-password-dialog'
+import { FeedbackNavButton } from '@/features/feedback/feedback-nav-button'
+import { FeedbackReplyNotifier } from '@/features/feedback/feedback-reply-notifier'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import {
@@ -33,6 +36,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
+import { PageErrorBoundary } from '@/shared/ui/page-error-boundary'
 
 interface NavItem {
   to: string
@@ -110,6 +114,17 @@ const navGroups: NavGroup[] = [
       },
     ],
   },
+  {
+    label: 'Обратная связь',
+    items: [
+      {
+        to: '/feedback',
+        label: 'Обращения',
+        icon: Inbox,
+        permission: 'feedback:manage',
+      },
+    ],
+  },
 ]
 
 export function AppLayout(): JSX.Element {
@@ -124,6 +139,7 @@ export function AppLayout(): JSX.Element {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
   const logout = useLogoutMutation()
   const appearanceQuery = useAppearanceQuery()
   const siteName = appearanceQuery.data?.site_name ?? 'Work Program Creator'
@@ -194,6 +210,7 @@ export function AppLayout(): JSX.Element {
       </header>
 
       <ChangePasswordDialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen} />
+      <FeedbackReplyNotifier />
 
       <div className="flex min-h-[calc(100vh-4rem)] flex-col lg:flex-row">
         {visibleGroups.length > 0 ? (
@@ -232,7 +249,7 @@ export function AppLayout(): JSX.Element {
                   </Button>
                 </div>
 
-                <nav className="flex flex-col gap-1" aria-label="Навигация">
+                <nav className="flex flex-1 flex-col gap-1 overflow-y-auto" aria-label="Навигация">
                   {visibleGroups.map((group) => (
                     <div key={group.label} className="space-y-1">
                       {sidebarOpen ? (
@@ -269,6 +286,9 @@ export function AppLayout(): JSX.Element {
                     </div>
                   ))}
                 </nav>
+                <div className="mt-2 border-t pt-2">
+                  <FeedbackNavButton collapsed={!sidebarOpen} />
+                </div>
               </div>
             </aside>
 
@@ -304,13 +324,18 @@ export function AppLayout(): JSX.Element {
                   </nav>
                 </div>
               ))}
+              <div className="mt-2 border-t pt-2 lg:hidden">
+                <FeedbackNavButton />
+              </div>
             </div>
           </>
         ) : null}
 
         <main className="min-w-0 flex-1">
           <div className="container py-8">
-            <Outlet />
+            <PageErrorBoundary resetKey={location.pathname}>
+              <Outlet />
+            </PageErrorBoundary>
           </div>
         </main>
       </div>

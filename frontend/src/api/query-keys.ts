@@ -1,4 +1,5 @@
 import type { EducationalPlanQuery } from '@/entities/educationalPlan/types'
+import type { FeedbackQuery } from '@/entities/feedback/types'
 import type { UserQuery } from '@/entities/user/types'
 import type { WorkProgramQuery } from '@/entities/workProgram/types'
 
@@ -49,6 +50,10 @@ export const queryKeys = {
     [...queryKeys.practiceCompetencies, 'list', practiceId] as const,
   workPrograms: ['work-programs'] as const,
   publications: ['publications'] as const,
+  feedback: ['feedback'] as const,
+  feedbackMine: ['feedback', 'mine'] as const,
+  feedbackUnread: ['feedback', 'unread'] as const,
+  feedbackList: (params: FeedbackQuery) => [...queryKeys.feedback, 'list', params] as const,
   workProgramList: (params: WorkProgramQuery) =>
     [...queryKeys.workPrograms, 'list', params] as const,
   workProgram: (workProgramId: string) =>

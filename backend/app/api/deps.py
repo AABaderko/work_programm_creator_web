@@ -33,6 +33,7 @@ from app.services.discipline import (
     DisciplineService,
 )
 from app.services.educational_plan import EducationalPlanService
+from app.services.feedback import FeedbackService
 from app.services.pdf_converter import LibreOfficePdfConverter, PdfConverter
 from app.services.plan_section import BaseSectionService, PlanSectionService
 from app.services.position import PositionService
@@ -226,6 +227,12 @@ async def get_publication_service(
     return PublicationService(session)
 
 
+async def get_feedback_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> FeedbackService:
+    return FeedbackService(session)
+
+
 @lru_cache(maxsize=1)
 def get_docx_renderer() -> DocxTemplateRenderer:
     """Загрузить DOCX-шаблон рабочей программы один раз на процесс."""
@@ -302,6 +309,7 @@ PracticeCompetencyServiceDep = Annotated[
     PracticeCompetencyService, Depends(get_practice_competency_service)
 ]
 PublicationServiceDep = Annotated[PublicationService, Depends(get_publication_service)]
+FeedbackServiceDep = Annotated[FeedbackService, Depends(get_feedback_service)]
 SiteAppearanceServiceDep = Annotated[SiteAppearanceService, Depends(get_site_appearance_service)]
 WorkProgramServiceDep = Annotated[WorkProgramService, Depends(get_work_program_service)]
 WorkProgramSettingsServiceDep = Annotated[

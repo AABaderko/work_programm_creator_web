@@ -7,6 +7,7 @@ import CmksPage from '@/pages/cmks-page'
 import DepartmentsPage from '@/pages/departments-page'
 import EducationalPlanDetailPage from '@/pages/educational-plan-detail-page'
 import EducationalPlansPage from '@/pages/educational-plans-page'
+import FeedbackPage from '@/pages/feedback-page'
 import HomePage from '@/pages/home-page'
 import LoginPage from '@/pages/login-page'
 import NotFoundPage from '@/pages/not-found-page'
@@ -148,6 +149,14 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission="base_sections:manage">
             <BaseSectionsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/feedback',
+        element: (
+          <RequirePermission permission="feedback:manage">
+            <FeedbackPage />
           </RequirePermission>
         ),
       },

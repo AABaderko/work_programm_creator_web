@@ -18,6 +18,7 @@ class Permission(StrEnum):
     PLANS_MANAGE = "plans:manage"
     AI_MANAGE = "ai:manage"
     BASE_SECTIONS_MANAGE = "base_sections:manage"
+    FEEDBACK_MANAGE = "feedback:manage"
 
 
 ALL_PERMISSIONS: list[str] = [permission.value for permission in Permission]
@@ -34,6 +35,7 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
     Permission.PLANS_MANAGE.value: "Управление учебными планами и их справочниками",
     Permission.AI_MANAGE.value: "Управление настройками ИИ",
     Permission.BASE_SECTIONS_MANAGE.value: "Управление базовыми разделами учебных планов",
+    Permission.FEEDBACK_MANAGE.value: "Ответы на обращения пользователей",
 }
 
 

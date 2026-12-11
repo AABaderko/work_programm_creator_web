@@ -13,6 +13,7 @@ from app.api.v1.endpoints import (
     departments,
     disciplines,
     educational_plans,
+    feedback,
     plan_sections,
     positions,
     practices,
@@ -42,5 +43,6 @@ api_router.include_router(auditoriums.router)
 api_router.include_router(disciplines.router)
 api_router.include_router(practices.router)
 api_router.include_router(publications.router)
+api_router.include_router(feedback.router)
 api_router.include_router(ai_settings.router)
 api_router.include_router(work_programs.router)

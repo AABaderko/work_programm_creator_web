@@ -13,6 +13,7 @@ from app.models.discipline import (
     DisciplineSemester,
 )
 from app.models.educational_plan import EducationalPlan
+from app.models.feedback import Feedback
 from app.models.plan_section import BaseSection, PlanSection
 from app.models.position import Position
 from app.models.practice import Practice, PracticeCompetency, PracticeSemester
@@ -49,6 +50,7 @@ __all__ = [
     "DisciplineControl",
     "DisciplineSemester",
     "EducationalPlan",
+    "Feedback",
     "PlanSection",
     "Position",
     "Practice",
