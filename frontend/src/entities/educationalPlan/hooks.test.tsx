@@ -50,6 +50,7 @@ const plan: EducationalPlan = {
   fgos_date: null,
   ratif_number: null,
   ratif_date: null,
+  ratif_name: null,
   uploaded_at: '2024-09-01T10:00:00Z',
   changed_at: null,
 }
@@ -79,6 +80,7 @@ describe('educationalPlan hooks', () => {
           fgos_date: null,
           ratif_number: null,
           ratif_date: null,
+          ratif_name: null,
           uploaded_at: '2024-09-01T10:00:00Z',
           changed_at: null,
         },

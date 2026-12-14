@@ -105,7 +105,20 @@ async def test_import_plan_creates_all_tables(client: AsyncClient, admin_token: 
     assert plan["ratif_number"] == "4"
     assert plan["fgos_date"].startswith("2023-07-10")
     assert plan["ratif_date"].startswith("2026-05-25")
+    assert plan["ratif_name"] == "ЦМК"
     _assert_changed_at_from_server(plan["changed_at"])
+
+
+async def test_import_plan_cleans_ratif_name(client: AsyncClient, admin_token: str) -> None:
+    """Слова приписки «План одобрен на заседании» не попадают в ratif_name."""
+    xml = PLAN_XML.replace(
+        'WhoRatif="ЦМК"',
+        'WhoRatif="План одобрен на заседании Педагогического Совета"',
+    )
+    response = await _import(client, admin_token, xml=xml, file_name="000группа 957_название.osf")
+    assert response.status_code == 201, response.text
+    plan = response.json()
+    assert plan["ratif_name"] == "Педагогического Совета"
 
     plan_id = plan["id"]
     headers = auth_headers(admin_token)
@@ -737,12 +750,13 @@ async def test_editing_and_deleting_plan(client: AsyncClient, admin_token: str) 
 
     patched = await client.patch(
         f"{API_PREFIX}/educational-plans/{plan_id}",
-        json={"group_name": "957", "ratif_number": "5"},
+        json={"group_name": "957", "ratif_number": "5", "ratif_name": "Педагогического Совета"},
         headers=headers,
     )
     assert patched.status_code == 200
     assert patched.json()["group_name"] == "957"
     assert patched.json()["ratif_number"] == "5"
+    assert patched.json()["ratif_name"] == "Педагогического Совета"
 
     listed = await client.get(
         f"{API_PREFIX}/educational-plans", params={"group_name": "957"}, headers=headers

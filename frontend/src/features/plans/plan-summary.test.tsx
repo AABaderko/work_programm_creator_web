@@ -20,6 +20,7 @@ const plan: EducationalPlan = {
   fgos_date: '2023-07-10T00:00:00Z',
   ratif_number: '4',
   ratif_date: '2026-05-25T00:00:00Z',
+  ratif_name: 'Педагогического Совета',
   uploaded_at: '2026-11-25T04:56:00Z',
   changed_at: '2026-06-16T16:52:00Z',
 }
@@ -52,17 +53,18 @@ describe('PlanSummary', () => {
       'Год начала',
       'Номер приказа',
       'Дата',
-      'Номер протокола ЦМК',
-      'Дата протокола ЦМК',
+      'План одобрен на заседании',
+      'Номер протокола',
+      'Дата протокола',
       'Дата создания',
       'Дата изменения',
     ])
   })
 
-  it('выделяет группы ФГОС и ЦМК фоном и жирным заголовком', () => {
+  it('выделяет группы ФГОС и «Утверждение» фоном и жирным заголовком', () => {
     renderSummary()
 
-    for (const title of ['ФГОС', 'ЦМК']) {
+    for (const title of ['ФГОС', 'Утверждение']) {
       const heading = screen.getByRole('heading', { name: title })
       expect(heading.parentElement).toHaveClass('bg-muted')
       expect(heading).toHaveClass('font-bold')
@@ -88,13 +90,13 @@ describe('PlanSummary', () => {
     expect(screen.getByRole('heading', { name: 'ФГОС' }).parentElement).toHaveClass('bg-muted')
   })
 
-  it('размещает ФГОС и ЦМК в одном ряду справа от данных о группе', () => {
+  it('размещает ФГОС и «Утверждение» в одном ряду справа от данных о группе', () => {
     renderSummary()
 
     const fgos = screen.getByRole('heading', { name: 'ФГОС' }).parentElement
-    const cmk = screen.getByRole('heading', { name: 'ЦМК' }).parentElement
+    const ratification = screen.getByRole('heading', { name: 'Утверждение' }).parentElement
     const rightSide = fgos?.parentElement
-    expect(rightSide).toBe(cmk?.parentElement)
+    expect(rightSide).toBe(ratification?.parentElement)
     expect(rightSide).toHaveClass('justify-end')
     expect(rightSide?.previousElementSibling).toContainElement(screen.getByText('Группа'))
     expect(rightSide?.previousElementSibling).toContainElement(screen.getByText('Год начала'))

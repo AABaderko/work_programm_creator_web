@@ -66,7 +66,7 @@ const responsible: ResponsiblePerson[] = [
     editable: true,
   },
   {
-    label: 'Протокол ЦМК',
+    label: 'Протокол',
     full_name: '№ 5 от 01.09.2026',
     linked_full_name: '№ 5 от 01.09.2026',
     editable: false,
@@ -159,12 +159,12 @@ describe('StepVerification', () => {
     expect(chair).toHaveClass('font-bold')
   })
 
-  it('не даёт редактировать протокол ЦМК и приказ ФГОС', () => {
+  it('не даёт редактировать протокол и приказ ФГОС', () => {
     render(
       <StepVerification detail={detail({ responsible })} save={vi.fn()} reportErrors={vi.fn()} />,
     )
 
-    const protocol = screen.getByLabelText('Протокол ЦМК')
+    const protocol = screen.getByLabelText('Протокол')
     expect(protocol).toHaveAttribute('readonly')
     expect(protocol).toHaveAttribute('tabindex', '-1')
     expect(protocol).toHaveValue('№ 5 от 01.09.2026')
@@ -172,7 +172,7 @@ describe('StepVerification', () => {
     expect(order).toHaveAttribute('readonly')
     expect(order).toHaveAttribute('tabindex', '-1')
     expect(order).toHaveValue('№ 123 от 02.09.2026')
-    expect(screen.queryByRole('button', { name: 'Обновить: Протокол ЦМК' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Обновить: Протокол' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Обновить: Приказ ФГОС' })).not.toBeInTheDocument()
   })
 

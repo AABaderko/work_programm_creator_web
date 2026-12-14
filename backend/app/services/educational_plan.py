@@ -335,6 +335,7 @@ class EducationalPlanService:
             "fgos_date": _utc(parsed.fgos_date),
             "ratif_number": parsed.ratif_number,
             "ratif_date": _utc(parsed.ratif_date),
+            "ratif_name": parsed.ratif_name,
         }
         existing = await self._plans.find_duplicate(identity)
         if existing is not None and not confirm_update:
@@ -355,6 +356,7 @@ class EducationalPlanService:
                 "fgos_date": parsed.fgos_date,
                 "ratif_number": parsed.ratif_number,
                 "ratif_date": parsed.ratif_date,
+                "ratif_name": parsed.ratif_name,
                 "changed_at": datetime.now(UTC),
             }
         )

@@ -113,7 +113,7 @@ _MAX_SAMPLE_SIZE = 30 * 1024 * 1024
 # заново при каждом открытии; связанное значение показывается отдельно.
 RESPONSIBLE_CREATOR = "Составитель"
 RESPONSIBLE_CMK_CHAIR = "Председатель ЦМК"
-RESPONSIBLE_CMK_PROTOCOL = "Протокол ЦМК"
+RESPONSIBLE_PROTOCOL = "Протокол"
 RESPONSIBLE_FGOS_ORDER = "Приказ ФГОС"
 RESPONSIBLE_DEPARTMENT_HEAD = "Заведующий отделением"
 RESPONSIBLE_DEPUTY_UR = "Заместитель директора по УР"
@@ -2010,7 +2010,7 @@ class WorkProgramService:
             ]
 
         cmk = author.cmk if author is not None else None
-        # Протокол ЦМК и приказ ФГОС пользователь не редактирует: в документ
+        # Протокол и приказ ФГОС пользователь не редактирует: в документ
         # попадают актуальные значения учебного плана.
         ratif_number = plan.ratif_number
         ratif_date = plan.ratif_date
@@ -2030,6 +2030,7 @@ class WorkProgramService:
                 "fgos_date": fgos_date,
                 "ratif_number": ratif_number,
                 "ratif_date": ratif_date,
+                "ratif_name": plan.ratif_name,
                 **_plan_kind_context(plan.document_type, plan.program_kind),
             },
             "discipline": {
@@ -2426,7 +2427,7 @@ class WorkProgramService:
         )
         result.append(
             ResponsiblePersonRead(
-                label=RESPONSIBLE_CMK_PROTOCOL,
+                label=RESPONSIBLE_PROTOCOL,
                 full_name=protocol,
                 linked_full_name=protocol,
                 editable=False,

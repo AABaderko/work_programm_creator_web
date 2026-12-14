@@ -24,6 +24,8 @@ export interface EducationalPlan {
   fgos_date: string | null
   ratif_number: string | null
   ratif_date: string | null
+  /** Кто одобрил план (Ratif/@WhoRatif); приписка «План одобрен на заседании» рисуется на UI. */
+  ratif_name: string | null
   uploaded_at: string
   changed_at: string | null
 }
@@ -56,6 +58,7 @@ export interface CreateEducationalPlanRequest {
   fgos_date?: string | null
   ratif_number?: string | null
   ratif_date?: string | null
+  ratif_name?: string | null
   changed_at?: string | null
 }
 
@@ -73,6 +76,7 @@ export interface UpdateEducationalPlanRequest {
   fgos_date?: string | null
   ratif_number?: string | null
   ratif_date?: string | null
+  ratif_name?: string | null
   changed_at?: string | null
 }
 

@@ -70,6 +70,20 @@ def _text(element: ET.Element, name: str) -> str:
     return (element.get(name) or "").strip()
 
 
+# Кого одобрили план: слова приписки «План одобрен на заседании …» в WhoRatif
+# не сохраняются — приписка добавляется только на фронтенде.
+_RATIF_STOP_WORDS = frozenset({"план", "одобрен", "на", "заседании"})
+
+
+def _clean_ratif_name(raw: str) -> str | None:
+    """Убирает из WhoRatif слова приписки: «План одобрен на заседании Педагогического
+    Совета» → «Педагогического Совета»."""
+    tokens = [token for token in re.split(r"[\s,;.]+", raw) if token]
+    kept = [token for token in tokens if token.lower() not in _RATIF_STOP_WORDS]
+    cleaned = " ".join(kept).strip()
+    return cleaned or None
+
+
 def _parse_datetime(value: str, field: str) -> datetime | None:
     if not value:
         return None
@@ -399,6 +413,7 @@ def parse_plan(file_name: str, content: bytes) -> PlanImportData:
     ratif = title.find("Ratif")
     ratif_number = _text(ratif, "RatifDocNum") if ratif is not None else ""
     ratif_date_raw = _text(ratif, "RatifDate") if ratif is not None else ""
+    ratif_name = _clean_ratif_name(_text(ratif, "WhoRatif")) if ratif is not None else None
 
     competencies, known_codes = _parse_competencies(root)
     data: dict[str, object] = {
@@ -415,6 +430,7 @@ def parse_plan(file_name: str, content: bytes) -> PlanImportData:
         "fgos_date": _parse_datetime(gos_date_raw, "GOS_date"),
         "ratif_number": ratif_number or None,
         "ratif_date": _parse_datetime(ratif_date_raw, "RatifDate"),
+        "ratif_name": ratif_name,
         "sections": _parse_sections(plan),
         "competencies": competencies,
         "disciplines": _parse_disciplines(plan, known_codes),

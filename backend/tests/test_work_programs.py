@@ -359,7 +359,7 @@ async def test_responsible_persons_are_saved_as_text(
     assert [person["label"] for person in responsible] == [
         "Составитель",
         "Председатель ЦМК",
-        "Протокол ЦМК",
+        "Протокол",
         "Приказ ФГОС",
         "Заведующий отделением",
         "Заместитель директора по УР",
@@ -377,7 +377,7 @@ async def test_responsible_persons_are_saved_as_text(
         is True
     )
     # Протокол и приказ не редактируются пользователем.
-    protocol_initial = next(person for person in responsible if person["label"] == "Протокол ЦМК")
+    protocol_initial = next(person for person in responsible if person["label"] == "Протокол")
     assert protocol_initial["editable"] is False
     assert protocol_initial["full_name"] == protocol_initial["linked_full_name"]
     order_initial = next(person for person in responsible if person["label"] == "Приказ ФГОС")
@@ -391,7 +391,7 @@ async def test_responsible_persons_are_saved_as_text(
         {
             "responsible": [
                 {"label": "Председатель ЦМК", "full_name": "Петров Пётр Петрович"},
-                {"label": "Протокол ЦМК", "full_name": "№ 7 от 15.06.2026"},
+                {"label": "Протокол", "full_name": "№ 7 от 15.06.2026"},
                 {"label": "Составитель", "full_name": "Подмена создателя"},
             ]
         },
@@ -402,7 +402,7 @@ async def test_responsible_persons_are_saved_as_text(
     assert chair["full_name"] == "Петров Пётр Петрович"
     assert chair["linked_full_name"] is None
     protocol = next(
-        person for person in updated["responsible"] if person["label"] == "Протокол ЦМК"
+        person for person in updated["responsible"] if person["label"] == "Протокол"
     )
     assert protocol["full_name"] == protocol_initial["full_name"]
     assert protocol["full_name"] == protocol["linked_full_name"]
@@ -442,13 +442,13 @@ async def test_responsible_persons_are_saved_as_text(
         work_program_client,
         admin_token,
         draft["id"],
-        {"responsible": [{"label": "Протокол ЦМК", "full_name": ""}]},
+        {"responsible": [{"label": "Протокол", "full_name": ""}]},
     )
     assert (
         next(
             person
             for person in cleared_protocol["responsible"]
-            if person["label"] == "Протокол ЦМК"
+            if person["label"] == "Протокол"
         )["full_name"]
         == protocol_initial["linked_full_name"]
     )
@@ -636,7 +636,7 @@ async def test_generate_after_all_steps(
                     "label": "Заместитель директора по УР",
                     "full_name": "Сидоров Сидор Сидорович",
                 },
-                {"label": "Протокол ЦМК", "full_name": "№ 7 от 15.06.2026"},
+                {"label": "Протокол", "full_name": "№ 7 от 15.06.2026"},
                 {"label": "Приказ ФГОС", "full_name": "№ 99 от 20.08.2025"},
             ]
         },

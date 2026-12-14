@@ -21,6 +21,7 @@ export const educationalPlanFormSchema = z.object({
   fgos_date: optionalDate,
   ratif_number: optionalText(50),
   ratif_date: optionalDate,
+  ratif_name: optionalText(255),
   changed_at: optionalDateTime,
 })
 

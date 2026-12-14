@@ -2376,6 +2376,8 @@ export interface components {
             ratif_number?: string | null;
             /** Ratif Date */
             ratif_date?: string | null;
+            /** Ratif Name */
+            ratif_name?: string | null;
             /** Changed At */
             changed_at?: string | null;
         };
@@ -2432,6 +2434,8 @@ export interface components {
             ratif_number: string | null;
             /** Ratif Date */
             ratif_date: string | null;
+            /** Ratif Name */
+            ratif_name: string | null;
             /**
              * Uploaded At
              * Format: date-time
@@ -2471,6 +2475,8 @@ export interface components {
             ratif_number?: string | null;
             /** Ratif Date */
             ratif_date?: string | null;
+            /** Ratif Name */
+            ratif_name?: string | null;
             /** Changed At */
             changed_at?: string | null;
         };

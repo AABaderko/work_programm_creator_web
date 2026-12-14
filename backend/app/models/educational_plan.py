@@ -50,6 +50,8 @@ class EducationalPlan(Base):
     fgos_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ratif_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
     ratif_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Кто одобрил план (Ratif/@WhoRatif), например «Педагогического Совета».
+    ratif_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     uploaded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

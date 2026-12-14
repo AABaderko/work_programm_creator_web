@@ -43,6 +43,7 @@ export function EditPlanDialog({ plan }: EditPlanDialogProps): JSX.Element {
       fgos_date: values.fgos_date || null,
       ratif_number: values.ratif_number || null,
       ratif_date: values.ratif_date || null,
+      ratif_name: values.ratif_name || null,
       changed_at: values.changed_at ? new Date(values.changed_at).toISOString() : null,
     }
     try {

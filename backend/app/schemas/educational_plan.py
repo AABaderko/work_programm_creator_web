@@ -14,6 +14,7 @@ PlanGroup = Annotated[str, Field(min_length=1, max_length=100)]
 PlanSpecCode = Annotated[str, Field(min_length=1, max_length=50)]
 PlanSpecName = Annotated[str, Field(min_length=1, max_length=500)]
 PlanNumber = Annotated[str, Field(min_length=1, max_length=50)]
+PlanRatifName = Annotated[str, Field(min_length=1, max_length=255)]
 
 
 class EducationalPlanCreate(BaseModel):
@@ -34,6 +35,7 @@ class EducationalPlanCreate(BaseModel):
     fgos_date: date | None = None
     ratif_number: PlanNumber | None = None
     ratif_date: date | None = None
+    ratif_name: PlanRatifName | None = None
     changed_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -55,6 +57,7 @@ class EducationalPlanUpdate(BaseModel):
     fgos_date: date | None = None
     ratif_number: PlanNumber | None = None
     ratif_date: date | None = None
+    ratif_name: PlanRatifName | None = None
     changed_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -79,6 +82,7 @@ class EducationalPlanRead(BaseModel):
     fgos_date: date | None
     ratif_number: str | None
     ratif_date: date | None
+    ratif_name: str | None
     uploaded_at: datetime
     changed_at: datetime | None
 

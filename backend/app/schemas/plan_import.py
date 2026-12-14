@@ -103,6 +103,7 @@ class PlanImportData(_ImportModel):
     fgos_date: datetime | None = None
     ratif_number: str | None = None
     ratif_date: datetime | None = None
+    ratif_name: str | None = None
     sections: list[SectionImport] = Field(default_factory=list)
     competencies: list[CompetencyImport] = Field(default_factory=list)
     disciplines: list[DisciplineImport] = Field(default_factory=list)
