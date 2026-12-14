@@ -50,6 +50,7 @@ export const queryKeys = {
   practiceCompetencyList: (practiceId: string) =>
     [...queryKeys.practiceCompetencies, 'list', practiceId] as const,
   workPrograms: ['work-programs'] as const,
+  templates: ['templates'] as const,
   publications: ['publications'] as const,
   feedback: ['feedback'] as const,
   feedbackMine: ['feedback', 'mine'] as const,

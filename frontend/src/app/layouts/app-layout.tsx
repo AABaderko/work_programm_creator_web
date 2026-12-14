@@ -12,6 +12,7 @@ import {
   Inbox,
   KeyRound,
   Layers,
+  LayoutTemplate,
   Library,
   ListTree,
   LogOut,
@@ -112,6 +113,17 @@ const navGroups: NavGroup[] = [
         to: '/sample-programs',
         label: 'Примерные рабочие программы',
         icon: BookCopy,
+        permission: 'plans:read',
+      },
+    ],
+  },
+  {
+    label: 'Шаблоны',
+    items: [
+      {
+        to: '/templates',
+        label: 'Шаблоны',
+        icon: LayoutTemplate,
         permission: 'plans:read',
       },
     ],

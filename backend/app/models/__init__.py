@@ -12,6 +12,7 @@ from app.models.discipline import (
     DisciplineControl,
     DisciplineSemester,
 )
+from app.models.document_template import DocumentTemplate, TemplateGroup
 from app.models.educational_plan import EducationalPlan
 from app.models.feedback import Feedback
 from app.models.plan_section import BaseSection, PlanSection
@@ -50,6 +51,7 @@ __all__ = [
     "DisciplineCompetency",
     "DisciplineControl",
     "DisciplineSemester",
+    "DocumentTemplate",
     "EducationalPlan",
     "Feedback",
     "PlanSection",
@@ -64,6 +66,7 @@ __all__ = [
     "SiteAppearance",
     "SpecialtyDepartment",
     "StoredFile",
+    "TemplateGroup",
     "User",
     "UserAppearance",
     "WorkProgram",

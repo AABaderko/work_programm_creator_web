@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from app.api.deps import get_docx_renderer, get_pdf_converter
+from app.api.deps import get_pdf_converter, get_work_program_renderer
 from app.main import app
 from app.services.pdf_converter import PreparedDocument
 from app.services.work_program import _plan_kind_context
@@ -61,7 +61,7 @@ def converter() -> _StubConverter:
 async def work_program_client(
     client: AsyncClient, renderer: _StubRenderer, converter: _StubConverter
 ) -> AsyncClient:
-    app.dependency_overrides[get_docx_renderer] = lambda: renderer
+    app.dependency_overrides[get_work_program_renderer] = lambda: renderer
     app.dependency_overrides[get_pdf_converter] = lambda: converter
     return client
 

@@ -1,4 +1,4 @@
-"""Сборка всех роутеров API v1."""
+﻿"""Сборка всех роутеров API v1."""
 
 from fastapi import APIRouter
 
@@ -20,6 +20,7 @@ from app.api.v1.endpoints import (
     publications,
     roles,
     specialty_departments,
+    templates,
     users,
     work_programs,
 )
@@ -34,6 +35,7 @@ api_router.include_router(cmks.router)
 api_router.include_router(departments.router)
 api_router.include_router(college.router)
 api_router.include_router(specialty_departments.router)
+api_router.include_router(templates.router)
 api_router.include_router(educational_plans.router)
 api_router.include_router(plan_sections.base_router)
 api_router.include_router(plan_sections.router)

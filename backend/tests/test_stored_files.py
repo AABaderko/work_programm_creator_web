@@ -25,11 +25,13 @@ MANUAL_PLAN = {
 async def test_import_saves_file_and_download_returns_original_bytes(
     client: AsyncClient, admin_token: str, file_storage: LocalFileStorage
 ) -> None:
+    # В хранилище уже есть файл базового шаблона из сидов.
+    seeded_files = len(list(file_storage.root.iterdir()))
     response = await _import(client, admin_token)
     assert response.status_code == 201, response.text
     plan = response.json()
     assert plan["file_id"] is not None
-    assert len(list(file_storage.root.iterdir())) == 1
+    assert len(list(file_storage.root.iterdir())) == seeded_files + 1
 
     download = await client.get(
         f"{API_PREFIX}/educational-plans/{plan['id']}/file", headers=auth_headers(admin_token)
@@ -46,13 +48,14 @@ async def test_reimport_replaces_saved_file(
     first = await _import(client, admin_token)
     assert first.status_code == 201, first.text
     plan_id = first.json()["id"]
+    seeded_files = len(list(file_storage.root.iterdir()))
 
     changed_xml = PLAN_XML.replace("Русский язык", "Русский язык и литература")
     second = await _import(client, admin_token, xml=changed_xml, confirm_update=True)
     assert second.status_code == 201, second.text
     assert second.json()["id"] == plan_id
     assert second.json()["file_id"] != first.json()["file_id"]
-    assert len(list(file_storage.root.iterdir())) == 1
+    assert len(list(file_storage.root.iterdir())) == seeded_files
 
     download = await client.get(
         f"{API_PREFIX}/educational-plans/{plan_id}/file", headers=auth_headers(admin_token)
@@ -96,7 +99,8 @@ async def test_deleting_plan_removes_saved_file(
         headers=auth_headers(admin_token),
     )
     assert deleted.status_code == 204
-    assert list(file_storage.root.iterdir()) == []
+    # Остаются только файлы сидов (например, базовый шаблон).
+    assert len(list(file_storage.root.iterdir())) == 1
 
 
 async def test_local_file_storage_saves_reads_and_deletes(tmp_path: Path) -> None:
@@ -116,10 +120,12 @@ async def test_local_file_storage_saves_reads_and_deletes(tmp_path: Path) -> Non
 async def test_import_rejects_empty_file_without_saving(
     client: AsyncClient, admin_token: str, file_storage: LocalFileStorage
 ) -> None:
+    seeded_files = sorted(file_storage.root.iterdir())
     response = await client.post(
         f"{API_PREFIX}/educational-plans/import",
         files={"file": (FILE_NAME, b"", "application/xml")},
         headers=auth_headers(admin_token),
     )
     assert response.status_code == 422
-    assert not file_storage.root.exists()
+    # Новых файлов в хранилище не появляется.
+    assert sorted(file_storage.root.iterdir()) == seeded_files

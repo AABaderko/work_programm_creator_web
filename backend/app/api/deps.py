@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.docx_renderer import DocxTemplateRenderer
+from app.core.document_templates import WORK_PROGRAM_BASE_CODE
 from app.core.exceptions import ForbiddenError, NotFoundError
 from app.core.permissions import Permission
 from app.core.security import auth_backend
@@ -32,6 +33,7 @@ from app.services.discipline import (
     DisciplineSemesterService,
     DisciplineService,
 )
+from app.services.document_template import DocumentTemplateService
 from app.services.educational_plan import EducationalPlanService
 from app.services.feedback import FeedbackService
 from app.services.pdf_converter import LibreOfficePdfConverter, PdfConverter
@@ -262,10 +264,30 @@ def get_pdf_converter() -> PdfConverter:
     raise RuntimeError(f"Неизвестный конвертер PDF: {settings.pdf_converter}")
 
 
+async def get_document_template_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+    files: Annotated[StoredFileService, Depends(get_stored_file_service)],
+) -> DocumentTemplateService:
+    return DocumentTemplateService(session, files)
+
+
+async def get_work_program_renderer(
+    templates: Annotated[DocumentTemplateService, Depends(get_document_template_service)],
+    fallback: Annotated[DocxTemplateRenderer, Depends(get_docx_renderer)],
+) -> DocxTemplateRenderer:
+    """Рендерер по базовому шаблону из раздела «Шаблоны».
+
+    Если файл базового шаблона не приложен в справочнике (например, шаблон
+    ещё не инициализирован), используется шаблон с диска.
+    """
+    from_db = await templates.build_renderer(WORK_PROGRAM_BASE_CODE)
+    return from_db if from_db is not None else fallback
+
+
 async def get_work_program_service(
     session: Annotated[AsyncSession, Depends(get_async_session)],
     files: Annotated[StoredFileService, Depends(get_stored_file_service)],
-    renderer: Annotated[DocxTemplateRenderer, Depends(get_docx_renderer)],
+    renderer: Annotated[DocxTemplateRenderer, Depends(get_work_program_renderer)],
     converter: Annotated[PdfConverter, Depends(get_pdf_converter)],
 ) -> WorkProgramService:
     return WorkProgramService(session, files, renderer, converter)
@@ -293,6 +315,9 @@ SpecialtyDepartmentServiceDep = Annotated[
     SpecialtyDepartmentService, Depends(get_specialty_department_service)
 ]
 EducationalPlanServiceDep = Annotated[EducationalPlanService, Depends(get_educational_plan_service)]
+DocumentTemplateServiceDep = Annotated[
+    DocumentTemplateService, Depends(get_document_template_service)
+]
 BaseSectionServiceDep = Annotated[BaseSectionService, Depends(get_base_section_service)]
 PlanSectionServiceDep = Annotated[PlanSectionService, Depends(get_plan_section_service)]
 CompetencyServiceDep = Annotated[CompetencyService, Depends(get_competency_service)]

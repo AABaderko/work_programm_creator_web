@@ -18,7 +18,9 @@ from app.repositories.department import DepartmentRepository
 from app.repositories.position import PositionRepository
 from app.repositories.role import RoleRepository
 from app.repositories.user import UserRepository
+from app.services.document_template import seed_system_templates
 from app.services.plan_section import seed_base_sections
+from app.storage import FileStorage
 
 
 async def seed_roles(session: AsyncSession) -> dict[str, Role]:
@@ -105,10 +107,15 @@ async def seed_admin(session: AsyncSession, settings: Settings) -> None:
     await session.commit()
 
 
-async def init_db(session: AsyncSession, settings: Settings) -> None:
+async def init_db(
+    session: AsyncSession,
+    settings: Settings,
+    storage: FileStorage | None = None,
+) -> None:
     """Вызывается при старте приложения."""
     await seed_admin(session, settings)
     await seed_positions(session)
     await seed_departments(session)
     await seed_cmks(session)
+    await seed_system_templates(session, settings, storage)
     await seed_base_sections(session)

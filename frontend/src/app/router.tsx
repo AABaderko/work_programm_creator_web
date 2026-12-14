@@ -16,6 +16,7 @@ import PublicationsPage from '@/pages/publications-page'
 import SampleProgramsPage from '@/pages/sample-programs-page'
 import SettingsPage from '@/pages/settings-page'
 import SpecialtyDepartmentsPage from '@/pages/specialty-departments-page'
+import TemplatesPage from '@/pages/templates-page'
 import UsersPage from '@/pages/users-page'
 import WorkProgramCreatePage from '@/pages/work-program-create-page'
 import WorkProgramEditorPage from '@/pages/work-program-editor-page'
@@ -133,6 +134,14 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission="plans:read">
             <SampleProgramsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/templates',
+        element: (
+          <RequirePermission permission="plans:read">
+            <TemplatesPage />
           </RequirePermission>
         ),
       },

@@ -395,6 +395,41 @@ export interface paths {
         patch: operations["assign_department_api_v1_specialty_departments__specialty_id__patch"];
         trace?: never;
     };
+    "/api/v1/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список предопределённых шаблонов документов */
+        get: operations["list_templates_api_v1_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{template_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Скачать файл шаблона */
+        get: operations["download_template_file_api_v1_templates__template_id__file_get"];
+        put?: never;
+        /** Загрузить свою версию файла шаблона */
+        post: operations["upload_template_file_api_v1_templates__template_id__file_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/educational-plans": {
         parameters: {
             query?: never;
@@ -1681,6 +1716,11 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_upload_template_file_api_v1_templates__template_id__file_post */
+        Body_upload_template_file_api_v1_templates__template_id__file_post: {
+            /** File */
+            file: string;
+        };
         /** Body_upload_work_program_sample_api_v1_work_programs__work_program_id__samples_post */
         Body_upload_work_program_sample_api_v1_work_programs__work_program_id__samples_post: {
             /** File */
@@ -2130,8 +2170,11 @@ export interface components {
             index: string | null;
             /** Name */
             name: string;
-            /** Is Variative */
-            is_variative: boolean;
+            /**
+             * Is Variative
+             * @description Вариативная дисциплина: вариативная часть равна всем часам (o_maxN).
+             */
+            readonly is_variative: boolean;
         };
         /** DisciplineSemesterCreate */
         DisciplineSemesterCreate: {
@@ -3545,6 +3588,61 @@ export interface components {
         SpecialtyDepartmentUpdate: {
             /** Department Id */
             department_id?: string | null;
+        };
+        /**
+         * TemplateFileRead
+         * @description Файл, приложенный к шаблону.
+         */
+        TemplateFileRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Original Name */
+            original_name: string;
+            /** Size */
+            size: number;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /**
+         * TemplateList
+         * @description Список шаблонов.
+         */
+        TemplateList: {
+            /** Items */
+            items: components["schemas"]["TemplateRead"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * TemplateRead
+         * @description Шаблон документа из системного справочника.
+         */
+        TemplateRead: {
+            /**
+             * Id
+             * Format: uuid4
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Group */
+            group: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            file: components["schemas"]["TemplateFileRead"] | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * ThemeEntryRead
@@ -5204,6 +5302,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpecialtyDepartmentRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_templates_get: {
+        parameters: {
+            query?: {
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_template_file_api_v1_templates__template_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_template_file_api_v1_templates__template_id__file_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_template_file_api_v1_templates__template_id__file_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateRead"];
                 };
             };
             /** @description Validation Error */

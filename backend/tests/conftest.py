@@ -25,7 +25,9 @@ ADMIN_PASSWORD = "admin12345"
 
 
 @pytest_asyncio.fixture
-async def session_maker() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+async def session_maker(
+    file_storage: LocalFileStorage,
+) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     engine = create_async_engine(
         "sqlite+aiosqlite://",
         connect_args={"check_same_thread": False},
@@ -36,7 +38,7 @@ async def session_maker() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
 
     maker = async_sessionmaker(engine, expire_on_commit=False)
     async with maker() as session:
-        await init_db(session, get_settings())
+        await init_db(session, get_settings(), file_storage)
 
     yield maker
     await engine.dispose()
