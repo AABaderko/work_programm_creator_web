@@ -26,6 +26,7 @@ class _DisciplineHours(BaseModel):
     course_project_hours: Hour = None
     attestation_hours: Hour = None
     project_hours: Hour = None
+    variative_hours: Hour = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -66,6 +67,12 @@ class DisciplineRead(_DisciplineHours):
     section_id: UUID4 | None
     index: str | None
     name: str
+
+    @computed_field  # type: ignore[prop-decorator]  # Pydantic v2 wraps a property
+    @property
+    def is_variative(self) -> bool:
+        """Вариативная дисциплина: вариативная часть равна всем часам (o_maxN)."""
+        return self.variative_hours is not None and self.variative_hours == self.total_hours
 
 
 class DisciplineList(Page[DisciplineRead]):

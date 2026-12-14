@@ -18,6 +18,7 @@ from app.core.plan_constants import (
     SKIP_SECTION_CODES,
     SUPPORTED_DOCUMENT_TYPES,
     SUPPORTED_FGOS_VERSION,
+    is_professional_training_section,
 )
 from app.schemas.plan_import import (
     AuditoriumImport,
@@ -231,10 +232,20 @@ def _parse_discipline_semesters(disc: ET.Element) -> list[dict[str, object]]:
 
 def _parse_disciplines(plan: ET.Element, known: set[int]) -> list[DisciplineImport]:
     disciplines: list[DisciplineImport] = []
+    base_codes = {section[0]: section[3] for section in BASE_SECTIONS}
+    last_base_code: int | None = None
     for block in plan.findall("block"):
         section_number = _parse_int(_text(block, "code"), "block/@code")
         if section_number in SKIP_SECTION_CODES:
             continue
+        if section_number is None:
+            raise ValidationError("Не указан код раздела (block/@code)")
+        if section_number in base_codes:
+            last_base_code = section_number
+        # Подразделы без кода базового раздела относятся к последнему базовому,
+        # как и в _parse_sections; у базовых разделов берём сам номер блока,
+        # чтобы дисциплины блока «ПРОФЕССИОНАЛЬНАЯ ПОДГОТОВКА» узнались по нему.
+        section_group = section_number if section_number in base_codes else last_base_code
         for disc in block.findall("disc"):
             name = _text(disc, "name")
             if not name:
@@ -247,8 +258,29 @@ def _parse_disciplines(plan: ET.Element, known: set[int]) -> list[DisciplineImpo
                 "semesters": _parse_discipline_semesters(disc),
             }
             data.update(_hours(disc, _DISCIPLINE_HOURS))
+            data["variative_hours"] = _variative_hours(disc, name, section_number, section_group)
             disciplines.append(DisciplineImport.model_validate(data))
     return disciplines
+
+
+def _variative_hours(
+    disc: ET.Element, name: str, section_number: int, section_group: int | None
+) -> int | None:
+    """Часы вариативной части (max_Var) дисциплины.
+
+    Вариативная часть есть только у дисциплин раздела «ПРОФЕССИОНАЛЬНАЯ
+    ПОДГОТОВКА» и его подразделов; в остальных разделах атрибут max_Var
+    задавать нельзя.
+    """
+    max_var = _parse_int(_text(disc, "max_Var"), "disc/@max_Var")
+    if max_var is None:
+        return None
+    if not is_professional_training_section(section_number, section_group):
+        raise ValidationError(
+            f"Дисциплина «{name}»: вариативная часть (max_Var) задается только "
+            "для дисциплин раздела «ПРОФЕССИОНАЛЬНАЯ ПОДГОТОВКА» и его подразделов"
+        )
+    return max_var
 
 
 def _parse_practices(plan: ET.Element, known: set[int]) -> list[PracticeImport]:

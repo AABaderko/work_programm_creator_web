@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  numberOrNull,
   optionalNumber,
   optionalText,
   optionalUuid,
@@ -10,6 +11,7 @@ import {
 interface HourFieldLabel {
   name: string
   label: string
+  placeholder?: string
 }
 
 const hour = (label: string) => optionalNumber(0, 100000, label)
@@ -29,6 +31,11 @@ export const DISCIPLINE_HOUR_FIELDS: readonly HourFieldLabel[] = [
   { name: 'course_project_hours', label: 'Курсовое проектирование' },
   { name: 'attestation_hours', label: 'Промежуточная аттестация' },
   { name: 'project_hours', label: 'Индивидуальный проект' },
+  {
+    name: 'variative_hours',
+    label: 'Вариативная часть',
+    placeholder: 'Только для разделов «ПРОФЕССИОНАЛЬНОЙ ПОДГОТОВКИ»',
+  },
 ]
 
 /** Поля часов семестра дисциплины. */
@@ -64,9 +71,31 @@ export const disciplineFormSchema = z.object({
   course_project_hours: hour('Курсовое проектирование'),
   attestation_hours: hour('Промежуточная аттестация'),
   project_hours: hour('Индивидуальный проект'),
+  variative_hours: hour('Вариативная часть'),
 })
 
 export type DisciplineFormValues = z.infer<typeof disciplineFormSchema>
+
+/**
+ * Схема формы дисциплины с проверкой раздела: вариативная часть задается
+ * только дисциплинам раздела «ПРОФЕССИОНАЛЬНАЯ ПОДГОТОВКА» и его подразделов.
+ */
+export function disciplineFormSchemaForSections(
+  professionalSectionIds: ReadonlySet<string>,
+): z.ZodEffects<typeof disciplineFormSchema> {
+  return disciplineFormSchema.superRefine((values, ctx) => {
+    const variative = numberOrNull(values.variative_hours ?? '')
+    if (variative === null || variative <= 0) return
+    if (!professionalSectionIds.has(values.section_id)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['variative_hours'],
+        message:
+          'Вариативная часть задается только для раздела «ПРОФЕССИОНАЛЬНАЯ ПОДГОТОВКА» и его подразделов',
+      })
+    }
+  })
+}
 
 export const disciplineSemesterFormSchema = z.object({
   number: requiredNumber(1, 100, 'номер семестра'),

@@ -45,6 +45,7 @@ class DisciplineImport(_ImportModel):
     course_project_hours: int | None = None
     attestation_hours: int | None = None
     project_hours: int | None = None
+    variative_hours: int | None = None
     competency_codes: list[int] = Field(default_factory=list)
     semesters: list[DisciplineSemesterImport] = Field(default_factory=list)
 

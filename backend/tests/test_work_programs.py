@@ -552,6 +552,47 @@ async def _theme_overflow_advance(client: AsyncClient, token: str, work_program_
     )
 
 
+async def test_generate_uses_variative_part_field(
+    work_program_client: AsyncClient,
+    admin_token: str,
+    renderer: _StubRenderer,
+) -> None:
+    """{{discipline.part}} подставляется со строчной буквы: «вариативная»/«обязательная»."""
+    professional_block = (
+        '    <block code="9" index="ОПЦ" name="Общепрофессиональный цикл">\n'
+        '      <disc index="ОПЦ.01" name="Вариативная дисциплина" o_maxN="100" '
+        'max_Var="100" Cmptns="1">\n'
+        "        <semesters_info>\n"
+        '          <semester num="1" itogo="50" lect="30" pr="20" />\n'
+        '          <semester num="2" itogo="50" lect="30" pr="20" />\n'
+        "        </semesters_info>\n"
+        "      </disc>\n"
+        "    </block>\n"
+    )
+    xml = PLAN_XML.replace("<Plan>\n", "<Plan>\n" + professional_block)
+    plan, discipline = await _plan_with_discipline(
+        work_program_client, admin_token, xml=xml, file_name="000группа 958_название.osf"
+    )
+    assert discipline["index"] == "ОПЦ.01"
+    assert discipline["is_variative"] is True
+    draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+    final = await _fill_all_steps(work_program_client, admin_token, draft)
+    assert final["current_step"] == 8
+
+    generated = await work_program_client.post(
+        f"{API_PREFIX}/work-programs/{final['id']}/generate",
+        headers=auth_headers(admin_token),
+    )
+    assert generated.status_code == 200, generated.text
+
+    assert renderer.last_context is not None
+    discipline_context = renderer.last_context["discipline"]
+    assert isinstance(discipline_context, Mapping)
+    assert discipline_context["part"] == "вариативная"
+    assert discipline_context["part_instrumental"] == "вариативной"
+    assert discipline_context["is_variative"] is True
+
+
 async def test_invalid_competency_text_is_rejected(
     work_program_client: AsyncClient, admin_token: str
 ) -> None:
@@ -622,6 +663,12 @@ async def test_generate_after_all_steps(
     assert plan_context["spec_code"] == "09.02.06"
     assert plan_context["is_spo"] is True
     assert plan_context["is_specialty"] is True
+    # Обязательная дисциплина: в шаблон подставляется «обязательная» со строчной буквы.
+    discipline_context = renderer.last_context["discipline"]
+    assert isinstance(discipline_context, Mapping)
+    assert discipline_context["part"] == "обязательная"
+    assert discipline_context["part_instrumental"] == "обязательной"
+    assert discipline_context["is_variative"] is False
     # Протокол и приказ берутся из учебного плана, ручная правка игнорируется.
     assert plan_context["ratif_number"] == plan["ratif_number"]
     assert str(plan_context["ratif_date"]).startswith("2026-05-25")

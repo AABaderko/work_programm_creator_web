@@ -60,3 +60,32 @@ GROUP_PATTERN = r"группа\s*([^_\\/]+?)(?:_|\.|$)"
 # Блоки, которые не являются разделами плана:
 # 1 — сводная строка «ВСЕГО ПО ДИСЦИПЛИНАМ И МДК», 11 — государственная итоговая аттестация.
 SKIP_SECTION_CODES: frozenset[int] = frozenset({1, 11})
+
+# Код раздела «ПРОФЕССИОНАЛЬНАЯ ПОДГОТОВКА». Вариативная часть (max_Var) есть
+# только у дисциплин этого раздела и его подразделов (ОГСЭ, ЕН, ОПЦ, ПЦ и т.д.).
+PROFESSIONAL_TRAINING_CODE: int = 5
+
+_BASE_SECTION_PARENTS: dict[int, int | None] = {section[0]: section[3] for section in BASE_SECTIONS}
+
+
+def is_professional_training_group(code: int | None) -> bool:
+    """Относится ли код раздела к «ПРОФЕССИОНАЛЬНОЙ ПОДГОТОВКЕ» или её подразделам."""
+    current: int | None = code
+    visited: set[int] = set()
+    while current is not None and current not in visited:
+        if current == PROFESSIONAL_TRAINING_CODE:
+            return True
+        visited.add(current)
+        current = _BASE_SECTION_PARENTS.get(current)
+    return False
+
+
+def is_professional_training_section(number: int | None, group_code: int | None) -> bool:
+    """Относится ли раздел плана к «ПРОФЕССИОНАЛЬНОЙ ПОДГОТОВКЕ».
+
+    Раздел может быть подразделом ПП сам по себе (номер блока) или входить в
+    ПП как подраздел (group_code ведущего раздела). Коды, которых нет в
+    BASE_SECTIONS, считаются подразделами последнего встреченного базового
+    раздела — их ПП-принадлежность определяется по group_code.
+    """
+    return is_professional_training_group(number) or is_professional_training_group(group_code)

@@ -6,10 +6,11 @@ import {
 } from '@/entities/discipline/hooks'
 import {
   DISCIPLINE_HOUR_FIELDS,
-  disciplineFormSchema,
+  disciplineFormSchemaForSections,
   type DisciplineFormValues,
 } from '@/entities/discipline/schema'
 import type { Discipline, DisciplineHours } from '@/entities/discipline/types'
+import { isProfessionalTrainingSection } from '@/entities/planSection/schema'
 import { usePlanSectionsQuery } from '@/entities/planSection/hooks'
 import { PlanResourceSection } from '@/features/plans/plan-resource-section'
 import type { PlanResourceConfig } from '@/features/plans/resource-types'
@@ -38,6 +39,12 @@ export function DisciplinesSection({ planId, canManage }: DisciplinesSectionProp
     value: section.id,
     label: `${section.code} — ${section.name}`,
   }))
+  const professionalSectionIds = new Set(
+    (sectionsQuery.data?.items ?? [])
+      .filter(isProfessionalTrainingSection)
+      .map((section) => section.id),
+  )
+  const schema = disciplineFormSchemaForSections(professionalSectionIds)
 
   const config: PlanResourceConfig<Discipline, DisciplineFormValues> = {
     title: 'Дисциплины',
@@ -55,8 +62,15 @@ export function DisciplinesSection({ planId, canManage }: DisciplinesSectionProp
       { key: 'name', label: 'Наименование' },
       { key: 'total_hours', label: 'Всего часов' },
       { key: 'self_study_hours', label: 'Самостоятельно' },
+      { key: 'variative_hours', label: 'Вариативная часть' },
+      {
+        key: 'is_variative',
+        label: 'Часть',
+        columnId: 'discipline_part',
+        render: (row) => (row.is_variative ? 'Вариативная' : 'Обязательная'),
+      },
     ],
-    schema: disciplineFormSchema,
+    schema,
     emptyValues: {
       ...emptyFields<DisciplineFormValues>(DISCIPLINE_HOUR_FIELDS),
       section_id: '',

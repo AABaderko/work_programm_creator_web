@@ -405,6 +405,141 @@ async def test_import_ignores_file_dates_and_uses_server_time(
     _assert_changed_at_from_server(response.json()["changed_at"])
 
 
+async def test_import_variative_part_rules(client: AsyncClient, admin_token: str) -> None:
+    """max_Var: равен o_maxN — дисциплина вариативная, меньше или нет — обязательная."""
+    professional_block = (
+        '    <block code="9" index="ОПЦ" name="Общепрофессиональный цикл">\n'
+        '      <disc index="ОПЦ.01" name="Вариативная дисциплина" o_maxN="100" '
+        'max_Var="100" Cmptns="1" />\n'
+        '      <disc index="ОПЦ.02" name="Частично вариативная" o_maxN="100" '
+        'max_Var="40" Cmptns="2" />\n'
+        '      <disc index="ОПЦ.03" name="Без вариативной части" o_maxN="60" Cmptns="10" />\n'
+        "    </block>\n"
+        '    <block code="3002" index="ПМ.02" name="Модуль 2">\n'
+        '      <disc index="ПМ.02.01" name="Дисциплина модуля" o_maxN="50" max_Var="50" '
+        'Cmptns="1" />\n'
+        "    </block>\n"
+    )
+    xml = PLAN_XML.replace("  </Plan>", professional_block + "  </Plan>")
+    response = await _import(client, admin_token, xml)
+    assert response.status_code == 201, response.text
+    plan_id = response.json()["id"]
+    disciplines = await client.get(
+        f"{API_PREFIX}/disciplines",
+        params={"plan_id": plan_id, "limit": 100},
+        headers=auth_headers(admin_token),
+    )
+    assert disciplines.status_code == 200
+    by_name = {item["name"]: item for item in disciplines.json()["items"]}
+    optional = by_name["Вариативная дисциплина"]
+    assert optional["variative_hours"] == 100
+    assert optional["is_variative"] is True
+    partial = by_name["Частично вариативная"]
+    assert partial["variative_hours"] == 40
+    assert partial["is_variative"] is False
+    mandatory = by_name["Без вариативной части"]
+    assert mandatory["variative_hours"] is None
+    assert mandatory["is_variative"] is False
+    # Подраздел ПП без собственного кода базового раздела — тоже с вариативной частью.
+    module = by_name["Дисциплина модуля"]
+    assert module["variative_hours"] == 50
+    assert module["is_variative"] is True
+
+
+async def test_import_rejects_variative_outside_professional_training(
+    client: AsyncClient, admin_token: str
+) -> None:
+    """max_Var нельзя задавать дисциплинам вне «ПРОФЕССИОНАЛЬНОЙ ПОДГОТОВКИ»."""
+    xml = PLAN_XML.replace(
+        '<disc index="ОП.02" name="Вторая дисциплина" o_maxN="1" Cmptns="1" />',
+        '<disc index="ОП.02" name="Вторая дисциплина" o_maxN="1" max_Var="1" Cmptns="1" />',
+    )
+    response = await _import(client, admin_token, xml)
+    assert response.status_code == 422
+    assert "ПРОФЕССИОНАЛЬНАЯ ПОДГОТОВКА" in response.json()["detail"]
+
+
+async def test_discipline_variative_part_allowed_only_in_professional_training(
+    client: AsyncClient, admin_token: str
+) -> None:
+    headers = auth_headers(admin_token)
+    imported = await _import(client, admin_token)
+    assert imported.status_code == 201, imported.text
+    plan_id = imported.json()["id"]
+
+    general = await client.post(
+        f"{API_PREFIX}/plan-sections",
+        json={
+            "plan_id": plan_id,
+            "number": 300,
+            "name": "Общий раздел",
+            "code": "ОР",
+            "group_code": 2,
+        },
+        headers=headers,
+    )
+    assert general.status_code == 201, general.text
+    professional = await client.post(
+        f"{API_PREFIX}/plan-sections",
+        json={
+            "plan_id": plan_id,
+            "number": 301,
+            "name": "Профессиональный цикл",
+            "code": "ПЦ",
+            "group_code": 5,
+        },
+        headers=headers,
+    )
+    assert professional.status_code == 201, professional.text
+
+    denied = await client.post(
+        f"{API_PREFIX}/disciplines",
+        json={
+            "plan_id": plan_id,
+            "section_id": general.json()["id"],
+            "name": "Обязательная дисциплина",
+            "total_hours": 72,
+            "variative_hours": 72,
+        },
+        headers=headers,
+    )
+    assert denied.status_code == 422
+    assert "ПРОФЕССИОНАЛЬНАЯ ПОДГОТОВКА" in denied.json()["detail"]
+
+    allowed = await client.post(
+        f"{API_PREFIX}/disciplines",
+        json={
+            "plan_id": plan_id,
+            "section_id": professional.json()["id"],
+            "name": "Вариативная дисциплина",
+            "total_hours": 72,
+            "variative_hours": 40,
+        },
+        headers=headers,
+    )
+    assert allowed.status_code == 201, allowed.text
+    assert allowed.json()["variative_hours"] == 40
+    assert allowed.json()["is_variative"] is False
+
+    # Вариативная часть равна всем часам — дисциплина вариативная.
+    made_variative = await client.patch(
+        f"{API_PREFIX}/disciplines/{allowed.json()['id']}",
+        json={"variative_hours": 72},
+        headers=headers,
+    )
+    assert made_variative.status_code == 200
+    assert made_variative.json()["is_variative"] is True
+
+    # Перенос дисциплины с вариативной частью в раздел вне ПП запрещён.
+    moved = await client.patch(
+        f"{API_PREFIX}/disciplines/{allowed.json()['id']}",
+        json={"section_id": general.json()["id"]},
+        headers=headers,
+    )
+    assert moved.status_code == 422
+    assert "ПРОФЕССИОНАЛЬНАЯ ПОДГОТОВКА" in moved.json()["detail"]
+
+
 async def test_reimport_updates_existing_plan_and_adds_missing_items(
     client: AsyncClient, admin_token: str
 ) -> None:

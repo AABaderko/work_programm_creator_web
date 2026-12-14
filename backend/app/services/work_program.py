@@ -182,6 +182,27 @@ def _plan_kind_context(document_type: str, program_kind: str) -> dict[str, objec
     }
 
 
+def _is_variative_discipline(discipline: Discipline) -> bool:
+    """Вариативная дисциплина: вариативная часть равна всем часам (o_maxN)."""
+    return (
+        discipline.variative_hours is not None
+        and discipline.total_hours is not None
+        and discipline.variative_hours == discipline.total_hours
+    )
+
+
+def _discipline_part_context(discipline: Discipline) -> dict[str, object]:
+    """Тип части дисциплины для шаблона в двух падежах (всегда со строчной буквы)."""
+    variative = _is_variative_discipline(discipline)
+    return {
+        # Именительный: «... — вариативная часть».
+        "part": "вариативная" if variative else "обязательная",
+        # Творительный: «... является вариативной частью».
+        "part_instrumental": "вариативной" if variative else "обязательной",
+        "is_variative": variative,
+    }
+
+
 def _file_base_name(group_name: str | None, discipline_name: str) -> str:
     """Имя файла «РП <группа> <дисциплина>» без запрещённых в именах файлов символов."""
     parts = ["РП", group_name or "", discipline_name]
@@ -2011,7 +2032,11 @@ class WorkProgramService:
                 "ratif_date": ratif_date,
                 **_plan_kind_context(plan.document_type, plan.program_kind),
             },
-            "discipline": {"index": discipline.index, "name": discipline.name},
+            "discipline": {
+                "index": discipline.index,
+                "name": discipline.name,
+                **_discipline_part_context(discipline),
+            },
             "college": {
                 "ministry_name": college_profile.ministry_name if college_profile else None,
                 "organization_name": (

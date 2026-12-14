@@ -50,6 +50,10 @@ class Discipline(Base):
     course_project_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
     attestation_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
     project_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Часы вариативной части (max_Var из файла). Есть только у дисциплин
+    # раздела «ПРОФЕССИОНАЛЬНАЯ ПОДГОТОВКА» и его подразделов.
+    # Дисциплина вариативная, если вариативная часть равна всем часам (o_maxN).
+    variative_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     plan: Mapped[EducationalPlan] = relationship(back_populates="disciplines")
     section: Mapped[PlanSection | None] = relationship(back_populates="disciplines")

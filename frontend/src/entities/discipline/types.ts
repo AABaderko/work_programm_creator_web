@@ -14,6 +14,8 @@ export interface DisciplineHours {
   course_project_hours: number | null
   attestation_hours: number | null
   project_hours: number | null
+  /** Часы вариативной части (max_Var): только для «ПРОФЕССИОНАЛЬНОЙ ПОДГОТОВКИ». */
+  variative_hours: number | null
 }
 
 export interface SemesterHours {
@@ -37,6 +39,8 @@ export interface Discipline extends DisciplineHours {
   section_id: string | null
   index: string | null
   name: string
+  /** Вариативная дисциплина: вариативная часть равна всем часам (o_maxN). */
+  is_variative: boolean
 }
 
 export interface DisciplineSemester extends SemesterHours {

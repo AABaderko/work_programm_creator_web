@@ -129,6 +129,9 @@ PDF получается конвертацией готового DOCX (`app/se
 |---|---|---|
 | `{{discipline.index}}` | `disciplines.index` | `str \| None` |
 | `{{discipline.name}}` | `disciplines.name` | `str` |
+| `{{discipline.part}}` | тип части дисциплины: `вариативная`, если `variative_hours == total_hours` (max_Var равен o_maxN), иначе `обязательная`; всегда со строчной буквы — для вставки в середину предложения | `str` |
+| `{{discipline.part_instrumental}}` | та же часть в творительном падеже: `вариативной` / `обязательной` — для вставки в середину предложения («... является вариативной частью ...») | `str` |
+| `{{discipline.is_variative}}` | `variative_hours == total_hours` (дисциплина вариативная) | `bool` |
 | `{{department.code}}` | `departments.code` (краткое наименование отделения) | `str` |
 | `{{department.name}}` | `departments.name` (полное наименование) | `str` |
 | `{{department.head.full_name}}` | `departments.head.full_name` (`UserShortRead`) | `str` |

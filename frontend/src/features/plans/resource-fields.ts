@@ -4,11 +4,17 @@ import { numberOrNull } from '@/shared/lib/form-fields'
 export interface NamedLabel {
   name: string
   label: string
+  placeholder?: string
 }
 
 /** Числовые поля формы (часы) по описанию полей сущности. */
 export function hourDescriptors(fields: readonly NamedLabel[]): PlanFieldDescriptor[] {
-  return fields.map((field) => ({ name: field.name, label: field.label, kind: 'number' }))
+  return fields.map((field) => ({
+    name: field.name,
+    label: field.label,
+    kind: 'number',
+    placeholder: field.placeholder,
+  }))
 }
 
 /** Табличные колонки для всех часовых полей сущности. */

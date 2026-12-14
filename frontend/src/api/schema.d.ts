@@ -2063,6 +2063,8 @@ export interface components {
             attestation_hours?: number | null;
             /** Project Hours */
             project_hours?: number | null;
+            /** Variative Hours */
+            variative_hours?: number | null;
             /**
              * Plan Id
              * Format: uuid4
@@ -2110,6 +2112,8 @@ export interface components {
             attestation_hours?: number | null;
             /** Project Hours */
             project_hours?: number | null;
+            /** Variative Hours */
+            variative_hours?: number | null;
             /**
              * Id
              * Format: uuid4
@@ -2126,6 +2130,8 @@ export interface components {
             index: string | null;
             /** Name */
             name: string;
+            /** Is Variative */
+            is_variative: boolean;
         };
         /** DisciplineSemesterCreate */
         DisciplineSemesterCreate: {
@@ -2264,6 +2270,8 @@ export interface components {
             attestation_hours?: number | null;
             /** Project Hours */
             project_hours?: number | null;
+            /** Variative Hours */
+            variative_hours?: number | null;
             /** Section Id */
             section_id?: string | null;
             /** Index */
