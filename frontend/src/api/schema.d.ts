@@ -127,6 +127,24 @@ export interface paths {
         patch: operations["update_user_api_v1_users__user_id__patch"];
         trace?: never;
     };
+    "/api/v1/appearance/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Личные настройки внешнего вида текущего пользователя */
+        get: operations["get_my_appearance_api_v1_appearance_me_get"];
+        /** Выбрать личную палитру и режим темы (светлая/тёмная/системная) */
+        put: operations["update_my_appearance_api_v1_appearance_me_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/appearance": {
         parameters: {
             query?: never;
@@ -2266,6 +2284,11 @@ export interface components {
             /** Access Date */
             access_date: string | null;
             /**
+             * Category
+             * @enum {string}
+             */
+            category: "main" | "additional";
+            /**
              * Kind
              * @enum {string}
              */
@@ -2287,6 +2310,12 @@ export interface components {
             publication_id: string;
             /** Access Date */
             access_date?: string | null;
+            /**
+             * Category
+             * @default main
+             * @enum {string}
+             */
+            category: "main" | "additional";
         };
         /**
          * EducationalPlanCreate
@@ -3132,12 +3161,33 @@ export interface components {
         /**
          * ResponsiblePersonRead
          * @description Ответственное лицо, подписывающее программу.
+         *
+         *     `full_name` — сохранённый текст, `linked_full_name` — актуальное значение
+         *     связанного справочника. Если они расходятся, пользователь может обновить
+         *     текст по ссылке.
          */
         ResponsiblePersonRead: {
             /** Label */
             label: string;
             /** Full Name */
             full_name: string | null;
+            /** Linked Full Name */
+            linked_full_name: string | null;
+            /**
+             * Editable
+             * @default true
+             */
+            editable: boolean;
+        };
+        /**
+         * ResponsiblePersonWrite
+         * @description Ручная правка ответственного лица: сохраняется готовым текстом.
+         */
+        ResponsiblePersonWrite: {
+            /** Label */
+            label: string;
+            /** Full Name */
+            full_name?: string | null;
         };
         /**
          * RoleRead
@@ -3574,6 +3624,43 @@ export interface components {
             entries?: components["schemas"]["ThemeEntryWrite"][];
         };
         /**
+         * UserAppearanceRead
+         * @description Личные настройки внешнего вида пользователя.
+         */
+        UserAppearanceRead: {
+            /** Theme */
+            theme: ("default" | "blue" | "teal" | "violet" | "amber" | "rose") | null;
+            /**
+             * Mode
+             * @description Режим темы: system — следовать теме системы/браузера
+             * @enum {string}
+             */
+            mode: "system" | "light" | "dark";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * UserAppearanceUpdate
+         * @description Личная палитра и режим темы (светлая/тёмная/системная).
+         */
+        UserAppearanceUpdate: {
+            /**
+             * Theme
+             * @description Личная палитра; None — тема сайта по умолчанию
+             */
+            theme?: ("default" | "blue" | "teal" | "violet" | "amber" | "rose") | null;
+            /**
+             * Mode
+             * @description Режим темы: system — следовать теме системы/браузера
+             * @default system
+             * @enum {string}
+             */
+            mode: "system" | "light" | "dark";
+        };
+        /**
          * UserCreate
          * @description Создание пользователя администратором.
          */
@@ -3998,6 +4085,8 @@ export interface components {
             editions?: components["schemas"]["EditionWrite"][] | null;
             /** Assessment Rows */
             assessment_rows?: components["schemas"]["AssessmentRowWrite"][] | null;
+            /** Responsible */
+            responsible?: components["schemas"]["ResponsiblePersonWrite"][] | null;
         };
         /**
          * WorkProgramValidationRead
@@ -4350,6 +4439,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_appearance_api_v1_appearance_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAppearanceRead"];
+                };
+            };
+        };
+    };
+    update_my_appearance_api_v1_appearance_me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAppearanceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAppearanceRead"];
                 };
             };
             /** @description Validation Error */

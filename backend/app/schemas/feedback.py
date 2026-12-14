@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, UUID4, field_validator
+from pydantic import UUID4, BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.common import Page, UserShortRead
 

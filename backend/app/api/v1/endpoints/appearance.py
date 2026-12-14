@@ -4,12 +4,49 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, Response, UploadFile
 
-from app.api.deps import SiteAppearanceServiceDep, require_permission
+from app.api.deps import (
+    CurrentUser,
+    SiteAppearanceServiceDep,
+    UserAppearanceServiceDep,
+    require_permission,
+)
 from app.core.permissions import Permission
 from app.models.site_appearance import SiteAppearance
-from app.schemas.appearance import SiteAppearanceRead, SiteAppearanceUpdate
+from app.schemas.appearance import (
+    SiteAppearanceRead,
+    SiteAppearanceUpdate,
+    UserAppearanceRead,
+    UserAppearanceUpdate,
+)
 
 router = APIRouter(prefix="/appearance", tags=["appearance"])
+
+
+@router.get(
+    "/me",
+    response_model=UserAppearanceRead,
+    summary="Личные настройки внешнего вида текущего пользователя",
+)
+async def get_my_appearance(
+    user: CurrentUser,
+    service: UserAppearanceServiceDep,
+) -> UserAppearanceRead:
+    appearance = await service.get_for_user(user)
+    return UserAppearanceRead.model_validate(appearance)
+
+
+@router.put(
+    "/me",
+    response_model=UserAppearanceRead,
+    summary="Выбрать личную палитру и режим темы (светлая/тёмная/системная)",
+)
+async def update_my_appearance(
+    payload: UserAppearanceUpdate,
+    user: CurrentUser,
+    service: UserAppearanceServiceDep,
+) -> UserAppearanceRead:
+    appearance = await service.update_for_user(user, payload)
+    return UserAppearanceRead.model_validate(appearance)
 
 
 @router.get(
@@ -25,7 +62,7 @@ async def get_appearance(service: SiteAppearanceServiceDep) -> SiteAppearance:
     "",
     response_model=SiteAppearanceRead,
     summary="Выбрать цветовую палитру и название сайта",
-    dependencies=[Depends(require_permission(Permission.DIRECTORIES_MANAGE))],
+    dependencies=[Depends(require_permission(Permission.APPEARANCE_MANAGE))],
 )
 async def update_appearance(
     payload: SiteAppearanceUpdate,
@@ -52,7 +89,7 @@ async def get_logo(service: SiteAppearanceServiceDep) -> Response:
     "/logo",
     response_model=SiteAppearanceRead,
     summary="Загрузить логотип сайта",
-    dependencies=[Depends(require_permission(Permission.DIRECTORIES_MANAGE))],
+    dependencies=[Depends(require_permission(Permission.APPEARANCE_MANAGE))],
 )
 async def upload_logo(
     service: SiteAppearanceServiceDep,
@@ -66,7 +103,7 @@ async def upload_logo(
     "/logo",
     response_model=SiteAppearanceRead,
     summary="Удалить логотип сайта",
-    dependencies=[Depends(require_permission(Permission.DIRECTORIES_MANAGE))],
+    dependencies=[Depends(require_permission(Permission.APPEARANCE_MANAGE))],
 )
 async def delete_logo(service: SiteAppearanceServiceDep) -> SiteAppearance:
     return await service.remove_logo()
@@ -90,7 +127,7 @@ async def get_favicon(service: SiteAppearanceServiceDep) -> Response:
     "/favicon",
     response_model=SiteAppearanceRead,
     summary="Загрузить favicon сайта",
-    dependencies=[Depends(require_permission(Permission.DIRECTORIES_MANAGE))],
+    dependencies=[Depends(require_permission(Permission.APPEARANCE_MANAGE))],
 )
 async def upload_favicon(
     service: SiteAppearanceServiceDep,
@@ -104,7 +141,7 @@ async def upload_favicon(
     "/favicon",
     response_model=SiteAppearanceRead,
     summary="Удалить favicon сайта",
-    dependencies=[Depends(require_permission(Permission.DIRECTORIES_MANAGE))],
+    dependencies=[Depends(require_permission(Permission.APPEARANCE_MANAGE))],
 )
 async def delete_favicon(service: SiteAppearanceServiceDep) -> SiteAppearance:
     return await service.remove_favicon()

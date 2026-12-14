@@ -63,6 +63,83 @@ def test_unknown_field_renders_dash() -> None:
     assert "Нет значения: —" in rendered
 
 
+def test_block_inverted_section_kept_when_empty() -> None:
+    """Блочная `{{^name}}`: при пустом значении маркеры убираются, блок остаётся."""
+    body = (
+        _paragraph("{{^editions}}")
+        + _paragraph("Дополнительные источники")
+        + _paragraph("{{#editions}}")
+        + _paragraph("{{value}}")
+        + _paragraph("{{/editions}}")
+        + _paragraph("{{/editions}}")
+    )
+    context: dict[str, object] = {"editions": []}
+    rendered = _render_text(DocxTemplateRenderer(_build_docx(body)).render(context))
+    assert "Дополнительные источники" in rendered
+    assert "{{" not in rendered
+
+
+def test_block_inverted_section_hidden_when_filled() -> None:
+    """Блочная `{{^name}}`: при непустом значении блок убирается целиком."""
+    body = (
+        _paragraph("{{^editions}}")
+        + _paragraph("Дополнительные источники")
+        + _paragraph("{{#editions}}")
+        + _paragraph("{{value}}")
+        + _paragraph("{{/editions}}")
+        + _paragraph("{{/editions}}")
+        + _paragraph("Конец документа.")
+    )
+    context: dict[str, object] = {"editions": [{"value": "1. Учебник"}]}
+    rendered = _render_text(DocxTemplateRenderer(_build_docx(body)).render(context))
+    assert "Дополнительные источники" not in rendered
+    assert "Учебник" not in rendered
+    assert "Конец документа." in rendered
+    assert "{{" not in rendered
+
+
+def test_block_inverted_section_hidden_for_truthy_scalar() -> None:
+    body = _paragraph("{{^flag}}") + _paragraph("Скрытый текст") + _paragraph("{{/flag}}")
+    rendered = _render_text(DocxTemplateRenderer(_build_docx(body)).render({"flag": "да"}))
+    assert "Скрытый текст" not in rendered
+
+
+def test_block_scalar_section_kept_once_for_truthy_value() -> None:
+    """Блочная секция по булеву флагу: блок рендерится один раз с вложенным циклом."""
+    body = (
+        _paragraph("{{#has_items}}")
+        + _paragraph("Дополнительные источники")
+        + _paragraph("{{#items}}")
+        + _paragraph("{{value}}")
+        + _paragraph("{{/items}}")
+        + _paragraph("{{/has_items}}")
+    )
+    context: dict[str, object] = {"has_items": True, "items": [{"value": "1. Учебник"}]}
+    rendered = _render_text(DocxTemplateRenderer(_build_docx(body)).render(context))
+    assert "Дополнительные источники" in rendered
+    assert "1. Учебник" in rendered
+    assert rendered.count("Дополнительные источники") == 1
+    assert "{{" not in rendered
+
+
+def test_block_scalar_section_removed_for_falsy_value() -> None:
+    body = (
+        _paragraph("{{#has_items}}")
+        + _paragraph("Дополнительные источники")
+        + _paragraph("{{#items}}")
+        + _paragraph("{{value}}")
+        + _paragraph("{{/items}}")
+        + _paragraph("{{/has_items}}")
+        + _paragraph("Конец документа.")
+    )
+    context: dict[str, object] = {"has_items": False, "items": [{"value": "1. Учебник"}]}
+    rendered = _render_text(DocxTemplateRenderer(_build_docx(body)).render(context))
+    assert "Дополнительные источники" not in rendered
+    assert "Учебник" not in rendered
+    assert "Конец документа." in rendered
+    assert "{{" not in rendered
+
+
 def test_table_block_duplicates_rows() -> None:
     row = (
         '<w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">{{index}}</w:t></w:r></w:p>'

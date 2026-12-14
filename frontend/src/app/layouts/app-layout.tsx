@@ -21,6 +21,8 @@ import {
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAppearanceLogoQuery, useAppearanceQuery } from '@/entities/appearance/hooks'
 import { useLogoObjectUrl } from '@/entities/appearance/lib/use-logo-object-url'
+import { useLogoTone } from '@/entities/appearance/lib/use-logo-tone'
+import { useDarkMode } from '@/entities/appearance/lib/use-dark-mode'
 import { useLogoutMutation, useMeQuery } from '@/entities/session/hooks'
 import { can } from '@/entities/user/lib/permissions'
 import { getRoleColorClasses } from '@/entities/user/lib/role-colors'
@@ -142,11 +144,16 @@ export function AppLayout(): JSX.Element {
   const location = useLocation()
   const logout = useLogoutMutation()
   const appearanceQuery = useAppearanceQuery()
-  const siteName = appearanceQuery.data?.site_name ?? 'Work Program Creator'
+  const siteName = appearanceQuery.data?.site_name ?? ''
   const logoBackdrop = appearanceQuery.data?.logo_backdrop ?? true
   const hasLogo = Boolean(appearanceQuery.data?.logo_file_id)
   const logoQuery = useAppearanceLogoQuery(hasLogo)
   const logoUrl = useLogoObjectUrl(hasLogo ? logoQuery.data : undefined)
+  const dark = useDarkMode()
+  const logoTone = useLogoTone(logoUrl ?? undefined)
+  // Логотип инвертируется, когда его тон плохо виден на фоне текущей темы:
+  // тёмный логотип — в тёмной теме, светлый — в светлой.
+  const invertLogo = (logoTone === 'dark' && dark) || (logoTone === 'light' && !dark)
 
   const handleLogout = (): void => {
     logout.mutate(undefined, {
@@ -166,7 +173,11 @@ export function AppLayout(): JSX.Element {
               )}
             >
               {logoUrl ? (
-                <img src={logoUrl} alt="Логотип сайта" className="h-full w-full object-contain" />
+                <img
+                  src={logoUrl}
+                  alt="Логотип сайта"
+                  className={cn('h-full w-full object-contain', invertLogo && 'invert')}
+                />
               ) : null}
             </div>
             <span className="text-base font-semibold">{siteName}</span>

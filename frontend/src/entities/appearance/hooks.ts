@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/api/query-keys'
+import { ensureSessionToken } from '@/api/token'
 import { appearanceApi } from '@/entities/appearance/api'
-import type { UpdateAppearanceRequest } from '@/entities/appearance/types'
+import type {
+  UpdateAppearanceRequest,
+  UpdateUserAppearanceRequest,
+} from '@/entities/appearance/types'
 
 export function useAppearanceQuery() {
   return useQuery({
@@ -37,6 +41,29 @@ export function useUpdateAppearanceMutation() {
     mutationFn: (payload: UpdateAppearanceRequest) => appearanceApi.update(payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.appearance })
+    },
+  })
+}
+
+export function useUserAppearanceQuery() {
+  return useQuery({
+    queryKey: queryKeys.userAppearance,
+    queryFn: async () => {
+      // Без токена (например, при выходе) сразу ошибка вместо 401 в сети.
+      ensureSessionToken()
+      return appearanceApi.getMe()
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useUpdateUserAppearanceMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: UpdateUserAppearanceRequest) => appearanceApi.updateMe(payload),
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.userAppearance })
+      await queryClient.setQueryData(queryKeys.userAppearance, data)
     },
   })
 }

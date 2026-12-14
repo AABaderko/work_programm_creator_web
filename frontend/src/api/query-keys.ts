@@ -14,6 +14,7 @@ export const queryKeys = {
   appearance: ['appearance'] as const,
   appearanceLogo: ['appearance', 'logo'] as const,
   appearanceFavicon: ['appearance', 'favicon'] as const,
+  userAppearance: ['appearance', 'me'] as const,
   specialtyDepartments: ['specialty-departments'] as const,
   userList: (params: UserQuery) => [...queryKeys.users, 'list', params] as const,
   educationalPlans: ['educational-plans'] as const,

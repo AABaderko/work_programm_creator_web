@@ -1540,7 +1540,8 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
                         className="cursor-help align-super text-[10px] font-bold text-muted-foreground"
                         title={`Часы перенесены из ${(row.moved_from ?? []).join(', ')} в счет дифференцированного зачета`}
                       >
-                        {' '}*
+                        {' '}
+                        *
                       </span>
                     ) : null}
                   </TableCell>
@@ -1565,8 +1566,8 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
           <span className="font-semibold" aria-hidden="true">
             *
           </span>{' '}
-          Часы перенесены из {movedSources.join(', ')} в счет дифференцированного зачета (когда
-          часы аттестации не указаны в учебном плане).
+          Часы перенесены из {movedSources.join(', ')} в счет дифференцированного зачета (когда часы
+          аттестации не указаны в учебном плане).
         </p>
       ) : null}
 

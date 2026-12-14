@@ -15,6 +15,7 @@ CompetencyKind = Literal["skill", "knowledge"]
 AssessmentSection = Literal["skills", "knowledge"]
 AssessmentColumn = Literal["result", "criteria", "method"]
 AttestationType = Literal["проект", "работа"]
+EditionCategory = Literal["main", "additional"]
 
 MAX_STEP = 8
 
@@ -299,11 +300,26 @@ class AssessmentRowRead(AssessmentRowWrite):
     model_config = ConfigDict(from_attributes=True)
 
 
+class ResponsiblePersonWrite(BaseModel):
+    """Ручная правка ответственного лица: сохраняется готовым текстом."""
+
+    label: str = Field(min_length=1, max_length=200)
+    full_name: str | None = Field(default=None, max_length=300)
+
+
 class ResponsiblePersonRead(BaseModel):
-    """Ответственное лицо, подписывающее программу."""
+    """Ответственное лицо, подписывающее программу.
+
+    `full_name` — сохранённый текст, `linked_full_name` — актуальное значение
+    связанного справочника. Если они расходятся, пользователь может обновить
+    текст по ссылке.
+    """
 
     label: str
     full_name: str | None
+    linked_full_name: str | None
+    # Создателя, протокол ЦМК и приказ ФГОС менять нельзя — только справочник.
+    editable: bool = True
 
 
 class WorkProgramCompetencyRead(BaseModel):
@@ -341,6 +357,8 @@ class EditionWrite(BaseModel):
 
     publication_id: UUID4
     access_date: date | None = None
+    # Основной источник или дополнительный (отдельная глава в документе).
+    category: EditionCategory = "main"
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -359,6 +377,7 @@ class EditionRead(BaseModel):
 
     publication_id: UUID4
     access_date: date | None
+    category: EditionCategory
     kind: Literal["book", "article", "electronic", "normative"]
     title: str
     reference: str
@@ -427,6 +446,7 @@ class WorkProgramUpdate(BaseModel):
     auditorium_ids: list[UUID4] | None = None
     editions: list[EditionWrite] | None = None
     assessment_rows: list[AssessmentRowWrite] | None = None
+    responsible: list[ResponsiblePersonWrite] | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -507,6 +527,7 @@ __all__ = [
     "AvailableDisciplineRead",
     "CompetencyRowRead",
     "CompetencyRowWrite",
+    "EditionCategory",
     "HoursRead",
     "HoursRowRead",
     "HoursRowUpdate",
@@ -515,6 +536,7 @@ __all__ = [
     "PracticalSettingsRead",
     "PracticalSettingsUpdate",
     "ResponsiblePersonRead",
+    "ResponsiblePersonWrite",
     "SampleCompetencyGroup",
     "SampleContentData",
     "SampleContentFullRead",

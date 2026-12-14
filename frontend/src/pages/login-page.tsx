@@ -1,11 +1,13 @@
 import { Navigate } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
+import { useAppearanceQuery } from '@/entities/appearance/hooks'
 import { useMeQuery } from '@/entities/session/hooks'
 import { LoginForm } from '@/features/auth/login-form'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 
 export default function LoginPage(): JSX.Element {
   const meQuery = useMeQuery()
+  const appearanceQuery = useAppearanceQuery()
 
   if (meQuery.data) {
     return <Navigate to="/home" replace />
@@ -19,13 +21,12 @@ export default function LoginPage(): JSX.Element {
             <ShieldCheck className="h-6 w-6" />
           </div>
           <CardTitle className="text-2xl">Вход в систему</CardTitle>
-          <CardDescription>Work Program Creator — управление пользователями</CardDescription>
+          {appearanceQuery.data?.site_name ? (
+            <CardDescription>{appearanceQuery.data.site_name}</CardDescription>
+          ) : null}
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent>
           <LoginForm />
-          <p className="rounded-md bg-muted p-3 text-center text-xs text-muted-foreground">
-            Демо-доступ: логин <strong>admin</strong>, пароль <strong>admin12345</strong>
-          </p>
         </CardContent>
       </Card>
     </div>

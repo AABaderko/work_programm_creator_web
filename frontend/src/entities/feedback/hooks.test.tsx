@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { tokenStorage } from '@/api/token'
 
 const { createMock, unreadMock } = vi.hoisted(() => ({
   createMock: vi.fn(),
@@ -30,6 +31,7 @@ function createWrapper(): ({ children }: { children: ReactNode }) => JSX.Element
 describe('feedback hooks', () => {
   it('возвращает количество непрочитанных ответов', async () => {
     unreadMock.mockResolvedValueOnce({ count: 2 })
+    tokenStorage.set('test-token')
 
     const { result } = renderHook(() => useFeedbackUnreadQuery(), { wrapper: createWrapper() })
 

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import DateTime, ForeignKey, String, Text, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base
+from app.db.base import Base, UserFkType
 
 if TYPE_CHECKING:
     from app.models.user import User
@@ -27,7 +27,7 @@ class Feedback(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid,
+        UserFkType,
         ForeignKey("users.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
@@ -40,16 +40,12 @@ class Feedback(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="new", index=True)
     admin_reply: Mapped[str] = mapped_column(Text, nullable=False, default="")
     replied_by_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid,
+        UserFkType,
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
     )
-    replied_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    user_read_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    user_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -61,6 +57,4 @@ class Feedback(Base):
     )
 
     user: Mapped[User] = relationship(foreign_keys=[user_id], lazy="joined")
-    replied_by: Mapped[User | None] = relationship(
-        foreign_keys=[replied_by_id], lazy="joined"
-    )
+    replied_by: Mapped[User | None] = relationship(foreign_keys=[replied_by_id], lazy="joined")

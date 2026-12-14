@@ -24,6 +24,7 @@ from app.models.site_appearance import SiteAppearance
 from app.models.specialty_department import SpecialtyDepartment
 from app.models.stored_file import StoredFile
 from app.models.user import User
+from app.models.user_appearance import UserAppearance
 from app.models.work_program import (
     SampleProgram,
     WorkProgram,
@@ -64,6 +65,7 @@ __all__ = [
     "SpecialtyDepartment",
     "StoredFile",
     "User",
+    "UserAppearance",
     "WorkProgram",
     "WorkProgramAssessmentRow",
     "WorkProgramCompetencyRow",

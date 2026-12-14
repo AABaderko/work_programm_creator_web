@@ -180,6 +180,10 @@ export interface AssessmentRow {
 export interface ResponsiblePerson {
   label: string
   full_name: string | null
+  /** Актуальное значение связанного справочника. */
+  linked_full_name: string | null
+  /** Создателя программы менять нельзя. */
+  editable: boolean
 }
 
 export interface WorkProgramCompetency {
@@ -267,16 +271,21 @@ export interface CreateWorkProgramRequest {
   group_name?: string
 }
 
+/** Категория источника: основной список или дополнительные источники. */
+export type EditionCategory = 'main' | 'additional'
+
 /** Данные прикрепления источника при сохранении программы. */
 export interface WorkProgramEditionWrite {
   publication_id: string
   access_date: string | null
+  category: EditionCategory
 }
 
 /** Прикреплённый к программе источник с датой обращения. */
 export interface WorkProgramEdition {
   publication_id: string
   access_date: string | null
+  category: EditionCategory
   kind: 'book' | 'article' | 'electronic' | 'normative'
   title: string
   reference: string
@@ -313,6 +322,10 @@ export interface UpdateWorkProgramRequest {
     section: AssessmentSection
     column: AssessmentColumn
     text: string
+  }>
+  responsible?: Array<{
+    label: string
+    full_name: string | null
   }>
 }
 

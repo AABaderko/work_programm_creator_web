@@ -5,7 +5,12 @@
 - повторяемые блоки `{{#items}} … {{/items}}` (маркеры — отдельные абзацы);
 - повторяемые строки таблиц, когда маркеры стоят отдельными строками;
 - inline-циклы внутри одного абзаца;
-- inverted-секцию `{{^last}} … {{/last}}` для разделителей без последнего знака.
+- inverted-секцию `{{^last}} … {{/last}}` для разделителей без последнего знака;
+- блочную inverted-секцию `{{^name}} … {{/name}}` (маркеры — отдельные абзацы):
+  при пустом значении маркеры убираются и блок остаётся, при непустом —
+  блок убирается целиком;
+- блочную секцию-условие `{{#name}} … {{/name}}` по скалярному значению:
+  блок остаётся один раз при истинном значении и убирается при ложном.
 
 Модуль не знает о БД и HTTP: на входе байты DOCX и словарь значений.
 """
@@ -46,6 +51,7 @@ _INLINE_SECTION_RE = re.compile(r"\{\{\^([\w.]+)\}\}(.*?)\{\{/\1\}\}", re.DOTALL
 _INLINE_LOOP_RE = re.compile(r"\{\{#([\w.]+)\}\}(.*?)\{\{/\1\}\}", re.DOTALL)
 _OPEN_MARKER_RE = re.compile(r"^\{\{#([\w.]+)\}\}$")
 _CLOSE_MARKER_RE = re.compile(r"^\{\{/([\w.]+)\}\}$")
+_INVERTED_OPEN_MARKER_RE = re.compile(r"^\{\{\^([\w.]+)\}\}$")
 
 
 def _paragraph_text(paragraph: ET.Element) -> str:
@@ -240,6 +246,8 @@ def _marker_kind(paragraph: ET.Element) -> tuple[str, str] | None:
     text = _paragraph_text(paragraph)
     if match := _OPEN_MARKER_RE.match(text):
         return ("open", match.group(1))
+    if match := _INVERTED_OPEN_MARKER_RE.match(text):
+        return ("inverted", match.group(1))
     if match := _CLOSE_MARKER_RE.match(text):
         return ("close", match.group(1))
     return None
@@ -416,19 +424,55 @@ def _render_node(node: ET.Element, context: Mapping[str, Any]) -> None:
             continue
 
         close_index = None
+        # Вложенные блоки с тем же именем: считаем глубину, чтобы найти
+        # парный закрывающий маркер (например, `{{^name}}` с `{{#name}}` внутри).
+        depth = 0
         for candidate_index in range(index + 1, len(children)):
             candidate = children[candidate_index]
             candidate_marker = _marker_kind(candidate) if candidate.tag == W + "p" else None
-            if candidate_marker == ("close", name):
-                close_index = candidate_index
-                break
+            if candidate_marker is None:
+                continue
+            candidate_kind, candidate_name = candidate_marker
+            if candidate_name != name:
+                continue
+            if candidate_kind == "close":
+                if depth == 0:
+                    close_index = candidate_index
+                    break
+                depth -= 1
+            else:
+                depth += 1
         if close_index is None:
             index += 1
             continue
 
+        if kind == "inverted":
+            # Блочная inverted-секция `{{^name}} … {{/name}}`: при истинном
+            # значении блок убирается целиком, при пустом — остаются только
+            # маркеры, содержимое рендерится как обычно (вложенные циклы
+            # обрабатываются следующими итерациями этого же цикла).
+            if bool(_resolve(context, name)):
+                for element in children[index : close_index + 1]:
+                    node.remove(element)
+            else:
+                node.remove(children[index])
+                node.remove(children[close_index])
+            children = list(node)
+            continue
+
         items = _resolve(context, name)
         if not isinstance(items, (list, tuple)):
-            items = []
+            # Блочная секция по скалярному значению (семантика Mustache):
+            # истинное значение — маркеры убираются и блок рендерится один раз,
+            # ложное — блок убирается целиком.
+            if bool(items):
+                node.remove(children[index])
+                node.remove(children[close_index])
+            else:
+                for element in children[index : close_index + 1]:
+                    node.remove(element)
+            children = list(node)
+            continue
         block = children[index + 1 : close_index]
         copies: list[ET.Element] = []
         for item_index, item in enumerate(items):

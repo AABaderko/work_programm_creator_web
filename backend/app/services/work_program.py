@@ -40,6 +40,8 @@ from app.models.user import User
 from app.models.work_program import (
     ASSESSMENT_SECTION_KNOWLEDGE,
     ASSESSMENT_SECTION_SKILLS,
+    EDITION_CATEGORY_ADDITIONAL,
+    EDITION_CATEGORY_MAIN,
     THEME_ENTRY_CONTENT,
     THEME_ENTRY_INDIVIDUAL_PROJECT,
     THEME_ENTRY_LAB,
@@ -80,6 +82,7 @@ from app.schemas.work_program import (
     HoursRowRead,
     HoursUpdate,
     ResponsiblePersonRead,
+    ResponsiblePersonWrite,
     SampleContentData,
     SampleContentFullRead,
     SampleContentRead,
@@ -105,6 +108,21 @@ PDF_CONTENT_TYPE = "application/pdf"
 _POSITION_CODES = ("deputy_ur", "head_umr")
 _PRIVILEGED_ROLE_CODES = frozenset({"admin", "manager"})
 _MAX_SAMPLE_SIZE = 30 * 1024 * 1024
+
+# Подписи ответственных лиц. Текст хранится в программе, а не вычисляется
+# заново при каждом открытии; связанное значение показывается отдельно.
+RESPONSIBLE_CREATOR = "Составитель"
+RESPONSIBLE_CMK_CHAIR = "Председатель ЦМК"
+RESPONSIBLE_CMK_PROTOCOL = "Протокол ЦМК"
+RESPONSIBLE_FGOS_ORDER = "Приказ ФГОС"
+RESPONSIBLE_DEPARTMENT_HEAD = "Заведующий отделением"
+RESPONSIBLE_DEPUTY_UR = "Заместитель директора по УР"
+RESPONSIBLE_HEAD_UMR = "Заведующий отделом по УМР"
+
+_POSITION_RESPONSIBLE_LABELS = {
+    "deputy_ur": RESPONSIBLE_DEPUTY_UR,
+    "head_umr": RESPONSIBLE_HEAD_UMR,
+}
 
 _DISCIPLINE_HOUR_FIELDS: dict[str, str] = {
     "theory": "theory_hours",
@@ -808,6 +826,15 @@ class WorkProgramService:
         )
         await self._work_programs.add(work_program)
         await self._session.commit()
+        created = await self.get(work_program.id, author)
+        # Фиксируем ответственных лиц текстом, чтобы дальнейшие изменения
+        # справочников не переписывали уже созданную программу.
+        created.responsible = [
+            {"label": person.label, "full_name": person.linked_full_name}
+            for person in await self._linked_responsible(created)
+        ]
+        await self._session.commit()
+        # После коммита объект просрочен — возвращаем заново загруженную программу.
         return await self.get(work_program.id, author)
 
     # ------------------------------------------------------------------ чтение
@@ -893,6 +920,10 @@ class WorkProgramService:
             await self._replace_editions(work_program, payload.editions)
         if payload.assessment_rows is not None:
             await self._replace_assessment_rows(work_program, payload.assessment_rows)
+        if payload.responsible is not None:
+            work_program.responsible = await self._merge_responsible(
+                work_program, payload.responsible
+            )
 
         await self._clear_generated_files(work_program)
 
@@ -912,7 +943,7 @@ class WorkProgramService:
         return [str(item) for item in auditorium_ids]
 
     async def _replace_editions(self, work_program: WorkProgram, rows: list[Any]) -> None:
-        """Заменить прикреплённые источники и их даты обращения."""
+        """Заменить прикреплённые источники, их даты обращения и категории."""
         publication_ids: list[uuid.UUID] = []
         seen: set[uuid.UUID] = set()
         for row in rows:
@@ -931,21 +962,27 @@ class WorkProgramService:
                     publication_id=row.publication_id,
                     position=position,
                     access_date=row.access_date,
+                    category=row.category,
                 )
             )
         await self._session.flush()
 
-    async def _edition_lines(self, work_program: WorkProgram) -> list[str]:
-        """Строки списка литературы: отсортированный и пронумерованный перечень.
+    def _category_editions(self, work_program: WorkProgram, category: str) -> list[Any]:
+        """Прикреплённые источники одной категории в порядке прикрепления."""
+        return [row for row in work_program.editions if row.category == category]
+
+    async def _edition_lines(self, work_program: WorkProgram, category: str) -> list[str]:
+        """Строки списка литературы одной категории: отсортированный и пронумерованный перечень.
 
         Порядок по ГОСТ: нормативные документы → отечественные →
         зарубежные → интернет-ресурсы, внутри раздела — по описанию.
         Дата обращения электронных источников берётся из рабочей программы.
+        Каждая категория нумеруется отдельно: основной список — с 1,
+        дополнительные источники — своя нумерация в своей главе.
         """
-        publications = await self._publications.list_by_ids(
-            [row.publication_id for row in work_program.editions]
-        )
-        dates = {row.publication_id: row.access_date for row in work_program.editions}
+        rows = self._category_editions(work_program, category)
+        publications = await self._publications.list_by_ids([row.publication_id for row in rows])
+        dates = {row.publication_id: row.access_date for row in rows}
         lines: list[str] = []
         for index, publication in enumerate(sort_publications(publications), start=1):
             lines.append(f"{index}. {build_reference(publication, dates.get(publication.id))}")
@@ -1077,12 +1114,6 @@ class WorkProgramService:
         plan = await self._plans.get_by_id(work_program.plan_id)
         mandatory_diff_credits = bool(plan.mandatory_diff_credits) if plan is not None else True
 
-        if not work_program.verified:
-            errors.append(
-                ValidationItemRead(
-                    step=1, message="Подтвердите проверку данных дисциплины и ответственных лиц"
-                )
-            )
         if not (work_program.group_name or "").strip():
             errors.append(ValidationItemRead(step=1, message="Не указана группа"))
 
@@ -1190,33 +1221,37 @@ class WorkProgramService:
                 )
             )
 
-        if not work_program.editions:
+        if not self._category_editions(work_program, EDITION_CATEGORY_MAIN):
             errors.append(
                 ValidationItemRead(
                     step=7,
                     message="Выберите хотя бы одно издание из справочника",
                 )
             )
-        else:
-            publications = await self._publications.list_by_ids(
+        # Даты обращения нужны у электронных источников в обеих категориях.
+        publications = (
+            await self._publications.list_by_ids(
                 [row.publication_id for row in work_program.editions]
             )
-            electronic = {
-                publication.id: publication.title
-                for publication in publications
-                if publication.kind == "electronic"
-            }
-            for row in work_program.editions:
-                if row.access_date is None and row.publication_id in electronic:
-                    errors.append(
-                        ValidationItemRead(
-                            step=7,
-                            message=(
-                                f"Укажите дату обращения для источника "
-                                f"«{electronic[row.publication_id]}»"
-                            ),
-                        )
+            if work_program.editions
+            else []
+        )
+        electronic = {
+            publication.id: publication.title
+            for publication in publications
+            if publication.kind == "electronic"
+        }
+        for row in work_program.editions:
+            if row.access_date is None and row.publication_id in electronic:
+                errors.append(
+                    ValidationItemRead(
+                        step=7,
+                        message=(
+                            f"Укажите дату обращения для источника "
+                            f"«{electronic[row.publication_id]}»"
+                        ),
                     )
+                )
 
         for assessment_section, label in (
             (ASSESSMENT_SECTION_SKILLS, "умений"),
@@ -1746,6 +1781,7 @@ class WorkProgramService:
                     position=position,
                     # Дату обращения пользователь проставит сам.
                     access_date=None,
+                    category=EDITION_CATEGORY_MAIN,
                 )
             )
         await self._session.flush()
@@ -1853,6 +1889,11 @@ class WorkProgramService:
         if specialty is not None and specialty.department_id is not None:
             department = await self._departments.get_by_id(specialty.department_id)
         college_profile = await self._college_profile.get_singleton()
+        responsible_snapshot = self._stored_responsible(work_program)
+
+        def _snapshot(label: str, fallback: str | None) -> str | None:
+            """Подставить сохранённый текст подписи, иначе значение из справочника."""
+            return responsible_snapshot.get(label, fallback)
 
         positions: dict[str, dict[str, object]] = {}
         for code in _POSITION_CODES:
@@ -1863,7 +1904,10 @@ class WorkProgramService:
                 holder = holders[0] if holders else None
             positions[code] = {
                 "name": position.name if position else None,
-                "full_name": holder.full_name if holder else None,
+                "full_name": _snapshot(
+                    _POSITION_RESPONSIBLE_LABELS[code],
+                    holder.full_name if holder else None,
+                ),
             }
 
         author = work_program.created_by
@@ -1904,6 +1948,7 @@ class WorkProgramService:
         # Каждый пункт умений/знаний — с новой строки (в шаблоне выравнивание по ширине).
         competencies_skills = "\n".join(competency_skills)
         competencies_knowledge = "\n".join(competency_knowledge)
+        additional_editions = await self._edition_lines(work_program, EDITION_CATEGORY_ADDITIONAL)
 
         assessment: dict[str, dict[str, list[dict[str, object]]]] = {
             section: {column: [] for column in ("result", "criteria", "method")}
@@ -1944,6 +1989,12 @@ class WorkProgramService:
             ]
 
         cmk = author.cmk if author is not None else None
+        # Протокол ЦМК и приказ ФГОС пользователь не редактирует: в документ
+        # попадают актуальные значения учебного плана.
+        ratif_number = plan.ratif_number
+        ratif_date = plan.ratif_date
+        fgos_number = plan.fgos_number
+        fgos_date = plan.fgos_date
         context: dict[str, object] = {
             "plan": {
                 "file_name": plan.file_name,
@@ -1954,10 +2005,10 @@ class WorkProgramService:
                 "document_type": plan.document_type,
                 "ed_form": plan.ed_form,
                 "year_begin": plan.year_begin,
-                "fgos_number": plan.fgos_number,
-                "fgos_date": plan.fgos_date,
-                "ratif_number": plan.ratif_number,
-                "ratif_date": plan.ratif_date,
+                "fgos_number": fgos_number,
+                "fgos_date": fgos_date,
+                "ratif_number": ratif_number,
+                "ratif_date": ratif_date,
                 **_plan_kind_context(plan.document_type, plan.program_kind),
             },
             "discipline": {"index": discipline.index, "name": discipline.name},
@@ -1974,19 +2025,28 @@ class WorkProgramService:
                 "code": department.code if department else None,
                 "name": department.name if department else None,
                 "head": {
-                    "full_name": (
-                        department.head.full_name
-                        if department is not None and department.head is not None
-                        else None
+                    "full_name": _snapshot(
+                        RESPONSIBLE_DEPARTMENT_HEAD,
+                        (
+                            department.head.full_name
+                            if department is not None and department.head is not None
+                            else None
+                        ),
                     )
                 },
             },
             "user": {
+                # Составитель не редактируется вручную — всегда актуальное ФИО.
                 "full_name": author.full_name if author is not None else None,
                 "cmk": {
                     "code": cmk.code if cmk else None,
                     "name": cmk.name if cmk else None,
-                    "chair": {"full_name": cmk.chair.full_name if cmk and cmk.chair else None},
+                    "chair": {
+                        "full_name": _snapshot(
+                            RESPONSIBLE_CMK_CHAIR,
+                            cmk.chair.full_name if cmk and cmk.chair else None,
+                        )
+                    },
                 },
             },
             "positions": positions,
@@ -2003,7 +2063,10 @@ class WorkProgramService:
             },
             "themes": self._docx_theme_rows(work_program, hours, theme_competency_codes),
             "material_support": await self._material_support_lines(work_program),
-            "editions": await self._edition_lines(work_program),
+            "editions": await self._edition_lines(work_program, EDITION_CATEGORY_MAIN),
+            "additional_editions": additional_editions,
+            # Флаг для шаблона: глава «Дополнительные источники» только при наличии.
+            "has_additional_editions": bool(additional_editions),
             "assessment": assessment,
             "assessment_skills_rows": merged_assessment(ASSESSMENT_SECTION_SKILLS),
             "assessment_knowledge_rows": merged_assessment(ASSESSMENT_SECTION_KNOWLEDGE),
@@ -2034,6 +2097,7 @@ class WorkProgramService:
                 EditionRead(
                     publication_id=row.publication_id,
                     access_date=row.access_date,
+                    category=row.category,
                     kind=publication.kind,
                     title=publication.title,
                     reference=build_reference(publication),
@@ -2312,63 +2376,134 @@ class WorkProgramService:
             parts.append(f"от {date_value.strftime('%d.%m.%Y')}")
         return " ".join(parts) if parts else None
 
-    async def _responsible(self, work_program: WorkProgram) -> list[ResponsiblePersonRead]:
+    async def _linked_responsible(self, work_program: WorkProgram) -> list[ResponsiblePersonRead]:
+        """Актуальные значения ответственных лиц из связанных справочников."""
         result: list[ResponsiblePersonRead] = []
-        if work_program.created_by is not None:
-            result.append(
-                ResponsiblePersonRead(
-                    label="Составитель", full_name=work_program.created_by.full_name
-                )
-            )
-        cmk = work_program.created_by.cmk if work_program.created_by else None
+        author = work_program.created_by
         result.append(
             ResponsiblePersonRead(
-                label="Председатель ЦМК",
+                label=RESPONSIBLE_CREATOR,
+                full_name=author.full_name if author is not None else None,
+                linked_full_name=author.full_name if author is not None else None,
+                editable=False,
+            )
+        )
+        cmk = author.cmk if author is not None else None
+        result.append(
+            ResponsiblePersonRead(
+                label=RESPONSIBLE_CMK_CHAIR,
                 full_name=cmk.chair.full_name if cmk and cmk.chair else None,
+                linked_full_name=cmk.chair.full_name if cmk and cmk.chair else None,
             )
+        )
+        protocol = self._format_protocol(
+            work_program.plan.ratif_number, work_program.plan.ratif_date
         )
         result.append(
             ResponsiblePersonRead(
-                label="Протокол ЦМК",
-                full_name=self._format_protocol(
-                    work_program.plan.ratif_number, work_program.plan.ratif_date
-                ),
+                label=RESPONSIBLE_CMK_PROTOCOL,
+                full_name=protocol,
+                linked_full_name=protocol,
+                editable=False,
             )
         )
+        order = self._format_protocol(work_program.plan.fgos_number, work_program.plan.fgos_date)
         result.append(
             ResponsiblePersonRead(
-                label="Приказ ФГОС",
-                full_name=self._format_protocol(
-                    work_program.plan.fgos_number, work_program.plan.fgos_date
-                ),
+                label=RESPONSIBLE_FGOS_ORDER,
+                full_name=order,
+                linked_full_name=order,
+                editable=False,
             )
         )
         specialty = await self._specialties.get_by_code(work_program.plan.spec_code)
         department = None
         if specialty is not None and specialty.department_id is not None:
             department = await self._departments.get_by_id(specialty.department_id)
+        department_head = (
+            department.head.full_name
+            if department is not None and department.head is not None
+            else None
+        )
         result.append(
             ResponsiblePersonRead(
-                label="Заведующий отделением",
-                full_name=(
-                    department.head.full_name
-                    if department is not None and department.head is not None
-                    else None
-                ),
+                label=RESPONSIBLE_DEPARTMENT_HEAD,
+                full_name=department_head,
+                linked_full_name=department_head,
             )
         )
-        for code, label in (
-            ("deputy_ur", "Заместитель директора по УР"),
-            ("head_umr", "Заведующий отделом по УМР"),
-        ):
+        for code in _POSITION_CODES:
             position = await self._positions.get_by_code(code)
             holder = None
             if position is not None:
                 holders = await self._users.list_by_position_id(position.id)
                 holder = holders[0] if holders else None
+            full_name = holder.full_name if holder else None
             result.append(
-                ResponsiblePersonRead(label=label, full_name=holder.full_name if holder else None)
+                ResponsiblePersonRead(
+                    label=_POSITION_RESPONSIBLE_LABELS[code],
+                    full_name=full_name,
+                    linked_full_name=full_name,
+                )
             )
+        return result
+
+    async def _responsible(self, work_program: WorkProgram) -> list[ResponsiblePersonRead]:
+        """Сохранённый текст ответственных лиц с актуальной связанной ссылкой."""
+        stored = self._stored_responsible(work_program)
+        result: list[ResponsiblePersonRead] = []
+        for person in await self._linked_responsible(work_program):
+            # Создателя не редактируют и не обновляют кнопкой: показываем актуальное
+            # значение справочника. Остальные строки берут сохранённый текст.
+            if person.editable and person.label in stored:
+                full_name = stored[person.label]
+            else:
+                full_name = person.full_name
+            result.append(person.model_copy(update={"full_name": full_name}))
+        return result
+
+    @staticmethod
+    def _stored_responsible(work_program: WorkProgram) -> dict[str, str | None]:
+        """Разобрать сохранённый снимок ответственных лиц в словарь по подписи."""
+        result: dict[str, str | None] = {}
+        for item in work_program.responsible or []:
+            if not isinstance(item, dict):
+                continue
+            label = item.get("label")
+            if not isinstance(label, str) or not label.strip():
+                continue
+            value = item.get("full_name")
+            if value is None:
+                result[label.strip()] = None
+            elif isinstance(value, str):
+                result[label.strip()] = value.strip() or None
+        return result
+
+    async def _merge_responsible(
+        self, work_program: WorkProgram, rows: list[ResponsiblePersonWrite]
+    ) -> list[dict[str, str | None]]:
+        """Сохранить присланные тексты, не теряя обязательные строки подписей."""
+        linked = await self._linked_responsible(work_program)
+        current = self._stored_responsible(work_program)
+        incoming: dict[str, str | None] = {}
+        for row in rows:
+            label = row.label.strip()
+            if not label or label in incoming:
+                continue
+            if all(person.label != label for person in linked):
+                continue
+            value = row.full_name.strip() if row.full_name is not None else None
+            incoming[label] = value or None
+        result: list[dict[str, str | None]] = []
+        for person in linked:
+            if not person.editable:
+                # Создатель, протокол и приказ всегда берутся из справочника.
+                value = person.full_name
+            elif person.label in incoming:
+                value = incoming[person.label]
+            else:
+                value = current.get(person.label, person.full_name)
+            result.append({"label": person.label, "full_name": value})
         return result
 
     async def get_file(

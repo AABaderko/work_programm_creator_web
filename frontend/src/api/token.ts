@@ -40,3 +40,11 @@ export const tokenStorage = {
     getStore().removeItem(ACCESS_TOKEN_KEY)
   },
 }
+
+/** Для queryFn авторизованных запросов: без токена сразу ошибка вместо 401 в сети.
+ *  Нужно при выходе: React Query перезапрашивает активные запросы, а токена уже нет. */
+export function ensureSessionToken(): void {
+  if (tokenStorage.get() === null) {
+    throw new Error('Нет активной сессии')
+  }
+}

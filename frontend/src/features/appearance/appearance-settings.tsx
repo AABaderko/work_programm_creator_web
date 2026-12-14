@@ -3,6 +3,8 @@ import { toast } from 'sonner'
 import { ImagePlus, Upload, X } from 'lucide-react'
 import { getErrorMessage } from '@/api/errors'
 import { useLogoObjectUrl } from '@/entities/appearance/lib/use-logo-object-url'
+import { useLogoTone } from '@/entities/appearance/lib/use-logo-tone'
+import type { LogoTone } from '@/entities/appearance/lib/logo-luminance'
 import { THEME_PRESETS } from '@/entities/appearance/lib/theme-presets'
 import {
   useAppearanceFaviconQuery,
@@ -28,6 +30,14 @@ interface AppearanceSettingsProps {
   canManage: boolean
 }
 
+/** Фон превью: контрастирует с тоном изображения и не зависит от темы.
+ *  Тёмное изображение — светлый фон, светлое — тёмный; иначе обычная подложка. */
+export function previewBackgroundClass(tone: LogoTone | undefined): string {
+  if (tone === 'dark') return 'bg-white'
+  if (tone === 'light') return 'bg-zinc-900'
+  return 'bg-muted/30'
+}
+
 /** Настройки вида сайта: логотип с favicon, название и цветовая палитра. */
 export function AppearanceSettings({ canManage }: AppearanceSettingsProps): JSX.Element {
   const appearanceQuery = useAppearanceQuery()
@@ -38,6 +48,8 @@ export function AppearanceSettings({ canManage }: AppearanceSettingsProps): JSX.
   const faviconQuery = useAppearanceFaviconQuery(hasFavicon)
   const logoUrl = useLogoObjectUrl(hasLogo ? logoQuery.data : undefined)
   const faviconUrl = useLogoObjectUrl(hasFavicon ? faviconQuery.data : undefined)
+  const logoTone = useLogoTone(logoUrl ?? undefined)
+  const faviconTone = useLogoTone(faviconUrl ?? undefined)
   const updateAppearance = useUpdateAppearanceMutation()
   const uploadLogo = useUploadLogoMutation()
   const removeLogo = useRemoveLogoMutation()
@@ -141,6 +153,7 @@ export function AppearanceSettings({ canManage }: AppearanceSettingsProps): JSX.
     kind: 'logo' | 'favicon',
     previewUrl: string | null,
     isPending: boolean,
+    tone: LogoTone | undefined,
   ): JSX.Element => {
     const isLogo = kind === 'logo'
     const inputRef = isLogo ? logoInputRef : faviconInputRef
@@ -148,7 +161,12 @@ export function AppearanceSettings({ canManage }: AppearanceSettingsProps): JSX.
     const removePending = isLogo ? removeLogo.isPending : removeFavicon.isPending
     return (
       <div className="flex items-center gap-4">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted/30">
+        <div
+          className={cn(
+            'flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border',
+            previewBackgroundClass(tone),
+          )}
+        >
           {isPending ? (
             <Spinner />
           ) : previewUrl ? (
@@ -213,7 +231,7 @@ export function AppearanceSettings({ canManage }: AppearanceSettingsProps): JSX.
           <div className="grid gap-6 md:grid-cols-2">
             <div>
               <p className="mb-2 text-sm font-medium">Логотип</p>
-              {renderUploadBlock('logo', logoUrl, hasLogo && logoQuery.isPending)}
+              {renderUploadBlock('logo', logoUrl, hasLogo && logoQuery.isPending, logoTone)}
               <div className="mt-3 flex items-center gap-2">
                 <Switch
                   id="logo-backdrop"
@@ -228,7 +246,12 @@ export function AppearanceSettings({ canManage }: AppearanceSettingsProps): JSX.
             </div>
             <div>
               <p className="mb-2 text-sm font-medium">Favicon (значок вкладки)</p>
-              {renderUploadBlock('favicon', faviconUrl, hasFavicon && faviconQuery.isPending)}
+              {renderUploadBlock(
+                'favicon',
+                faviconUrl,
+                hasFavicon && faviconQuery.isPending,
+                faviconTone,
+              )}
             </div>
           </div>
           {uploadError ? <p className="text-sm text-destructive">{uploadError}</p> : null}
@@ -276,7 +299,10 @@ export function AppearanceSettings({ canManage }: AppearanceSettingsProps): JSX.
       <Card>
         <CardHeader>
           <CardTitle>Цветовая палитра сайта</CardTitle>
-          <CardDescription>Палитра применяется для всего сайта после выбора.</CardDescription>
+          <CardDescription>
+            Тема по умолчанию для всех пользователей; личную тему каждый может выбрать в блоке
+            «Личная тема».
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {appearanceQuery.isPending ? <Spinner label="Загружаем настройки..." /> : null}

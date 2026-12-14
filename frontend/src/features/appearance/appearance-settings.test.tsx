@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import type { LogoTone } from '@/entities/appearance/lib/logo-luminance'
 import type { SiteAppearance } from '@/entities/appearance/types'
 
-const { appearanceMutateMock, uploadMutateMock } = vi.hoisted(() => ({
+const { appearanceMutateMock, uploadMutateMock, toneState } = vi.hoisted(() => ({
   appearanceMutateMock: vi.fn(),
   uploadMutateMock: vi.fn(),
+  toneState: { value: undefined as LogoTone | undefined },
 }))
 
 const appearance: SiteAppearance = {
@@ -27,11 +29,16 @@ vi.mock('@/entities/appearance/hooks', () => ({
   useRemoveFaviconMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 
+vi.mock('@/entities/appearance/lib/use-logo-tone', () => ({
+  useLogoTone: () => toneState.value,
+}))
+
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
 import { AppearanceSettings } from '@/features/appearance/appearance-settings'
+import { previewBackgroundClass } from '@/features/appearance/appearance-settings'
 
 describe('AppearanceSettings', () => {
   it('показывает палитры и выбирает новую с текущим названием сайта', async () => {
@@ -96,5 +103,33 @@ describe('AppearanceSettings', () => {
     expect(screen.queryByRole('button', { name: /Загрузить логотип/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Загрузить favicon/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Сохранить' })).toBeNull()
+  })
+})
+
+describe('автоинверсия фона превью логотипа и favicon', () => {
+  it('тёмное изображение — светлый фон, светлое — тёмный, без изображения — обычная подложка', () => {
+    expect(previewBackgroundClass('dark')).toBe('bg-white')
+    expect(previewBackgroundClass('light')).toBe('bg-zinc-900')
+    expect(previewBackgroundClass('mixed')).toBe('bg-muted/30')
+    expect(previewBackgroundClass(undefined)).toBe('bg-muted/30')
+  })
+
+  it('фон превью подстраивается под тон изображения', () => {
+    toneState.value = 'dark'
+    const { container, unmount } = render(<AppearanceSettings canManage />)
+    const previews = container.querySelectorAll('.h-20.w-20')
+    expect(previews.length).toBe(2)
+    for (const preview of previews) {
+      expect(preview.className).toContain('bg-white')
+      expect(preview.className).not.toContain('bg-muted')
+    }
+    unmount()
+
+    toneState.value = 'light'
+    const light = render(<AppearanceSettings canManage />)
+    for (const preview of light.container.querySelectorAll('.h-20.w-20')) {
+      expect(preview.className).toContain('bg-zinc-900')
+    }
+    light.unmount()
   })
 })

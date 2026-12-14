@@ -16,6 +16,8 @@ class Permission(StrEnum):
     DIRECTORIES_MANAGE = "directories:manage"
     PLANS_READ = "plans:read"
     PLANS_MANAGE = "plans:manage"
+    APPEARANCE_MANAGE = "appearance:manage"
+    COLLEGE_MANAGE = "college:manage"
     AI_MANAGE = "ai:manage"
     BASE_SECTIONS_MANAGE = "base_sections:manage"
     FEEDBACK_MANAGE = "feedback:manage"
@@ -33,6 +35,8 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
     Permission.DIRECTORIES_MANAGE.value: "Управление справочниками (должности, ЦМК, отделения)",
     Permission.PLANS_READ.value: "Просмотр учебных планов и их справочников",
     Permission.PLANS_MANAGE.value: "Управление учебными планами и их справочниками",
+    Permission.APPEARANCE_MANAGE.value: ("Управление названием сайта, логотипом и favicon"),
+    Permission.COLLEGE_MANAGE.value: "Управление реквизитами образовательной организации",
     Permission.AI_MANAGE.value: "Управление настройками ИИ",
     Permission.BASE_SECTIONS_MANAGE.value: "Управление базовыми разделами учебных планов",
     Permission.FEEDBACK_MANAGE.value: "Ответы на обращения пользователей",

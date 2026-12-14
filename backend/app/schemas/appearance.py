@@ -42,3 +42,33 @@ class SiteAppearanceUpdate(BaseModel):
     theme: ThemeName
     site_name: SiteNameStr
     logo_backdrop: bool = Field(default=True, description="Подложка (рамка/фон) под логотипом")
+
+
+ThemeMode = Annotated[
+    Literal["system", "light", "dark"],
+    Field(description="Режим темы: system — следовать теме системы/браузера"),
+]
+
+
+class UserAppearanceRead(BaseModel):
+    """Личные настройки внешнего вида пользователя."""
+
+    # None — используется тема сайта по умолчанию.
+    theme: ThemeName | None
+    mode: ThemeMode
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserAppearanceUpdate(BaseModel):
+    """Личная палитра и режим темы (светлая/тёмная/системная)."""
+
+    theme: ThemeName | None = Field(
+        default=None,
+        description="Личная палитра; None — тема сайта по умолчанию",
+    )
+    mode: ThemeMode = Field(
+        default="system",
+        description="Режим темы: system — следовать теме системы/браузера",
+    )

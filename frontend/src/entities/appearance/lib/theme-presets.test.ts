@@ -22,6 +22,29 @@ describe('applyTheme', () => {
     applyTheme('default')
     expect(document.documentElement.style.getPropertyValue('--primary')).toBe('')
   })
+
+  it('в светлой теме акцент тёмный текст на светлой подложке', () => {
+    applyTheme('blue', false)
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('214 60% 90%')
+    expect(document.documentElement.style.getPropertyValue('--accent-foreground')).toBe(
+      '224 76% 25%',
+    )
+  })
+
+  it('в тёмной теме акцент — тёмная подложка со светлым текстом', () => {
+    applyTheme('blue', true)
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('224 40% 22%')
+    expect(document.documentElement.style.getPropertyValue('--accent-foreground')).toBe(
+      '214 60% 90%',
+    )
+    expect(document.documentElement.style.getPropertyValue('--primary')).toBe('224 76% 33%')
+  })
+
+  it('после тёмной темы светлая сбрасывает тёмные акцентные переменные', () => {
+    applyTheme('blue', true)
+    applyTheme('blue', false)
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('214 60% 90%')
+  })
 })
 
 describe('THEME_PRESETS', () => {

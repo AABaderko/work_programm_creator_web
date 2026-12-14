@@ -1,22 +1,33 @@
 import { useEffect } from 'react'
-import { useAppearanceFaviconQuery, useAppearanceQuery } from '@/entities/appearance/hooks'
+import {
+  useAppearanceFaviconQuery,
+  useAppearanceQuery,
+  useUserAppearanceQuery,
+} from '@/entities/appearance/hooks'
 import { useLogoObjectUrl } from '@/entities/appearance/lib/use-logo-object-url'
 import { applyTheme } from '@/entities/appearance/lib/theme-presets'
+import { applyDarkMode } from '@/entities/appearance/lib/theme-mode'
+import { useDarkMode } from '@/entities/appearance/lib/use-dark-mode'
 
 const DEFAULT_FAVICON = '/favicon.svg'
 
-/** Применяет настройки сайта: палитру, favicon вкладки и название сайта в заголовке. */
+/** Применяет настройки внешнего вида: палитру, тёмную/светлую тему, favicon и название сайта. */
 export function ThemeApplier(): null {
   const appearanceQuery = useAppearanceQuery()
-  const theme = appearanceQuery.data?.theme
+  const userAppearanceQuery = useUserAppearanceQuery()
+  // Личная тема пользователя приоритетнее темы сайта по умолчанию.
+  const theme = userAppearanceQuery.data?.theme ?? appearanceQuery.data?.theme
   const siteName = appearanceQuery.data?.site_name
   const hasFavicon = Boolean(appearanceQuery.data?.favicon_file_id)
   const faviconQuery = useAppearanceFaviconQuery(hasFavicon)
   const faviconUrl = useLogoObjectUrl(faviconQuery.data)
+  const dark = useDarkMode()
 
   useEffect(() => {
-    applyTheme(theme ?? 'default')
-  }, [theme])
+    // Палитра и тёмная тема применяются вместе: тёмные пресеты перекрывают светлые.
+    applyTheme(theme ?? 'default', dark)
+    applyDarkMode(dark)
+  }, [theme, dark])
 
   useEffect(() => {
     const href = faviconUrl ?? DEFAULT_FAVICON

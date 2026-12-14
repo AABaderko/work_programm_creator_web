@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/api/query-keys'
+import { ensureSessionToken } from '@/api/token'
 import { feedbackApi } from '@/entities/feedback/api'
 import type { FeedbackFormValues } from '@/entities/feedback/schema'
 import type { FeedbackQuery } from '@/entities/feedback/types'
@@ -18,7 +19,11 @@ export function useMyFeedbackQuery(enabled = true) {
 export function useFeedbackUnreadQuery() {
   return useQuery({
     queryKey: queryKeys.feedbackUnread,
-    queryFn: () => feedbackApi.unreadCount(),
+    queryFn: async () => {
+      // Без токена (например, при выходе) сразу ошибка вместо 401 в сети.
+      ensureSessionToken()
+      return feedbackApi.unreadCount()
+    },
     staleTime: 15 * 1000,
     refetchInterval: 30 * 1000,
   })

@@ -71,3 +71,46 @@ async def test_college_requires_directories_permission(
             headers=viewer_headers,
         )
     ).status_code == 403
+
+
+async def test_college_update_denied_for_manager(client: AsyncClient, admin_token: str) -> None:
+    """Менеджер видит реквизиты, но не может менять наименование организации."""
+    headers = auth_headers(admin_token)
+    roles = await client.get(f"{API_PREFIX}/roles", headers=headers)
+    manager_role = next(role for role in roles.json() if role["code"] == "manager")
+    created = await client.post(
+        f"{API_PREFIX}/users",
+        json={
+            "login": "college-manager",
+            "email": "college-manager@example.com",
+            "full_name": "Менеджеров Менеджер Менеджерович",
+            "password": "secure-pass-123",
+            "role_id": manager_role["id"],
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    login = await client.post(
+        f"{API_PREFIX}/auth/jwt/login",
+        data={"username": "college-manager", "password": "secure-pass-123"},
+    )
+    assert login.status_code == 200, login.text
+    manager_headers = auth_headers(login.json()["access_token"])
+
+    allowed_read = await client.get(f"{API_PREFIX}/college", headers=manager_headers)
+    assert allowed_read.status_code == 200, allowed_read.text
+
+    denied = await client.put(
+        f"{API_PREFIX}/college",
+        json={
+            "ministry_name": "Другое министерство",
+            "organization_name": "Другая организация",
+            "organization_short_name": "Другая",
+        },
+        headers=manager_headers,
+    )
+    assert denied.status_code == 403, denied.text
+    assert denied.json()["detail"] == "Требуется право: college:manage"
+
+    fetched = await client.get(f"{API_PREFIX}/college", headers=headers)
+    assert fetched.json()["ministry_name"] == "Министерство образования Кузбасса"

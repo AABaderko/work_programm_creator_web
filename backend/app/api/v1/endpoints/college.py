@@ -26,7 +26,7 @@ async def get_college_profile(service: CollegeProfileServiceDep) -> CollegeProfi
     "",
     response_model=CollegeProfileRead,
     summary="Обновить реквизиты образовательной организации",
-    dependencies=[Depends(require_permission(Permission.DIRECTORIES_MANAGE))],
+    dependencies=[Depends(require_permission(Permission.COLLEGE_MANAGE))],
 )
 async def update_college_profile(
     payload: CollegeProfileUpdate,

@@ -42,7 +42,7 @@ export function LoginForm(): JSX.Element {
         <Input
           id="login"
           autoComplete="username"
-          placeholder="admin"
+          placeholder="Введите логин"
           aria-invalid={Boolean(form.formState.errors.login)}
           {...form.register('login')}
         />
@@ -55,7 +55,7 @@ export function LoginForm(): JSX.Element {
           id="password"
           type="password"
           autoComplete="current-password"
-          placeholder="••••••••"
+          placeholder="Введите пароль"
           aria-invalid={Boolean(form.formState.errors.password)}
           {...form.register('password')}
         />

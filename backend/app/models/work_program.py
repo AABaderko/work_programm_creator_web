@@ -21,7 +21,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
-from app.db.base import Base
+from app.db.base import Base, UserFkType
 from app.models.sample_program_content import SampleProgramContent
 
 if TYPE_CHECKING:
@@ -69,7 +69,7 @@ class SampleProgram(Base):
         Uuid, ForeignKey("stored_files.id", ondelete="SET NULL"), nullable=True
     )
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        UserFkType, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -101,7 +101,7 @@ class WorkProgram(Base):
         Uuid, ForeignKey("disciplines.id", ondelete="CASCADE"), nullable=False, index=True
     )
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        UserFkType, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     year_begin: Mapped[int] = mapped_column(Integer, nullable=False)
     group_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -114,6 +114,10 @@ class WorkProgram(Base):
     )
     # Часы дисциплины: максимальная нагрузка, практическая подготовка и строки таблицы.
     hours: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
+    # Ответственные лица, сохранённые текстом (снимок справочников на этапе 1).
+    responsible: Mapped[list[dict[str, Any]]] = mapped_column(
+        JsonType, nullable=False, default=list
+    )
     # Выбранные аудитории учебного плана для материально-технического обеспечения.
     auditorium_ids: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
     docx_file_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -159,11 +163,16 @@ class WorkProgram(Base):
     )
 
 
+EDITION_CATEGORY_MAIN = "main"
+EDITION_CATEGORY_ADDITIONAL = "additional"
+
+
 class WorkProgramEdition(Base):
     """Источник справочника изданий, прикреплённый к рабочей программе.
 
     Дата обращения задаётся внутри программы, чтобы у общих источников
-    она была своя у каждой программы.
+    она была своя у каждой программы. Категория отделяет основные источники
+    от дополнительных (в документе это отдельная глава «Дополнительные источники»).
     """
 
     __tablename__ = "work_program_editions"
@@ -180,6 +189,9 @@ class WorkProgramEdition(Base):
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     access_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    category: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=EDITION_CATEGORY_MAIN, server_default="main"
+    )
 
 
 class WorkProgramCompetencyRow(Base):

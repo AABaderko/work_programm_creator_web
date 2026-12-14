@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base
+from app.db.base import Base, UserFkType
 
 if TYPE_CHECKING:
     from app.models.user import User
@@ -26,7 +26,7 @@ class Cmk(Base):
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     is_system: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     chair_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid,
+        UserFkType,
         ForeignKey("users.id", ondelete="SET NULL", use_alter=True),
         index=True,
         nullable=True,

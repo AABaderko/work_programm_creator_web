@@ -103,7 +103,13 @@ vi.mock('@/entities/publication/hooks', () => ({
   }),
 }))
 
-function detail(editions: Array<{ publication_id: string; access_date: string | null }> = []) {
+type TestEdition = {
+  publication_id: string
+  access_date: string | null
+  category?: 'main' | 'additional'
+}
+
+function detail(editions: TestEdition[] = []) {
   return {
     id: 'wp-1',
     plan_id: 'plan-1',
@@ -150,57 +156,94 @@ function detail(editions: Array<{ publication_id: string; access_date: string | 
   } as unknown as WorkProgramDetail
 }
 
-function renderStep(
-  editions: Array<{ publication_id: string; access_date: string | null }> = [],
-  save = vi.fn(),
-  reportErrors = vi.fn(),
-) {
+function renderStep(editions: TestEdition[] = [], save = vi.fn(), reportErrors = vi.fn()) {
   render(<StepEditions detail={detail(editions)} save={save} reportErrors={reportErrors} />)
   return { save, reportErrors }
 }
 
-describe('StepEditions', () => {
-  it('показывает только прикреплённые источники', () => {
-    renderStep([{ publication_id: 'pub-2', access_date: null }])
+function group(title: 'Основные источники' | 'Дополнительные источники') {
+  return within(screen.getByRole('region', { name: title }))
+}
 
-    expect(screen.getByText(/Русский язык : учебник/)).toBeInTheDocument()
+describe('StepEditions', () => {
+  it('показывает группы основных и дополнительных источников раздельно', () => {
+    renderStep([
+      { publication_id: 'pub-2', access_date: null, category: 'main' },
+      { publication_id: 'pub-3', access_date: null, category: 'additional' },
+    ])
+
+    const main = group('Основные источники')
+    expect(main.getByText(/Русский язык : учебник/)).toBeInTheDocument()
+    expect(main.queryByText(/Портал\./)).not.toBeInTheDocument()
+    expect(main.getByText('Выбрано источников: 1')).toBeInTheDocument()
+
+    const additional = group('Дополнительные источники')
+    expect(additional.getByText(/Портал\./)).toBeInTheDocument()
+    expect(additional.getByText('Выбрано источников: 1')).toBeInTheDocument()
+  })
+
+  it('дополнительная группа начинается пустой', () => {
+    renderStep([{ publication_id: 'pub-2', access_date: null, category: 'main' }])
+
+    const additional = group('Дополнительные источники')
     expect(
-      screen.queryByText('ГОСТ Р 7.0.100-2018. — Москва, 2018. — Текст : непосредственный'),
-    ).not.toBeInTheDocument()
-    expect(screen.getByText('Выбрано источников: 1')).toBeInTheDocument()
+      additional.getByText('Дополнительные источники не прикреплены. Нажмите «Добавить источник».'),
+    ).toBeInTheDocument()
+    expect(additional.getByText('Выбрано источников: 0')).toBeInTheDocument()
   })
 
   it('открепляет источник по крестику', () => {
     const { save } = renderStep([
-      { publication_id: 'pub-1', access_date: null },
-      { publication_id: 'pub-2', access_date: null },
+      { publication_id: 'pub-1', access_date: null, category: 'main' },
+      { publication_id: 'pub-2', access_date: null, category: 'main' },
     ])
 
     fireEvent.click(screen.getByRole('button', { name: /Открепить источник «Русский язык»/ }))
 
     expect(save).toHaveBeenCalledWith({
-      editions: [{ publication_id: 'pub-1', access_date: null }],
+      editions: [{ publication_id: 'pub-1', access_date: null, category: 'main' }],
     })
   })
 
   it('задаёт дату обращения электронного источника в программе', () => {
-    const { save, reportErrors } = renderStep([{ publication_id: 'pub-3', access_date: null }])
+    const { save, reportErrors } = renderStep([
+      { publication_id: 'pub-3', access_date: null, category: 'additional' },
+    ])
 
-    expect(reportErrors).toHaveBeenCalledWith(['Укажите дату обращения для источника «Портал»'])
+    expect(reportErrors).toHaveBeenCalledWith([
+      'Выберите хотя бы одно издание из справочника',
+      'Укажите дату обращения для источника «Портал»',
+    ])
 
     fireEvent.change(screen.getByLabelText('Дата обращения'), {
       target: { value: '2026-12-08' },
     })
 
     expect(save).toHaveBeenCalledWith({
-      editions: [{ publication_id: 'pub-3', access_date: '2026-12-08' }],
+      editions: [{ publication_id: 'pub-3', access_date: '2026-12-08', category: 'additional' }],
     })
   })
 
-  it('добавляет источник через окно со списком и поиском', () => {
-    const { save } = renderStep([{ publication_id: 'pub-2', access_date: null }])
+  it('ошибка валидации, если нет основного источника', () => {
+    const { reportErrors } = renderStep([
+      { publication_id: 'pub-3', access_date: null, category: 'additional' },
+    ])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Добавить источник' }))
+    expect(reportErrors).toHaveBeenCalledWith([
+      'Выберите хотя бы одно издание из справочника',
+      'Укажите дату обращения для источника «Портал»',
+    ])
+  })
+
+  it('добавляет источник в группу через окно со списком и поиском', () => {
+    const { save } = renderStep([
+      { publication_id: 'pub-2', access_date: null, category: 'main' },
+      { publication_id: 'pub-1', access_date: null, category: 'additional' },
+    ])
+
+    fireEvent.click(
+      group('Дополнительные источники').getByRole('button', { name: 'Добавить источник' }),
+    )
     const searchBox = screen.getByLabelText('Поиск по описанию источника')
     const dialog = searchBox.closest('[role="dialog"]') as HTMLElement
 
@@ -210,7 +253,6 @@ describe('StepEditions', () => {
         'Портал. — Колледж, 2026. — Текст : электронный. — URL: https://portal.example.com',
       ),
     ).toBeInTheDocument()
-    expect(within(dialog).queryByText(/Русский язык : учебник/)).not.toBeInTheDocument()
 
     fireEvent.click(
       within(dialog).getByText(
@@ -220,16 +262,17 @@ describe('StepEditions', () => {
 
     expect(save).toHaveBeenCalledWith({
       editions: [
-        { publication_id: 'pub-2', access_date: null },
-        { publication_id: 'pub-3', access_date: null },
+        { publication_id: 'pub-2', access_date: null, category: 'main' },
+        { publication_id: 'pub-1', access_date: null, category: 'additional' },
+        { publication_id: 'pub-3', access_date: null, category: 'additional' },
       ],
     })
   })
 
   it('открепляет прикреплённый источник повторным кликом в окне', () => {
-    const { save } = renderStep([{ publication_id: 'pub-2', access_date: null }])
+    const { save } = renderStep([{ publication_id: 'pub-2', access_date: null, category: 'main' }])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Добавить источник' }))
+    fireEvent.click(group('Основные источники').getByRole('button', { name: 'Добавить источник' }))
     const dialog = document.querySelector('[role="dialog"]') as HTMLElement
     const attachedItem = within(dialog)
       .getByText(/Русский язык : учебник/)

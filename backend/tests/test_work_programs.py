@@ -194,7 +194,7 @@ async def _fill_all_steps(
         client,
         token,
         work_program_id,
-        {"verified": True, "group_name": group_name},
+        {"group_name": group_name},
     )
     await _advance(client, token, work_program_id, 1)
     await _advance(client, token, work_program_id, 2)
@@ -349,6 +349,111 @@ async def test_create_draft_and_available_disciplines(
     assert "уже создана" in duplicate.json()["detail"]
 
 
+async def test_responsible_persons_are_saved_as_text(
+    work_program_client: AsyncClient, admin_token: str
+) -> None:
+    plan, discipline = await _plan_with_discipline(work_program_client, admin_token)
+    draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+
+    responsible = draft["responsible"]
+    assert [person["label"] for person in responsible] == [
+        "Составитель",
+        "Председатель ЦМК",
+        "Протокол ЦМК",
+        "Приказ ФГОС",
+        "Заведующий отделением",
+        "Заместитель директора по УР",
+        "Заведующий отделом по УМР",
+    ]
+    # Снимок создаётся из справочников, поэтому текст совпадает со ссылкой.
+    assert all(person["full_name"] == person["linked_full_name"] for person in responsible)
+    creator = next(person for person in responsible if person["label"] == "Составитель")
+    # Составитель всегда показывает актуальное значение справочника.
+    assert creator["full_name"] == "Администратор системы"
+    assert creator["full_name"] == creator["linked_full_name"]
+    assert creator["editable"] is False
+    assert (
+        next(person for person in responsible if person["label"] == "Председатель ЦМК")["editable"]
+        is True
+    )
+    # Протокол и приказ не редактируются пользователем.
+    protocol_initial = next(person for person in responsible if person["label"] == "Протокол ЦМК")
+    assert protocol_initial["editable"] is False
+    assert protocol_initial["full_name"] == protocol_initial["linked_full_name"]
+    order_initial = next(person for person in responsible if person["label"] == "Приказ ФГОС")
+    assert order_initial["editable"] is False
+
+    # Ручная правка сохраняется текстом, а создателя и документы подменить нельзя.
+    updated = await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {
+            "responsible": [
+                {"label": "Председатель ЦМК", "full_name": "Петров Пётр Петрович"},
+                {"label": "Протокол ЦМК", "full_name": "№ 7 от 15.06.2026"},
+                {"label": "Составитель", "full_name": "Подмена создателя"},
+            ]
+        },
+    )
+    chair = next(
+        person for person in updated["responsible"] if person["label"] == "Председатель ЦМК"
+    )
+    assert chair["full_name"] == "Петров Пётр Петрович"
+    assert chair["linked_full_name"] is None
+    protocol = next(
+        person for person in updated["responsible"] if person["label"] == "Протокол ЦМК"
+    )
+    assert protocol["full_name"] == protocol_initial["full_name"]
+    assert protocol["full_name"] == protocol["linked_full_name"]
+    creator = next(person for person in updated["responsible"] if person["label"] == "Составитель")
+    assert creator["full_name"] == "Администратор системы"
+
+    # Текст хранится в программе и не подменяется при повторном чтении.
+    reloaded = await work_program_client.get(
+        f"{API_PREFIX}/work-programs/{draft['id']}",
+        headers=auth_headers(admin_token),
+    )
+    assert reloaded.status_code == 200, reloaded.text
+    assert (
+        next(
+            person
+            for person in reloaded.json()["responsible"]
+            if person["label"] == "Председатель ЦМК"
+        )["full_name"]
+        == "Петров Пётр Петрович"
+    )
+
+    # Очистка редактируемого поля сохраняется как null.
+    cleared = await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {"responsible": [{"label": "Председатель ЦМК", "full_name": ""}]},
+    )
+    assert (
+        next(person for person in cleared["responsible"] if person["label"] == "Председатель ЦМК")[
+            "full_name"
+        ]
+        is None
+    )
+    # Очистить протокол через API нельзя — он остаётся значением плана.
+    cleared_protocol = await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {"responsible": [{"label": "Протокол ЦМК", "full_name": ""}]},
+    )
+    assert (
+        next(
+            person
+            for person in cleared_protocol["responsible"]
+            if person["label"] == "Протокол ЦМК"
+        )["full_name"]
+        == protocol_initial["linked_full_name"]
+    )
+
+
 async def test_practical_settings_control_hours_defaults(
     work_program_client: AsyncClient, admin_token: str
 ) -> None:
@@ -408,20 +513,7 @@ async def test_step_gating_and_validation(
     )
     assert skipped.status_code == 422
 
-    not_verified = await work_program_client.post(
-        f"{API_PREFIX}/work-programs/{work_program_id}/advance",
-        json={"step": 1},
-        headers=auth_headers(admin_token),
-    )
-    assert not_verified.status_code == 422
-    assert "Подтвердите" in not_verified.json()["detail"]
-
-    await _patch(
-        work_program_client,
-        admin_token,
-        work_program_id,
-        {"verified": True, "group_name": draft["group_name"]},
-    )
+    # Подтверждение проверки больше не требуется: достаточно заполнить группу.
     await _advance(work_program_client, admin_token, work_program_id, 1)
     await _advance(work_program_client, admin_token, work_program_id, 2)
     await _advance(work_program_client, admin_token, work_program_id, 3)
@@ -491,6 +583,23 @@ async def test_generate_after_all_steps(
 ) -> None:
     plan, discipline = await _plan_with_discipline(work_program_client, admin_token)
     draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+    # Подписи, отредактированные на этапе 1, попадают в документ сохранённым текстом.
+    # Протокол и приказ при этом не меняются: они берутся из учебного плана.
+    await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {
+            "responsible": [
+                {
+                    "label": "Заместитель директора по УР",
+                    "full_name": "Сидоров Сидор Сидорович",
+                },
+                {"label": "Протокол ЦМК", "full_name": "№ 7 от 15.06.2026"},
+                {"label": "Приказ ФГОС", "full_name": "№ 99 от 20.08.2025"},
+            ]
+        },
+    )
     final = await _fill_all_steps(work_program_client, admin_token, draft)
     assert final["current_step"] == 8
     assert final["validation_errors"] == []
@@ -513,6 +622,16 @@ async def test_generate_after_all_steps(
     assert plan_context["spec_code"] == "09.02.06"
     assert plan_context["is_spo"] is True
     assert plan_context["is_specialty"] is True
+    # Протокол и приказ берутся из учебного плана, ручная правка игнорируется.
+    assert plan_context["ratif_number"] == plan["ratif_number"]
+    assert str(plan_context["ratif_date"]).startswith("2026-05-25")
+    assert plan_context["fgos_number"] == plan["fgos_number"]
+    assert str(plan_context["fgos_date"]).startswith("2023-07-10")
+    context_positions = renderer.last_context["positions"]
+    assert isinstance(context_positions, Mapping)
+    deputy = context_positions["deputy_ur"]
+    assert isinstance(deputy, Mapping)
+    assert deputy["full_name"] == "Сидоров Сидор Сидорович"
     context_competencies = renderer.last_context["competencies"]
     assert isinstance(context_competencies, list)
     assert context_competencies[0]["skills"][0]["text"] == "Работать с текстом"
@@ -700,6 +819,110 @@ async def test_electronic_edition_requires_access_date(
         {"editions": [{"publication_id": portal["id"], "access_date": "2026-12-08"}]},
     )
     assert with_date["validation_errors"] == []
+
+
+async def test_additional_editions_render_in_separate_chapter(
+    work_program_client: AsyncClient,
+    admin_token: str,
+    renderer: _StubRenderer,
+) -> None:
+    """Дополнительные источники хранятся отдельной категорией и идут своей главой.
+
+    Основной список обязателен, дополнительный — нет: без дополнительных
+    источников главы в документе не будет (пустой список в контексте рендера).
+    """
+    plan, discipline = await _plan_with_discipline(work_program_client, admin_token)
+    draft = await _create_draft(work_program_client, admin_token, plan, discipline)
+    await _fill_all_steps(work_program_client, admin_token, draft)
+
+    book = await _create_publication(
+        work_program_client, admin_token, title="Основной учебник", year=2021
+    )
+    extra = await _create_publication(
+        work_program_client, admin_token, title="Дополнение", year=2022
+    )
+    detailed = await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {
+            "editions": [
+                {"publication_id": book["id"], "access_date": None, "category": "main"},
+                {
+                    "publication_id": extra["id"],
+                    "access_date": None,
+                    "category": "additional",
+                },
+            ]
+        },
+    )
+    editions = detailed["editions"]
+    assert [edition["category"] for edition in editions] == ["main", "additional"]
+    assert detailed["validation_errors"] == []
+
+    # Только дополнительные источники не проходят валидацию: основной список обязателен.
+    only_additional = await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {
+            "editions": [
+                {"publication_id": extra["id"], "access_date": None, "category": "additional"}
+            ]
+        },
+    )
+    messages = [error["message"] for error in only_additional["validation_errors"]]
+    assert "Выберите хотя бы одно издание из справочника" in messages
+
+    # Основной список без дополнительных — глава «Дополнительные источники» пустая.
+    only_main = await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {"editions": [{"publication_id": book["id"], "access_date": None, "category": "main"}]},
+    )
+    generated = await work_program_client.post(
+        f"{API_PREFIX}/work-programs/{only_main['id']}/generate",
+        headers=auth_headers(admin_token),
+    )
+    assert generated.status_code == 200, generated.text
+    assert renderer.last_context is not None
+    context_editions = renderer.last_context["editions"]
+    assert len(context_editions) == 1
+    assert "Основной учебник" in context_editions[0]
+    assert renderer.last_context["additional_editions"] == []
+    assert renderer.last_context["has_additional_editions"] is False
+
+    # С дополнительными источниками они нумеруются отдельно, с 1.
+    with_additional = await _patch(
+        work_program_client,
+        admin_token,
+        draft["id"],
+        {
+            "editions": [
+                {"publication_id": book["id"], "access_date": None, "category": "main"},
+                {
+                    "publication_id": extra["id"],
+                    "access_date": None,
+                    "category": "additional",
+                },
+            ]
+        },
+    )
+    generated = await work_program_client.post(
+        f"{API_PREFIX}/work-programs/{with_additional['id']}/generate",
+        headers=auth_headers(admin_token),
+    )
+    assert generated.status_code == 200, generated.text
+    assert renderer.last_context is not None
+    context_editions = renderer.last_context["editions"]
+    context_additional = renderer.last_context["additional_editions"]
+    assert len(context_editions) == 1
+    assert context_editions[0].startswith("1. ")
+    assert len(context_additional) == 1
+    assert context_additional[0].startswith("1. ")
+    assert "Дополнение" in context_additional[0]
+    assert renderer.last_context["has_additional_editions"] is True
 
 
 async def test_material_support_groups_selected_auditoriums(

@@ -48,6 +48,7 @@ from app.services.site_appearance import SiteAppearanceService
 from app.services.specialty_department import SpecialtyDepartmentService
 from app.services.stored_file import StoredFileService
 from app.services.user import UserService
+from app.services.user_appearance import UserAppearanceService
 from app.services.work_program import WorkProgramService
 from app.services.work_program_settings import WorkProgramSettingsService
 from app.storage import FileStorage, get_file_storage
@@ -134,6 +135,12 @@ async def get_site_appearance_service(
     files: Annotated[StoredFileService, Depends(get_stored_file_service)],
 ) -> SiteAppearanceService:
     return SiteAppearanceService(session, files)
+
+
+async def get_user_appearance_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> UserAppearanceService:
+    return UserAppearanceService(session)
 
 
 async def get_educational_plan_service(
@@ -311,6 +318,7 @@ PracticeCompetencyServiceDep = Annotated[
 PublicationServiceDep = Annotated[PublicationService, Depends(get_publication_service)]
 FeedbackServiceDep = Annotated[FeedbackService, Depends(get_feedback_service)]
 SiteAppearanceServiceDep = Annotated[SiteAppearanceService, Depends(get_site_appearance_service)]
+UserAppearanceServiceDep = Annotated[UserAppearanceService, Depends(get_user_appearance_service)]
 WorkProgramServiceDep = Annotated[WorkProgramService, Depends(get_work_program_service)]
 WorkProgramSettingsServiceDep = Annotated[
     WorkProgramSettingsService, Depends(get_work_program_settings_service)

@@ -8,10 +8,18 @@ export interface ThemeVars {
 export interface ThemePreset {
   name: ThemeName
   label: string
+  /** Переменные светлой темы. */
   vars: ThemeVars
+  /** Переменные тёмной темы: перекрывают светлые, когда включён класс .dark. */
+  darkVars: ThemeVars
 }
 
-const DEFAULT_PRESET: ThemePreset = { name: 'default', label: 'Стандартная', vars: {} }
+const DEFAULT_PRESET: ThemePreset = {
+  name: 'default',
+  label: 'Стандартная',
+  vars: {},
+  darkVars: {},
+}
 
 export const THEME_PRESETS: ThemePreset[] = [
   DEFAULT_PRESET,
@@ -25,6 +33,11 @@ export const THEME_PRESETS: ThemePreset[] = [
       '--accent': '214 60% 90%',
       '--accent-foreground': '224 76% 25%',
     },
+    darkVars: {
+      // Тёмная подложка акцента, чтобы текст не сливался со светлым фоном.
+      '--accent': '224 40% 22%',
+      '--accent-foreground': '214 60% 90%',
+    },
   },
   {
     name: 'teal',
@@ -35,6 +48,10 @@ export const THEME_PRESETS: ThemePreset[] = [
       '--ring': '172 66% 28%',
       '--accent': '168 50% 88%',
       '--accent-foreground': '172 70% 22%',
+    },
+    darkVars: {
+      '--accent': '172 40% 18%',
+      '--accent-foreground': '168 50% 88%',
     },
   },
   {
@@ -47,6 +64,10 @@ export const THEME_PRESETS: ThemePreset[] = [
       '--accent': '258 45% 90%',
       '--accent-foreground': '262 60% 30%',
     },
+    darkVars: {
+      '--accent': '262 40% 25%',
+      '--accent-foreground': '258 45% 90%',
+    },
   },
   {
     name: 'amber',
@@ -57,6 +78,10 @@ export const THEME_PRESETS: ThemePreset[] = [
       '--ring': '36 85% 40%',
       '--accent': '43 80% 88%',
       '--accent-foreground': '30 60% 25%',
+    },
+    darkVars: {
+      '--accent': '36 40% 20%',
+      '--accent-foreground': '43 80% 88%',
     },
   },
   {
@@ -69,6 +94,10 @@ export const THEME_PRESETS: ThemePreset[] = [
       '--accent': '350 55% 90%',
       '--accent-foreground': '347 65% 30%',
     },
+    darkVars: {
+      '--accent': '347 40% 22%',
+      '--accent-foreground': '350 55% 88%',
+    },
   },
 ]
 
@@ -77,15 +106,25 @@ export function getThemePreset(name: ThemeName): ThemePreset {
   return THEME_PRESETS.find((preset) => preset.name === name) ?? DEFAULT_PRESET
 }
 
-/** Применяет палитру к корню документа; переменные предыдущей темы сбрасываются. */
-export function applyTheme(name: ThemeName): void {
+/** Применяет палитру к корню документа; переменные предыдущей темы сбрасываются.
+ *  В тёмной теме поверх светлых переменных накладываются darkVars пресета. */
+export function applyTheme(name: ThemeName, dark = false): void {
   const root = document.documentElement
   for (const preset of THEME_PRESETS) {
     for (const cssVar of Object.keys(preset.vars)) {
       root.style.removeProperty(cssVar)
     }
+    for (const cssVar of Object.keys(preset.darkVars)) {
+      root.style.removeProperty(cssVar)
+    }
   }
-  for (const [cssVar, value] of Object.entries(getThemePreset(name).vars)) {
+  const preset = getThemePreset(name)
+  for (const [cssVar, value] of Object.entries(preset.vars)) {
     root.style.setProperty(cssVar, value)
+  }
+  if (dark) {
+    for (const [cssVar, value] of Object.entries(preset.darkVars)) {
+      root.style.setProperty(cssVar, value)
+    }
   }
 }

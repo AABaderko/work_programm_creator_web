@@ -67,6 +67,7 @@ class FeedbackService:
         feedback = await self.get_feedback(feedback_id)
         feedback.admin_reply = payload.reply
         feedback.status = "answered"
+        feedback.replied_by = admin
         feedback.replied_by_id = admin.id
         feedback.replied_at = datetime.now(UTC)
         # Новый ответ снова требует внимания пользователя.

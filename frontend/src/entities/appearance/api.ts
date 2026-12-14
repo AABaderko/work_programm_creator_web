@@ -1,11 +1,20 @@
 import { apiClient } from '@/api/client'
-import type { SiteAppearance, UpdateAppearanceRequest } from '@/entities/appearance/types'
+import type {
+  SiteAppearance,
+  UpdateAppearanceRequest,
+  UpdateUserAppearanceRequest,
+  UserAppearance,
+} from '@/entities/appearance/types'
 
 export const appearanceApi = {
   get: async (): Promise<SiteAppearance> =>
     (await apiClient.get<SiteAppearance>('/appearance')).data,
   update: async (payload: UpdateAppearanceRequest): Promise<SiteAppearance> =>
     (await apiClient.put<SiteAppearance>('/appearance', payload)).data,
+  getMe: async (): Promise<UserAppearance> =>
+    (await apiClient.get<UserAppearance>('/appearance/me')).data,
+  updateMe: async (payload: UpdateUserAppearanceRequest): Promise<UserAppearance> =>
+    (await apiClient.put<UserAppearance>('/appearance/me', payload)).data,
   uploadLogo: async (file: File): Promise<SiteAppearance> => {
     const data = new FormData()
     data.append('file', file)
