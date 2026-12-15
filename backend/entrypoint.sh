@@ -6,7 +6,9 @@ if [ "$#" -eq 0 ]; then
     alembic upgrade head
 
     echo "Starting API..."
-    exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+    # BACKEND_WORKERS задаётся в .env / docker compose (см. .env.example).
+    exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers \
+        --workers "${BACKEND_WORKERS:-2}"
 fi
 
 # Позволяет запускать произвольные команды в контейнере, например:

@@ -37,8 +37,13 @@ class Settings(BaseSettings):
     # Системный Python с модулем uno (python3-uno в Debian, /usr/bin/python3).
     libreoffice_uno_python: str = "/usr/bin/python3"
     pdf_conversion_timeout_seconds: int = 120
+    # Максимум одновременных конвертаций DOCX->PDF: каждая запускает отдельный
+    # headless LibreOffice (~0.5 ГБ RAM), поэтому параллелизм ограничен.
+    pdf_conversion_concurrency: int = 3
     # Таймаут запроса к OpenAI-совместимому ИИ при обработке примерных программ.
     ai_request_timeout_seconds: int = 600
+    # Максимум одновременных запросов к ИИ-провайдеру (один может идти до 10 минут).
+    ai_request_concurrency: int = 3
 
     secret_key: str = "local-development-secret-change-me-please"
     access_token_lifetime_seconds: int = 86_400

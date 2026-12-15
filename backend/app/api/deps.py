@@ -260,6 +260,7 @@ def get_pdf_converter() -> PdfConverter:
             binary=settings.libreoffice_bin,
             timeout_seconds=settings.pdf_conversion_timeout_seconds,
             uno_python=settings.libreoffice_uno_python,
+            concurrency=settings.pdf_conversion_concurrency,
         )
     raise RuntimeError(f"Неизвестный конвертер PDF: {settings.pdf_converter}")
 

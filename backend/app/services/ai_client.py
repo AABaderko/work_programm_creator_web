@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import httpx
@@ -12,6 +13,22 @@ from app.core.exceptions import AppError
 
 class AiRequestError(AppError):
     """Ошибка обмена с OpenAI-совместимым провайдером."""
+
+
+_ai_semaphore: asyncio.Semaphore | None = None
+
+
+def _semaphore() -> asyncio.Semaphore:
+    """Общий ограничитель одновременных обращений к ИИ-провайдеру.
+
+    Ответ модели может занимать до 10 минут; без ограничения 10 пользователей
+    держат 10 долгих соединений и тарифную нагрузку на провайдера.
+    Создаётся лениво — один семафор на процесс.
+    """
+    global _ai_semaphore
+    if _ai_semaphore is None:
+        _ai_semaphore = asyncio.Semaphore(get_settings().ai_request_concurrency)
+    return _ai_semaphore
 
 
 def _clean_base_url(base_url: str) -> str:
@@ -42,7 +59,10 @@ def _chat_url(base_url: str) -> str:
 async def _post_chat(base_url: str, api_key: str, body: dict[str, Any]) -> httpx.Response:
     """POST /chat/completions с обработкой сетевых ошибок."""
     try:
-        async with httpx.AsyncClient(timeout=_timeout()) as client:
+        async with (
+            _semaphore(),
+            httpx.AsyncClient(timeout=_timeout()) as client,
+        ):
             return await client.post(_chat_url(base_url), headers=_auth_headers(api_key), json=body)
     except httpx.HTTPError as error:
         raise AiRequestError(f"Провайдер ИИ недоступен: {error}") from error

@@ -90,47 +90,55 @@ class LibreOfficePdfConverter:
         binary: str = "soffice",
         timeout_seconds: int = 120,
         uno_python: str = "/usr/bin/python3",
+        concurrency: int = 3,
     ) -> None:
         self._binary = binary
         self._timeout_seconds = timeout_seconds
         self._uno_python = uno_python
+        # Каждая конвертация поднимает собственный headless LibreOffice,
+        # поэтому число одновременных конвертаций ограничено семафором:
+        # без этого пик экспорта может съесть память сервера.
+        self._limiter = asyncio.Semaphore(concurrency)
 
     async def prepare(
         self, docx_content: bytes, *, file_name: str = "work-program.docx"
     ) -> PreparedDocument:
-        with TemporaryDirectory(prefix="wpc-pdf-") as temporary:
-            workdir = Path(temporary)
-            source = workdir / Path(file_name).name
-            await asyncio.to_thread(source.write_bytes, docx_content)
+        # Семафор берём до запуска soffice, чтобы лишние процессы LibreOffice
+        # не порождались даже на время ожидания.
+        async with self._limiter:
+            with TemporaryDirectory(prefix="wpc-pdf-") as temporary:
+                workdir = Path(temporary)
+                source = workdir / Path(file_name).name
+                await asyncio.to_thread(source.write_bytes, docx_content)
 
-            docx_path = workdir / f"{source.stem}-updated.docx"
-            pdf_path = workdir / f"{source.stem}.pdf"
-            port = _free_port()
-            soffice = await asyncio.create_subprocess_exec(
-                self._binary,
-                "--headless",
-                "--invisible",
-                "--nologo",
-                "--nodefault",
-                "--norestore",
-                "--nolockcheck",
-                f"-env:UserInstallation=file://{workdir / 'profile'}".replace("\\", "/"),
-                f"--accept=socket,host=127.0.0.1,port={port};urp;",
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
-                stdin=asyncio.subprocess.DEVNULL,
-            )
-            try:
-                await self._run_uno_export(source, pdf_path, docx_path, port)
-            finally:
-                soffice.kill()
-                await soffice.wait()
+                docx_path = workdir / f"{source.stem}-updated.docx"
+                pdf_path = workdir / f"{source.stem}.pdf"
+                port = _free_port()
+                soffice = await asyncio.create_subprocess_exec(
+                    self._binary,
+                    "--headless",
+                    "--invisible",
+                    "--nologo",
+                    "--nodefault",
+                    "--norestore",
+                    "--nolockcheck",
+                    f"-env:UserInstallation=file://{workdir / 'profile'}".replace("\\", "/"),
+                    f"--accept=socket,host=127.0.0.1,port={port};urp;",
+                    stdout=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.DEVNULL,
+                    stdin=asyncio.subprocess.DEVNULL,
+                )
+                try:
+                    await self._run_uno_export(source, pdf_path, docx_path, port)
+                finally:
+                    soffice.kill()
+                    await soffice.wait()
 
-            if not docx_path.exists() or not pdf_path.exists():
-                raise AppError("LibreOffice не создал DOCX/PDF-файлы")
-            docx = await asyncio.to_thread(docx_path.read_bytes)
-            pdf = await asyncio.to_thread(pdf_path.read_bytes)
-            return PreparedDocument(docx=_strip_update_fields(docx), pdf=pdf)
+                if not docx_path.exists() or not pdf_path.exists():
+                    raise AppError("LibreOffice не создал DOCX/PDF-файлы")
+                docx = await asyncio.to_thread(docx_path.read_bytes)
+                pdf = await asyncio.to_thread(pdf_path.read_bytes)
+                return PreparedDocument(docx=_strip_update_fields(docx), pdf=pdf)
 
     async def _run_uno_export(
         self, source: Path, pdf_path: Path, docx_path: Path, port: int
