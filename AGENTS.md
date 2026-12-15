@@ -112,6 +112,18 @@ make shell-back	Shell в backend-контейнере
 make shell-front	Shell во frontend-контейнере
 Перед коммитом обязательно: make format && make lint && make test.
 
+> **Важно про `make test` / `make lint` (backend):** эти команды запускаются
+> через `docker compose --profile test run`, который **переиспользует образ
+> `backend-test`, не пересобирая его**. Если вы добавили новые backend-файлы
+> (тесты, модули), образ может остаться со старой копией кода — линтер и тесты
+> молча проверят устаревшую версию, и ошибка проявится только в CI.
+> Перед пушем пересобирайте тестовый образ явно:
+> ```bash
+> docker compose --profile test build backend-test
+> ```
+> (Инцидент 2026-12-15: новый `tests/test_ai_client.py` не попал в образ,
+> локальный линт был зелёным, а CI упал на UP037.)
+
 ## 7. Правила backend
 7.1. Async everywhere
 Все эндпоинты, сервисы, репозитории — async def.
