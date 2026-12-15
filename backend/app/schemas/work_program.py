@@ -183,7 +183,10 @@ class ThemeEntryWrite(BaseModel):
     """Запись темы: лекция, практическая, лабораторная или самостоятельная работа."""
 
     kind: Literal["content", "lecture", "practice", "lab", "self_study"]
-    title: str | None = Field(default=None, max_length=500)
+    # Заголовок занятия может быть очень длинным: преподаватель вправе
+    # уместить в одном занятии десятки тем и пунктов, поэтому лимит
+    # значительно больше типичных заголовков.
+    title: str | None = Field(default=None, max_length=10_000)
     hours: int = Field(default=0, ge=0)
 
     @field_validator("title")

@@ -10,10 +10,23 @@ from tests.conftest import API_PREFIX, auth_headers
 
 API_AI_SETTINGS = f"{API_PREFIX}/settings/ai"
 
+
+@pytest.fixture(autouse=True)
+def _stub_probe_response_format(monkeypatch: pytest.MonkeyPatch) -> None:
+    """По умолчанию проверка response_format не ходит в сеть (можно переопределить)."""
+
+    async def fake_probe(base_url: str, api_key: str, model: str) -> bool | None:
+        return None
+
+    monkeypatch.setattr("app.services.ai_client.probe_response_format", fake_probe)
+
+
 NEW_USER = {
     "login": "petrov_ai",
     "email": "petrov_ai@example.com",
-    "full_name": "Петров Пётр Петрович",
+    "last_name": "Петров",
+    "first_name": "Пётр",
+    "patronymic": "Петрович",
     "password": "secure-pass-123",
 }
 
@@ -47,10 +60,17 @@ async def test_get_default_settings(client: AsyncClient, admin_token: str) -> No
     assert body["model"] == ""
     assert body["has_api_key"] is False
     assert body["api_key_hint"] is None
+    assert body["supports_response_format"] is None
 
 
 @pytest.mark.asyncio
-async def test_update_settings_keeps_key_untouched(client: AsyncClient, admin_token: str) -> None:
+async def test_update_settings_keeps_key_untouched(
+    client: AsyncClient, admin_token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def fake_probe(base_url: str, api_key: str, model: str) -> bool | None:
+        return True
+
+    monkeypatch.setattr("app.services.ai_client.probe_response_format", fake_probe)
     first = await client.put(
         API_AI_SETTINGS,
         json={"base_url": "http://ai.local/v1", "api_key": "sk-abc123", "model": "gpt-test"},
@@ -63,6 +83,8 @@ async def test_update_settings_keeps_key_untouched(client: AsyncClient, admin_to
     assert body["has_api_key"] is True
     assert body["api_key_hint"].endswith("c123")
     assert "sk-abc123" not in first.text
+    # Провайдер проверен при первом сохранении — response_format поддерживается.
+    assert body["supports_response_format"] is True
 
     # Второе сохранение без ключа не затирает прежний ключ.
     second = await client.put(
@@ -75,6 +97,88 @@ async def test_update_settings_keeps_key_untouched(client: AsyncClient, admin_to
     assert updated["base_url"] == "http://other.local/v1"
     assert updated["has_api_key"] is True
     assert updated["api_key_hint"].endswith("c123")
+    # Ссылка сменилась — модель проверяется заново, флаг сохраняется.
+    assert updated["supports_response_format"] is True
+
+
+@pytest.mark.asyncio
+async def test_probe_runs_only_on_provider_change(
+    client: AsyncClient, admin_token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Проверка response_format выполняется при смене модели/ссылки, а не на каждом запросе."""
+    probes: list[tuple[str, str]] = []
+
+    async def fake_probe(base_url: str, api_key: str, model: str) -> bool | None:
+        probes.append((base_url, model))
+        return True
+
+    monkeypatch.setattr("app.services.ai_client.probe_response_format", fake_probe)
+    created = await client.put(
+        API_AI_SETTINGS,
+        json={"base_url": "http://ai.local/v1", "api_key": "sk-abc123", "model": "gpt-test"},
+        headers=auth_headers(admin_token),
+    )
+    assert created.status_code == 200
+    assert probes == [("http://ai.local/v1", "gpt-test")]
+
+    probes.clear()
+    # Сохранение без изменения провайдера — без новой проверки.
+    untouched = await client.put(
+        API_AI_SETTINGS,
+        json={"api_key": "sk-newkey456"},
+        headers=auth_headers(admin_token),
+    )
+    assert untouched.status_code == 200
+    assert probes == []
+    assert untouched.json()["supports_response_format"] is True
+
+    # Смена модели — проверка выполняется снова.
+    changed = await client.put(
+        API_AI_SETTINGS,
+        json={"model": "gpt-next"},
+        headers=auth_headers(admin_token),
+    )
+    assert changed.status_code == 200
+    assert probes == [("http://ai.local/v1", "gpt-next")]
+    assert changed.json()["supports_response_format"] is True
+
+
+@pytest.mark.asyncio
+async def test_probe_unsupported_model_saves_false(
+    client: AsyncClient, admin_token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Модель отклоняет response_format — флаг False, запросы пойдут как обычно."""
+
+    async def fake_probe(base_url: str, api_key: str, model: str) -> bool | None:
+        return False
+
+    monkeypatch.setattr("app.services.ai_client.probe_response_format", fake_probe)
+    response = await client.put(
+        API_AI_SETTINGS,
+        json={"base_url": "http://ai.local/v1", "api_key": "sk-abc123", "model": "old-model"},
+        headers=auth_headers(admin_token),
+    )
+    assert response.status_code == 200
+    assert response.json()["supports_response_format"] is False
+
+
+@pytest.mark.asyncio
+async def test_probe_unavailable_saves_none(
+    client: AsyncClient, admin_token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Провайдер недоступен для проверки — флаг остаётся непроверенным (None)."""
+
+    async def fake_probe(base_url: str, api_key: str, model: str) -> bool | None:
+        return None
+
+    monkeypatch.setattr("app.services.ai_client.probe_response_format", fake_probe)
+    response = await client.put(
+        API_AI_SETTINGS,
+        json={"base_url": "http://ai.local/v1", "api_key": "sk-abc123", "model": "gpt-test"},
+        headers=auth_headers(admin_token),
+    )
+    assert response.status_code == 200
+    assert response.json()["supports_response_format"] is None
 
 
 @pytest.mark.asyncio
@@ -101,7 +205,9 @@ async def test_settings_denied_for_manager(client: AsyncClient, admin_token: str
         json={
             "login": "manager_ai",
             "email": "manager_ai@example.com",
-            "full_name": "Менеджеров Менеджер Менеджерович",
+            "last_name": "Менеджеров",
+            "first_name": "Менеджер",
+            "patronymic": "Менеджерович",
             "password": "secure-pass-123",
             "role_id": manager_role["id"],
         },

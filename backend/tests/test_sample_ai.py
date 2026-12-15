@@ -9,11 +9,17 @@ from typing import Any
 
 import pytest
 from app.core.document_text import extract_text
+from app.core.exceptions import ValidationError
 from app.models.work_program import SampleProgram
 from app.repositories.ai_settings import AiSettingsRepository
 from app.schemas.work_program import SampleContentData
 from app.services import ai_client
-from app.services.sample_ai import SampleAiProcessor, _normalize_program, parse_ai_json
+from app.services.sample_ai import (
+    SampleAiProcessor,
+    _normalize_program,
+    looks_like_module,
+    parse_ai_json,
+)
 from app.services.stored_file import StoredFileService
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -29,7 +35,7 @@ from tests.test_work_programs import (  # noqa: F401
 
 API_AI_SETTINGS = f"{API_PREFIX}/settings/ai"
 
-AI_PROGRAMS = {
+AI_PROGRAM = {
     "programs": [
         {
             "discipline_code": "ОП.01",
@@ -66,7 +72,14 @@ AI_PROGRAMS = {
                     "url": "https://gramota.ru",
                 },
             ],
-        },
+        }
+    ]
+}
+
+# Файл с двумя программами — такой ответ ИИ означает отказ: файл нужно разбить.
+AI_PROGRAMS_MULTI = {
+    "programs": [
+        dict(AI_PROGRAM["programs"][0]),
         {
             "discipline_code": "ОП.02",
             "discipline_name": "Вторая дисциплина",
@@ -78,6 +91,8 @@ AI_PROGRAMS = {
         },
     ]
 }
+
+MULTIPLE_PROGRAMS_FLAG = {"multiple_programs": True, "programs": []}
 
 
 def _ai_answer(payload: dict[str, Any]) -> str:
@@ -147,18 +162,19 @@ def test_normalize_program_without_discipline_dropped() -> None:
 
 
 def test_extract_docx_paragraphs_and_tables() -> None:
+    """MarkItDown сохраняет заголовки и таблицы документа в Markdown."""
     from docx import Document
 
     document = Document()
-    document.add_paragraph("Рабочая программа")
+    document.add_heading("Рабочая программа", level=1)
     table = document.add_table(rows=1, cols=2)
     table.rows[0].cells[0].text = "Тема"
     table.rows[0].cells[1].text = "Часы"
     buffer = io.BytesIO()
     document.save(buffer)
     text = extract_text("sample.docx", buffer.getvalue())
-    assert "Рабочая программа" in text
-    assert "Тема | Часы" in text
+    assert "# Рабочая программа" in text
+    assert "| Тема | Часы |" in text
 
 
 # ------------------------------------------------------------------ процессор
@@ -219,14 +235,20 @@ async def test_processor_creates_contents(
     await _set_ai_settings(session_maker, configured=True)
 
     async def fake_complete(
-        base_url: str, api_key: str, model: str, system_prompt: str, user_text: str
+        base_url: str,
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        user_text: str,
+        response_format_supported: bool = False,
     ) -> str:
         assert base_url == "http://ai.local/v1"
         assert api_key == "key-1234"
         assert model == "test-model"
         assert "JSON" in system_prompt
         assert "Русский язык" in user_text
-        return _ai_answer(AI_PROGRAMS)
+        assert response_format_supported is False
+        return _ai_answer(AI_PROGRAM)
 
     monkeypatch.setattr(ai_client, "complete", fake_complete)
     processor = SampleAiProcessor(session_maker)
@@ -242,7 +264,7 @@ async def test_processor_creates_contents(
         assert sample.ai_error is None
         assert sample.spec_code == "09.02.06"
         contents = list(sample.contents)
-        assert len(contents) == 2
+        assert len(contents) == 1
         assert contents[0].discipline_name == "Русский язык"
         data = contents[0].data
         assert data["sections"][0]["title"] == "Раздел 1. Фонетика"
@@ -280,7 +302,12 @@ async def test_processor_fails_on_garbage_answer(
     await _set_ai_settings(session_maker, configured=True)
 
     async def fake_complete(
-        base_url: str, api_key: str, model: str, system_prompt: str, user_text: str
+        base_url: str,
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        user_text: str,
+        response_format_supported: bool = False,
     ) -> str:
         return "Извините, я не понял документ."
 
@@ -297,11 +324,280 @@ async def test_processor_fails_on_garbage_answer(
         assert sample.ai_error is not None
 
 
+@pytest.mark.asyncio
+async def test_processor_rejects_multiple_programs(
+    session_maker: async_sessionmaker[AsyncSession],
+    file_storage: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Файл с двумя программами отклоняется с просьбой разбить его."""
+    sample_id = await _seed_sample(session_maker, file_storage)
+    await _set_ai_settings(session_maker, configured=True)
+
+    async def fake_complete(
+        base_url: str,
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        user_text: str,
+        response_format_supported: bool = False,
+    ) -> str:
+        return _ai_answer(AI_PROGRAMS_MULTI)
+
+    monkeypatch.setattr(ai_client, "complete", fake_complete)
+    await SampleAiProcessor(session_maker).process(sample_id, storage=file_storage)
+
+    async with session_maker() as session:
+        from sqlalchemy import select
+
+        sample = (
+            await session.execute(select(SampleProgram).where(SampleProgram.id == sample_id))
+        ).scalar_one()
+        assert sample.status == "failed"
+        assert "несколько рабочих программ" in (sample.ai_error or ""), sample.ai_error
+        assert "Разбейте файл" in (sample.ai_error or "")
+
+
+@pytest.mark.asyncio
+async def test_processor_rejects_multiple_programs_flag(
+    session_maker: async_sessionmaker[AsyncSession],
+    file_storage: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Флаг multiple_programs от модели — тот же отказ, без извлечения содержимого."""
+    sample_id = await _seed_sample(session_maker, file_storage)
+    await _set_ai_settings(session_maker, configured=True)
+
+    async def fake_complete(
+        base_url: str,
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        user_text: str,
+        response_format_supported: bool = False,
+    ) -> str:
+        return _ai_answer(MULTIPLE_PROGRAMS_FLAG)
+
+    monkeypatch.setattr(ai_client, "complete", fake_complete)
+    await SampleAiProcessor(session_maker).process(sample_id, storage=file_storage)
+
+    async with session_maker() as session:
+        from sqlalchemy import select
+
+        sample = (
+            await session.execute(select(SampleProgram).where(SampleProgram.id == sample_id))
+        ).scalar_one()
+        assert sample.status == "failed"
+        assert "несколько рабочих программ" in (sample.ai_error or ""), sample.ai_error
+
+
+@pytest.mark.asyncio
+async def test_processor_retries_on_bad_answers(
+    session_maker: async_sessionmaker[AsyncSession],
+    file_storage: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Неудачные ответы повторяются: третий запрос возвращает программу."""
+    sample_id = await _seed_sample(session_maker, file_storage)
+    await _set_ai_settings(session_maker, configured=True)
+    calls: list[int] = []
+
+    async def fake_complete(
+        base_url: str,
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        user_text: str,
+        response_format_supported: bool = False,
+    ) -> str:
+        calls.append(1)
+        return _ai_answer(AI_PROGRAM) if len(calls) >= 3 else "Мусор"
+
+    monkeypatch.setattr(ai_client, "complete", fake_complete)
+    await SampleAiProcessor(session_maker).process(sample_id, storage=file_storage)
+
+    assert len(calls) == 3
+    async with session_maker() as session:
+        from sqlalchemy import select
+
+        sample = (
+            await session.execute(select(SampleProgram).where(SampleProgram.id == sample_id))
+        ).scalar_one()
+        assert sample.status == "ready", sample.ai_error
+        assert len(list(sample.contents)) == 1
+
+
+@pytest.mark.asyncio
+async def test_processor_selects_module_prompt(
+    session_maker: async_sessionmaker[AsyncSession],
+    file_storage: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Документ с кодом ПМ обрабатывается промптом для профессиональных модулей."""
+    from docx import Document
+
+    document = Document()
+    document.add_paragraph("Рабочая программа ПМ.01")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    async with session_maker() as session:
+        files = StoredFileService(session, file_storage)
+        stored = await files.save(
+            buffer.getvalue(),
+            "module.docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+        sample = SampleProgram(
+            discipline_code="ПМ.01",
+            discipline_name="Модуль",
+            file_id=stored.id,
+            preview_pdf_file_id=stored.id,
+            status="processing",
+        )
+        session.add(sample)
+        await session.commit()
+        sample_id = sample.id
+    await _set_ai_settings(session_maker, configured=True)
+
+    async def fake_complete(
+        base_url: str,
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        user_text: str,
+        response_format_supported: bool = False,
+    ) -> str:
+        assert "профессионального модуля" in system_prompt
+        assert "ПМ.01" in user_text
+        return _ai_answer(AI_PROGRAM)
+
+    monkeypatch.setattr(ai_client, "complete", fake_complete)
+    await SampleAiProcessor(session_maker).process(sample_id, storage=file_storage)
+
+    async with session_maker() as session:
+        from sqlalchemy import select
+
+        refreshed = (
+            await session.execute(select(SampleProgram).where(SampleProgram.id == sample_id))
+        ).scalar_one()
+        assert refreshed.status == "ready", refreshed.ai_error
+
+
+@pytest.mark.asyncio
+async def test_processor_uses_response_format_when_supported(
+    session_maker: async_sessionmaker[AsyncSession],
+    file_storage: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Если провайдер поддерживает response_format, он передаётся в запрос."""
+    sample_id = await _seed_sample(session_maker, file_storage)
+    await _set_ai_settings(session_maker, configured=True)
+    async with session_maker() as session:
+        settings = await AiSettingsRepository(session).get()
+        assert settings is not None
+        settings.supports_response_format = True
+        await session.commit()
+
+    async def fake_complete(
+        base_url: str,
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        user_text: str,
+        response_format_supported: bool = False,
+    ) -> str:
+        assert response_format_supported is True
+        return _ai_answer(AI_PROGRAM)
+
+    monkeypatch.setattr(ai_client, "complete", fake_complete)
+    await SampleAiProcessor(session_maker).process(sample_id, storage=file_storage)
+
+    async with session_maker() as session:
+        from sqlalchemy import select
+
+        sample = (
+            await session.execute(select(SampleProgram).where(SampleProgram.id == sample_id))
+        ).scalar_one()
+        assert sample.status == "ready", sample.ai_error
+
+
+def test_extract_scan_without_text_reports_missing_text() -> None:
+    """PDF без текстового слоя (скан) даёт понятное сообщение об ошибке."""
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    with pytest.raises(ValidationError) as exc_info:
+        extract_text("scan.pdf", buffer.getvalue())
+    message = str(exc_info.value)
+    assert "скан" in message
+    assert "текстовую версию" in message
+
+
+def test_normalize_program_keeps_long_entry_titles() -> None:
+    """Заголовок занятия длиннее 500 символов сохраняется дословно."""
+    long_title = "Тема " + "и " * 700 + "итог занятия"
+    program = _normalize_program(
+        {
+            "discipline_name": "Русский язык",
+            "sections": [
+                {
+                    "semester": 1,
+                    "title": "Раздел 1.",
+                    "themes": [
+                        {
+                            "title": "Тема 1",
+                            "total_hours": 2,
+                            "entries": [{"kind": "lecture", "title": long_title, "hours": 2}],
+                        }
+                    ],
+                }
+            ],
+        }
+    )
+    assert program is not None
+    data = SampleContentData.model_validate(program)
+    entry = data.sections[0].themes[0].entries[0]
+    assert entry.title == long_title
+
+
+def test_normalize_program_formats_authors() -> None:
+    """Авторы источников приводятся к формату «Фамилия И.О.»."""
+    program = _normalize_program(
+        {
+            "discipline_name": "Русский язык",
+            "editions": [
+                {"kind": "book", "title": "Учебник", "authors": "И.И. Иванов", "year": 2020},
+                {
+                    "kind": "book",
+                    "title": "Пособие",
+                    "authors": "Иванов Иван Иванович, Петров П. П.",
+                    "year": 2021,
+                },
+                {"kind": "normative", "title": "ФГОС СПО", "authors": "", "year": None},
+            ],
+        }
+    )
+    assert program is not None
+    authors = [edition["authors"] for edition in program["editions"]]
+    assert authors[0] == "Иванов И.И."
+    assert authors[1] == "Иванов И.И., Петров П.П."
+    assert authors[2] is None
+
+
+def test_looks_like_module_codes() -> None:
+    assert looks_like_module("Рабочая программа ПМ.01 Основы")
+    assert looks_like_module("код дисциплины ПМ 02")
+    assert not looks_like_module("Рабочая программа ОП.05 Основы")
+
+
 # ------------------------------------------------------------------ эндпоинты РП
 
 
 def _sample_content_data() -> dict[str, Any]:
-    program = _normalize_program(AI_PROGRAMS["programs"][0])
+    program = _normalize_program(AI_PROGRAM["programs"][0])
     assert program is not None
     return SampleContentData.model_validate(program).model_dump(mode="json")
 
@@ -612,7 +908,8 @@ async def test_delete_sample_denied_for_other_user(
         json={
             "login": "deleter_ai",
             "email": "deleter@example.com",
-            "full_name": "Удалитель Чужой",
+            "last_name": "Удалитель",
+            "first_name": "Чужой",
             "password": "secure-pass-123",
             "role_id": user_role["id"],
         },
@@ -658,7 +955,8 @@ async def test_delete_sample_by_privileged(
         json={
             "login": "uploader_ai",
             "email": "uploader@example.com",
-            "full_name": "Загрузитель Файла",
+            "last_name": "Загрузитель",
+            "first_name": "Файла",
             "password": "secure-pass-123",
             "role_id": user_role["id"],
         },
@@ -889,7 +1187,12 @@ async def test_processor_splits_assessment_cells(
     }
 
     async def fake_complete(
-        base_url: str, api_key: str, model: str, system_prompt: str, user_text: str
+        base_url: str,
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        user_text: str,
+        response_format_supported: bool = False,
     ) -> str:
         return _ai_answer(payload)
 
@@ -1056,9 +1359,14 @@ async def test_processor_creates_publications_immediately(
     await _set_ai_settings(session_maker, configured=True)
 
     async def fake_complete(
-        base_url: str, api_key: str, model: str, system_prompt: str, user_text: str
+        base_url: str,
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        user_text: str,
+        response_format_supported: bool = False,
     ) -> str:
-        return _ai_answer(AI_PROGRAMS)
+        return _ai_answer(AI_PROGRAM)
 
     monkeypatch.setattr(ai_client, "complete", fake_complete)
     await SampleAiProcessor(session_maker).process(sample_id, storage=file_storage)

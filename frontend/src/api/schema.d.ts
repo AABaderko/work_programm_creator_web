@@ -1439,6 +1439,8 @@ export interface components {
             has_api_key: boolean;
             /** Api Key Hint */
             api_key_hint: string | null;
+            /** Supports Response Format */
+            supports_response_format?: boolean | null;
             /** Updated At */
             updated_at: string | null;
         };
@@ -3809,11 +3811,19 @@ export interface components {
              */
             login: string;
             /**
-             * Full Name
-             * @description ФИО
-             * @example Иванов Иван Иванович
+             * Last Name
+             * @description Фамилия
+             * @example Иванов
              */
-            full_name: string;
+            last_name: string;
+            /**
+             * First Name
+             * @description Имя
+             * @example Иван
+             */
+            first_name: string;
+            /** Patronymic */
+            patronymic?: string | null;
             /**
              * Role Id
              * Format: uuid4
@@ -3844,6 +3854,10 @@ export interface components {
         /**
          * UserRead
          * @description Публичное представление пользователя.
+         *
+         *     `full_name` — полная запись «Фамилия Имя Отчество», `short_name` — краткая
+         *     запись для интерфейса «Фамилия И.О.», `doc_name` — формат рабочей программы
+         *     «И.О. Фамилия».
          */
         UserRead: {
             /**
@@ -3873,8 +3887,18 @@ export interface components {
             is_verified: boolean;
             /** Login */
             login: string;
+            /** Last Name */
+            last_name: string;
+            /** First Name */
+            first_name: string | null;
+            /** Patronymic */
+            patronymic: string | null;
             /** Full Name */
             full_name: string;
+            /** Short Name */
+            short_name: string;
+            /** Doc Name */
+            doc_name: string;
             role: components["schemas"]["RoleRead"];
             position: components["schemas"]["PositionRead"] | null;
             cmk: components["schemas"]["CmkRead"] | null;
@@ -3904,12 +3928,18 @@ export interface components {
             is_superuser?: boolean | null;
             /** Is Verified */
             is_verified?: boolean | null;
-            /** Full Name */
-            full_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+            /** First Name */
+            first_name?: string | null;
+            /** Patronymic */
+            patronymic?: string | null;
         };
         /**
          * UserShortRead
          * @description Краткое представление пользователя для ссылок (председатель, заведующий).
+         *
+         *     `short_name` — краткая запись «Фамилия И.О.».
          */
         UserShortRead: {
             /**
@@ -3919,8 +3949,8 @@ export interface components {
             id: string;
             /** Login */
             login: string;
-            /** Full Name */
-            full_name: string;
+            /** Short Name */
+            short_name: string;
         };
         /**
          * UserUpdate
@@ -3939,8 +3969,12 @@ export interface components {
             is_verified?: boolean | null;
             /** Login */
             login?: string | null;
-            /** Full Name */
-            full_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+            /** First Name */
+            first_name?: string | null;
+            /** Patronymic */
+            patronymic?: string | null;
             /** Role Id */
             role_id?: string | null;
             /** Position Id */

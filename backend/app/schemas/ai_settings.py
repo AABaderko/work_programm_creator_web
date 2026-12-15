@@ -15,6 +15,8 @@ class AiSettingsRead(BaseModel):
     has_api_key: bool
     # Подсказка вида «••••abcd» для проверки, какой ключ сохранён.
     api_key_hint: str | None
+    # Умеет ли модель принимать response_format (проверяется при смене модели).
+    supports_response_format: bool | None = None
     updated_at: datetime | None
 
     model_config = ConfigDict(from_attributes=True)

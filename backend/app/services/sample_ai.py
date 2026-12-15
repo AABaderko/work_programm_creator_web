@@ -1,20 +1,24 @@
 """Обработка загруженных примерных программ ИИ.
 
 Файл разбирается в текст, отправляется в OpenAI-совместимую модель,
-ответ превращается в отдельные записи SampleProgramContent — по одной
-на каждую рабочую программу, найденную в файле.
+ответ превращается в запись SampleProgramContent. Файл должен содержать
+ровно одну рабочую программу: файлы с несколькими программами
+отклоняются с просьбой разбить их.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+import re
 import uuid
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.assessment_text import split_assessment_items
+from app.core.author_text import normalize_authors
 from app.core.document_text import extract_text
 from app.core.exceptions import AppError
 from app.db.session import async_session_maker
@@ -35,9 +39,36 @@ from app.storage import FileStorage
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """Ты — ассистент методиста колледжа. Извлеки из документа все рабочие программы (в файле может быть одна или несколько) и верни строго JSON без пояснений и без markdown-разметки по схеме:
+# Число попыток запроса к ИИ: ответ модели недетерминирован даже при
+# temperature = 0, поэтому неудачный разбор повторяется.
+_MAX_ATTEMPTS = 3
 
-{
+# Код профессионального модуля в тексте документа («ПМ.01», «ПМ 01»).
+_MODULE_CODE = re.compile(r"\bПМ\s*\.?\s*\d+", re.IGNORECASE)
+
+
+def looks_like_module(text: str) -> bool:
+    """Документ описывает профессиональный модуль: в коде дисциплины есть «ПМ»."""
+    return bool(_MODULE_CODE.search(text))
+
+
+def _multiple_programs_message(count: int | None) -> str:
+    """Текст отказа для файла с несколькими рабочими программами."""
+    found = (
+        f"В файле найдено несколько рабочих программ ({count})."
+        if count is not None
+        else "В файле найдено несколько рабочих программ."
+    )
+    return f"{found} Разбейте файл — по одной программе в каждом — и загрузите снова"
+
+
+_PROMPT_HEADER = (
+    "Ты — ассистент методиста колледжа. Извлеки из документа рабочую программу "
+    "и верни строго JSON без пояснений и без markdown-разметки по схеме:"
+)
+
+_PROMPT_SCHEME = """{
+  "multiple_programs": false,
   "programs": [
     {
       "discipline_code": "строковый индекс дисциплины или null",
@@ -71,11 +102,10 @@ SYSTEM_PROMPT = """Ты — ассистент методиста колледж
       ]
     }
   ]
-}
+}"""
+_PROMPT_RULES = """Правила:
 
-Правила:
-
-1. Если в файле несколько рабочих программ (например, в виде приложений к примерной образовательной программе), извлеки каждую в отдельный элемент массива programs. Границами программы считай заголовки, содержащие слова «РАБОЧАЯ ПРОГРАММА», «Примерная рабочая программа учебной дисциплины», «Примерная рабочая программа профессионального модуля» и аналогичные. Если документ содержит только одну программу, верни массив из одного элемента.
+1. Файл должен содержать ровно одну рабочую программу. Если в файле несколько отдельных рабочих программ (например, несколько приложений к примерной образовательной программе), не извлекай их содержимое и верни строго {"multiple_programs": true} без других полей. Одна программа с несколькими разделами, темами и МДК внутри — это одна программа, её извлекай полностью.
 
 2. discipline_code — код дисциплины или профессионального модуля. Ищи шаблоны вида «ОП.05», «СГ.01», «ПМ.01», «МДК.01.01» и т.п. в заголовке программы или на титульном листе. Если код не указан, верни null.
 
@@ -102,16 +132,18 @@ SYSTEM_PROMPT = """Ты — ассистент методиста колледж
 
 11. content темы — текстовое описание дидактических единиц, если оно представлено отдельно от занятий (например, абзац «Содержание учебного материала» без часов). Если каждая дидактическая единица имеет часы, считай её отдельным занятием (entry) с kind = lecture (или другим подходящим из правила 5), а content оставляй пустым.
 
-12. Если в документе после перечисления тем есть итоговые строки «Самостоятельная работа обучающихся», «Курсовая работа (проект)», «Консультации», «Промежуточная аттестация» и т.п., не относи их к последней теме и не извлекай их как темы или занятия: их часы заполняются отдельно по учебному плану, а не через тематический план.
+12. title занятия — точная копия названия занятия из документа, какой бы длинной она ни была: преподаватель вправе поместить в одном занятии десятки тем и пунктов, а на занятие может выделяться больше 2 часов. Не переформулируй, не сокращай и не разбивай такой заголовок на несколько занятий.
 
-13. competencies: коды компетенций (ОК, ПК) с их умениями (skills) и знаниями (knowledge) из раздела программы.
+13. Если в документе после перечисления тем есть итоговые строки «Самостоятельная работа обучающихся», «Курсовая работа (проект)», «Консультации», «Промежуточная аттестация» и т.п., не относись их к последней теме и не извлекай их как темы или занятия: их часы заполняются отдельно по учебному плану, а не через тематический план.
+
+14. competencies: коды компетенций (ОК, ПК) с их умениями (skills) и знаниями (knowledge) из раздела программы.
     - Умения — что студент должен УМЕТЬ делать (формулировки со словом «уметь» или инфинитивные конструкции: «интерпретировать», «устанавливать» и т.п.).
     - Знания — что он должен ЗНАТЬ (формулировки со словом «знать» или существительные: «основы построения», «особенности систем» и т.п.).
     - Не смешивай умения и знания и не дублируй один пункт: каждый пункт попадает ровно в один список ровно у одной записи competencies.
     - Если в таблице одна ячейка содержит несколько кодов компетенций (например, «ОК 01, ОК 02, ОК 05, ОК 09, ПК 3.1, ПК 3.2, ПК 3.3, ПК 3.4») и общий список умений/знаний, сам реши и разбей значения из этой ячейки: создай отдельную запись competencies для каждого кода и распредели умения/знания между ними по смыслу (какие умения и знания к какой компетенции относятся). Не создавай одну запись с перечислением кодов через запятую и не дублируй один и тот же пункт во всех записях: каждый пункт попадает ровно в один список ровно у одной записи.
     - Если для разных компетенций указаны разные умения/знания, создавай отдельные записи для каждой компетенции.
 
-14. assessment: строки раздела «Контроль и оценка». Каждый пункт — отдельный элемент массива. Не объединяй несколько пунктов в одну строку, дели их по маркерам списка, точкам с запятой или точкам, если это отдельные законченные формулировки.
+15. assessment: строки раздела «Контроль и оценка». Каждый пункт — отдельный элемент массива. Не объединяй несколько пунктов в одну строку, дели их по маркерам списка, точкам с запятой или точкам, если это отдельные законченные формулировки.
     - section — всегда одно из значений «skills» (умения) или «knowledge» (знания), null запрещён.
     - column — «result» (результаты обучения), «criteria» (критерии оценки), «method» (методы/средства оценки).
     - Не пиши шапки таблицы («Перечень умений, осваиваемых в рамках дисциплины», «Перечень знаний...»), номера пунктов и знаки препинания в начале или в конце ячейки.
@@ -119,7 +151,7 @@ SYSTEM_PROMPT = """Ты — ассистент методиста колледж
     - Если методы оценки перечислены через точку или точку с запятой, разбей их на отдельные элементы с column = «method».
     - Если таблица критериев или методов общая для умений и знаний, создай строки для обоих разделов (skills и knowledge).
 
-15. editions: список литературы.
+16. editions: список литературы.
     - kind = «normative» — нормативные документы (ФГОС, ГОСТ, законы, приказы).
     - kind = «book» — книги и учебники (в том числе электронные версии книг с URL).
     - kind = «article» — статьи.
@@ -128,11 +160,31 @@ SYSTEM_PROMPT = """Ты — ассистент методиста колледж
     - year — год издания (целое число). Если не указан, null.
     - url — ссылка, если есть. Иначе null.
 
-16. Исправляй орфографические и пунктуационные ошибки в текстах ячеек, сохраняя смысл и профессиональную терминологию. Приводи все формулировки к единому стилю: начинай с заглавной буквы, без кавычек и нумерации в начале.
+17. Исправляй орфографические и пунктуационные ошибки в текстах ячеек, сохраняя смысл и профессиональную терминологию. Приводи все формулировки к единому стилю: начинай с заглавной буквы, без кавычек и нумерации в начале.
 
-17. Если в файле нет рабочих программ, верни {"programs": []}.
+18. Если в файле нет рабочих программ, верни {"programs": []}."""  # noqa: E501
 
-18. Возвращай только JSON, без пояснений и без markdown-разметки."""  # noqa: E501
+_PROMPT_MODULE_RULES = """Правила для профессионального модуля:
+
+- discipline_code — код модуля вида «ПМ.01»; discipline_name — название модуля без кода.
+- Разделы формируй по структуре модуля: сохраняй коды МДК (междисциплинарных курсов) в названиях разделов или тем, например «МДК.01.01 Основы ...».
+- Учебная и производственная практика модуля — разделы с занятиями kind = practice; не пропускай их.
+- Компетенции (ОК, ПК) относятся ко всему модулю: извлеки их все с умениями и знаниями."""  # noqa: E501
+
+_PROMPT_TAIL = "Возвращай только JSON, без пояснений и без markdown-разметки."
+
+
+def system_prompt(*, for_module: bool = False) -> str:
+    """Системный промпт извлечения рабочей программы; для модулей — с правилами ПМ."""
+    parts = [_PROMPT_HEADER, _PROMPT_SCHEME, _PROMPT_RULES]
+    if for_module:
+        parts.append(_PROMPT_MODULE_RULES)
+    parts.append(_PROMPT_TAIL)
+    return "\n\n".join(parts)
+
+
+SYSTEM_PROMPT = system_prompt(for_module=False)
+SYSTEM_PROMPT_MODULE = system_prompt(for_module=True)
 
 
 def _trunc(value: Any, limit: int) -> str:
@@ -252,7 +304,7 @@ def _normalize_theme(raw: Any) -> dict[str, Any] | None:
         entries.append(
             {
                 "kind": kind,
-                "title": _trunc(entry.get("title"), 500) or None,
+                "title": _trunc(entry.get("title"), 10_000) or None,
                 "hours": _int(entry.get("hours")),
             }
         )
@@ -356,7 +408,9 @@ def _normalize_program(raw: Any) -> dict[str, Any] | None:
             {
                 "kind": _edition_kind(item.get("kind")) or "book",
                 "title": title,
-                "authors": _trunc(item.get("authors"), 2000) or None,
+                # Авторы всегда в едином формате «Фамилия И.О.»,
+                # как бы они ни были записаны в файле.
+                "authors": normalize_authors(_trunc(item.get("authors"), 2000)) or None,
                 "title_info": _trunc(item.get("title_info"), 2000) or None,
                 "place": _trunc(item.get("place"), 500) or None,
                 "publisher": _trunc(item.get("publisher"), 500) or None,
@@ -436,85 +490,106 @@ class SampleAiProcessor:
         preview_pdf: bytes | None = None
         if sample.preview_pdf_file_id is not None and sample.preview_pdf_file_id != sample.file_id:
             preview_pdf = (await files.read(sample.preview_pdf_file_id))[1]
-        text = extract_text(
+        # MarkItDown синхронный — извлечение текста в отдельном потоке.
+        text = await asyncio.to_thread(
+            extract_text,
             sample.file.original_name if sample.file else "",
             content,
             preview_pdf=preview_pdf,
         )
-        answer = await ai_client.complete(
-            settings.base_url,
-            settings.api_key,
-            settings.model,
-            SYSTEM_PROMPT,
-            text,
-        )
-        payload = parse_ai_json(answer)
-        programs = [
-            program
-            for program in (_normalize_program(item) for item in payload.get("programs") or [])
-            if program is not None
-        ]
-        pairs: list[tuple[dict[str, Any], SampleContentData]] = []
-        skipped: list[str] = []
-        for program in programs:
+        prompt = SYSTEM_PROMPT_MODULE if looks_like_module(text) else SYSTEM_PROMPT
+        # Флаг проверяется один раз при смене настроек провайдера.
+        use_response_format = settings.supports_response_format is True
+        program: dict[str, Any] | None = None
+        data: SampleContentData | None = None
+        skipped_name: str | None = None
+        for attempt in range(1, _MAX_ATTEMPTS + 1):
+            answer = await ai_client.complete(
+                settings.base_url,
+                settings.api_key,
+                settings.model,
+                prompt,
+                text,
+                response_format_supported=use_response_format,
+            )
             try:
-                pairs.append((program, SampleContentData.model_validate(program)))
+                payload = parse_ai_json(answer)
+            except ValueError:
+                logger.warning("Ответ ИИ без JSON (попытка %s)", attempt, exc_info=True)
+                continue
+            if payload.get("multiple_programs"):
+                self._mark(sample, SAMPLE_STATUS_FAILED, _multiple_programs_message(None))
+                await session.commit()
+                return
+            programs = [
+                program
+                for program in (_normalize_program(item) for item in payload.get("programs") or [])
+                if program is not None
+            ]
+            if len(programs) > 1:
+                self._mark(sample, SAMPLE_STATUS_FAILED, _multiple_programs_message(len(programs)))
+                await session.commit()
+                return
+            if not programs:
+                continue
+            candidate = programs[0]
+            try:
+                data = SampleContentData.model_validate(candidate)
             except Exception:
                 logger.warning("Программа из ответа ИИ не прошла проверку", exc_info=True)
-                skipped.append(str(program.get("discipline_name", "?")))
-        if not pairs:
-            message = "ИИ не нашёл в файле рабочих программ"
-            if skipped:
-                message += f": не удалось разобрать {', '.join(skipped[:5])}"
+                skipped_name = str(candidate.get("discipline_name", "?"))
+                continue
+            program = candidate
+            break
+        if program is None or data is None:
+            message = f"ИИ не нашёл в файле рабочую программу (попыток: {_MAX_ATTEMPTS})"
+            if skipped_name is not None:
+                message += f": не удалось разобрать «{skipped_name}»"
             self._mark(sample, SAMPLE_STATUS_FAILED, message)
             await session.commit()
             return
         sample.contents.clear()
         await session.flush()
-        for position, (program, data) in enumerate(pairs):
-            sample.contents.append(
-                SampleProgramContent(
-                    sample_program_id=sample.id,
-                    position=position,
-                    discipline_code=program["discipline_code"],
-                    discipline_name=program["discipline_name"],
-                    spec_code=program["spec_code"],
-                    data=data.model_dump(mode="json"),
-                )
+        sample.contents.append(
+            SampleProgramContent(
+                sample_program_id=sample.id,
+                position=0,
+                discipline_code=program["discipline_code"],
+                discipline_name=program["discipline_name"],
+                spec_code=program["spec_code"],
+                data=data.model_dump(mode="json"),
             )
-        spec_codes = [program["spec_code"] for program, _ in pairs if program["spec_code"]]
-        sample.spec_code = spec_codes[0] if spec_codes else None
+        )
+        sample.spec_code = program["spec_code"] or None
         # Дисциплина записи — из содержимого файла, а не из рабочей программы.
-        first_program, _ = pairs[0]
-        sample.discipline_code = first_program["discipline_code"] or sample.discipline_code
-        sample.discipline_name = first_program["discipline_name"] or sample.discipline_name
+        sample.discipline_code = program["discipline_code"] or sample.discipline_code
+        sample.discipline_name = program["discipline_name"] or sample.discipline_name
         # Издания из примерной сразу попадают в справочник источников:
         # дубликаты не создаются — сверка по ключевым параметрам
         # (название и авторы без регистра, год, если известен).
         publications = PublicationRepository(session)
-        for _, data in pairs:
-            for edition in data.editions:
-                existing = await publications.find_similar(
+        for edition in data.editions:
+            existing = await publications.find_similar(
+                title=edition.title,
+                authors=edition.authors or "",
+                year=edition.year,
+            )
+            if existing is not None:
+                continue
+            await publications.add(
+                Publication(
+                    kind=edition.kind,
                     title=edition.title,
                     authors=edition.authors or "",
+                    title_info=edition.title_info or "",
+                    place=edition.place or "",
+                    publisher=edition.publisher or "",
                     year=edition.year,
+                    pages=edition.pages or "",
+                    url=edition.url or "",
+                    created_by_id=sample.created_by_id,
                 )
-                if existing is not None:
-                    continue
-                await publications.add(
-                    Publication(
-                        kind=edition.kind,
-                        title=edition.title,
-                        authors=edition.authors or "",
-                        title_info=edition.title_info or "",
-                        place=edition.place or "",
-                        publisher=edition.publisher or "",
-                        year=edition.year,
-                        pages=edition.pages or "",
-                        url=edition.url or "",
-                        created_by_id=sample.created_by_id,
-                    )
-                )
+            )
         sample.status = SAMPLE_STATUS_READY
         sample.ai_error = None
         await session.commit()
