@@ -87,6 +87,11 @@ jobs:
           npm ci
           npm run gen:api
           git diff --exit-code -- src/api/schema.d.ts
+      # Останавливаем фоновый `uv run uvicorn` ДО пост-шага setup-uv:
+      # иначе он удерживает lock кэша, и сохранение кэша падает по таймауту 300s.
+      - name: Stop backend
+        if: always()
+        run: pkill -f uvicorn || true
 
   frontend:
     runs-on: ubuntu-latest
