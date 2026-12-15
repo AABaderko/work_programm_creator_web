@@ -284,7 +284,8 @@ make lint
 
 make test
 
-Build Docker-образов (без push)
+Build Docker-образов; с main — публикация в GitHub Packages (ghcr.io):
+ghcr.io/<owner>/work_programm_creator_web/backend и /frontend (PR-сборки не публикуются)
 
 Генерация OpenAPI-типов и проверка, что frontend/src/api/schema.d.ts не изменился
 
