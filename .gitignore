@@ -17,6 +17,12 @@ coverage/
 # Загруженные файлы (локальный запуск backend)
 backend/storage/
 
+# Локальные файлы
+example/
+experiments/
+IDEAS.md
+PROMT.md
+
 # Env
 .env
 .env.local
