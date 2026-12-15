@@ -9,7 +9,9 @@ from tests.conftest import ADMIN_LOGIN, ADMIN_PASSWORD, API_PREFIX, auth_headers
 NEW_USER = {
     "login": "ivanov",
     "email": "ivanov@example.com",
-    "full_name": "Иванов Иван Иванович",
+    "last_name": "Иванов",
+    "first_name": "Иван",
+    "patronymic": "Иванович",
     "password": "secure-pass-123",
 }
 

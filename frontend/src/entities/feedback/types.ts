@@ -8,7 +8,8 @@ export type FeedbackStatus = 'new' | 'answered'
 export interface FeedbackUser {
   id: string
   login: string
-  full_name: string
+  /** Краткая запись ФИО: «Фамилия И.О.». */
+  short_name: string
 }
 
 /** Обращение пользователя с ответом администратора. */

@@ -134,13 +134,13 @@ PDF получается конвертацией готового DOCX (`app/se
 | `{{discipline.is_variative}}` | `variative_hours == total_hours` (дисциплина вариативная) | `bool` |
 | `{{department.code}}` | `departments.code` (краткое наименование отделения) | `str` |
 | `{{department.name}}` | `departments.name` (полное наименование) | `str` |
-| `{{department.head.full_name}}` | `departments.head.full_name` (`UserShortRead`) | `str` |
-| `{{user.full_name}}` | `users.full_name` (составитель) | `str` |
+| `{{department.head.full_name}}` | заведующий отделением в формате «И.О. Фамилия» (актуальное значение или сохранённый текст подписи) | `str \| None` |
+| `{{user.full_name}}` | ФИО составителя в формате «И.О. Фамилия» (`users.doc_name`) | `str \| None` |
 | `{{user.cmk.code}}` | `cmks.code` (краткое наименование ЦМК) | `str` |
 | `{{user.cmk.name}}` | `cmks.name` (полное наименование) | `str` |
-| `{{user.cmk.chair.full_name}}` | `users.cmk.chair.full_name` (`UserShortRead`) | `str` |
+| `{{user.cmk.chair.full_name}}` | председатель ЦМК в формате «И.О. Фамилия» (актуальное значение или сохранённый текст подписи) | `str \| None` |
 | `{{positions.<code>.name}}` | `positions.name` для системной должности | `str` |
-| `{{positions.<code>.full_name}}` | ФИО пользователя с должностью `<code>` | `str` |
+| `{{positions.<code>.full_name}}` | ФИО пользователя с должностью `<code>` в формате «И.О. Фамилия» | `str \| None` |
 
 В основном шаблоне используются коды должностей `deputy_ur` и `head_umr`.
 

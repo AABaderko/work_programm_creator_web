@@ -21,7 +21,8 @@ async def _role_headers(
         json={
             "login": login_name,
             "email": f"{login_name}@example.com",
-            "full_name": "Наблюдатель",
+            "last_name": "Наблюдатель",
+            "first_name": "Наблюдатель",
             "password": "secure-pass-123",
             "role_id": role["id"],
         },

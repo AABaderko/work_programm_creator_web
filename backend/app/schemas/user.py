@@ -26,9 +26,17 @@ PasswordStr = Annotated[
     str,
     Field(min_length=8, max_length=128, description="Пароль (минимум 8 символов)"),
 ]
-FullNameStr = Annotated[
+LastNameStr = Annotated[
     str,
-    Field(min_length=1, max_length=200, examples=["Иванов Иван Иванович"], description="ФИО"),
+    Field(min_length=1, max_length=100, examples=["Иванов"], description="Фамилия"),
+]
+FirstNameStr = Annotated[
+    str,
+    Field(min_length=1, max_length=100, examples=["Иван"], description="Имя"),
+]
+PatronymicStr = Annotated[
+    str,
+    Field(min_length=1, max_length=100, examples=["Иванович"], description="Отчество"),
 ]
 
 
@@ -36,7 +44,9 @@ class UserCreate(users_schemas.BaseUserCreate):
     """Создание пользователя администратором."""
 
     login: LoginStr
-    full_name: FullNameStr
+    last_name: LastNameStr
+    first_name: FirstNameStr
+    patronymic: PatronymicStr | None = None
     password: PasswordStr
     role_id: UUID4 = Field(description="Идентификатор роли")
     position_id: UUID4 | None = Field(default=None, description="Должность")
@@ -49,7 +59,9 @@ class UserUpdate(users_schemas.BaseUserUpdate):
     """Частичное обновление пользователя администратором."""
 
     login: LoginStr | None = None
-    full_name: FullNameStr | None = None
+    last_name: LastNameStr | None = None
+    first_name: FirstNameStr | None = None
+    patronymic: PatronymicStr | None = None
     password: PasswordStr | None = None
     role_id: UUID4 | None = None
     position_id: UUID4 | None = None
@@ -60,7 +72,9 @@ class UserUpdate(users_schemas.BaseUserUpdate):
 class UserSelfUpdate(users_schemas.BaseUserUpdate):
     """Обновление собственного профиля: ФИО, email и пароль."""
 
-    full_name: FullNameStr | None = None
+    last_name: LastNameStr | None = None
+    first_name: FirstNameStr | None = None
+    patronymic: PatronymicStr | None = None
     password: PasswordStr | None = None
 
 
@@ -72,10 +86,20 @@ class ChangePasswordRequest(BaseModel):
 
 
 class UserRead(users_schemas.BaseUser[uuid.UUID]):
-    """Публичное представление пользователя."""
+    """Публичное представление пользователя.
+
+    `full_name` — полная запись «Фамилия Имя Отчество», `short_name` — краткая
+    запись для интерфейса «Фамилия И.О.», `doc_name` — формат рабочей программы
+    «И.О. Фамилия».
+    """
 
     login: str
+    last_name: str
+    first_name: str | None
+    patronymic: str | None
     full_name: str
+    short_name: str
+    doc_name: str
     role: RoleRead
     position: PositionRead | None
     cmk: CmkRead | None

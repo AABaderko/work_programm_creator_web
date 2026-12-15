@@ -34,7 +34,7 @@ export function UsersTable({ users, canEdit, canDelete }: UsersTableProps): JSX.
         {users.map((user) => (
           <TableRow key={user.id}>
             <TableCell className="font-medium">{user.login}</TableCell>
-            <TableCell>{user.full_name}</TableCell>
+            <TableCell>{user.short_name}</TableCell>
             <TableCell className="text-muted-foreground">{user.email}</TableCell>
             <TableCell>{user.position?.name ?? '—'}</TableCell>
             <TableCell>{user.cmk?.code ?? '—'}</TableCell>

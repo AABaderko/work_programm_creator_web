@@ -69,7 +69,7 @@ export function CmkForm({
                 <SelectItem value={NONE_VALUE}>Без председателя</SelectItem>
                 {users.map((user) => (
                   <SelectItem key={user.id} value={user.id}>
-                    {user.full_name} ({user.login})
+                    {user.short_name} ({user.login})
                   </SelectItem>
                 ))}
               </SelectContent>

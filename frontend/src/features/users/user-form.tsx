@@ -16,7 +16,9 @@ const NONE_VALUE = '__none__'
 
 export interface UserFormValues {
   login: string
-  full_name: string
+  last_name: string
+  first_name: string
+  patronymic: string
   email: string
   password: string
   role_id: string
@@ -66,13 +68,21 @@ export function UserForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="user-full-name">ФИО</Label>
-          <Input
-            id="user-full-name"
-            placeholder="Иванов Иван Иванович"
-            {...form.register('full_name')}
-          />
-          <FormError message={errors.full_name?.message} />
+          <Label htmlFor="user-last-name">Фамилия</Label>
+          <Input id="user-last-name" placeholder="Иванов" {...form.register('last_name')} />
+          <FormError message={errors.last_name?.message} />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="user-first-name">Имя</Label>
+          <Input id="user-first-name" placeholder="Иван" {...form.register('first_name')} />
+          <FormError message={errors.first_name?.message} />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="user-patronymic">Отчество</Label>
+          <Input id="user-patronymic" placeholder="Иванович" {...form.register('patronymic')} />
+          <FormError message={errors.patronymic?.message} />
         </div>
 
         <div className="space-y-2">

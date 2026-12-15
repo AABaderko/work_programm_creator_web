@@ -65,7 +65,9 @@ class UserRepository:
                 or_(
                     User.login.ilike(pattern, escape="\\"),
                     User.__table__.c.email.ilike(pattern, escape="\\"),
-                    User.full_name.ilike(pattern, escape="\\"),
+                    User.last_name.ilike(pattern, escape="\\"),
+                    User.first_name.ilike(pattern, escape="\\"),
+                    User.patronymic.ilike(pattern, escape="\\"),
                 )
             )
         if role_id is not None:
@@ -108,7 +110,7 @@ class UserRepository:
             select(User)
             .options(*_USER_LOAD_OPTIONS)
             .where(User.position_id == position_id)
-            .order_by(User.full_name.asc(), User.login.asc())
+            .order_by(User.last_name.asc(), User.first_name.asc(), User.login.asc())
         )
         return list(result.scalars().unique().all())
 

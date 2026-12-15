@@ -26,9 +26,7 @@ async def _by_code(client: AsyncClient, token: str, code: str) -> dict[str, Any]
     return next(item for item in items if item["code"] == code)
 
 
-async def test_list_returns_system_templates(
-    client: AsyncClient, admin_token: str
-) -> None:
+async def test_list_returns_system_templates(client: AsyncClient, admin_token: str) -> None:
     """Справочник содержит системные шаблоны рабочих программ с группами."""
     response = await client.get(f"{API_PREFIX}/templates", headers=auth_headers(admin_token))
     assert response.status_code == 200, response.text
@@ -85,9 +83,7 @@ async def test_upload_replaces_file(client: AsyncClient, admin_token: str) -> No
     assert downloaded.content == UPLOAD_CONTENT
 
 
-async def test_upload_requires_manage_permission(
-    client: AsyncClient, admin_token: str
-) -> None:
+async def test_upload_requires_manage_permission(client: AsyncClient, admin_token: str) -> None:
     """Пользователь с правом только чтения не может загружать шаблоны."""
     headers = auth_headers(admin_token)
     roles = await client.get(f"{API_PREFIX}/roles", headers=headers)
@@ -97,7 +93,8 @@ async def test_upload_requires_manage_permission(
         json={
             "login": "templates-viewer",
             "email": "templates-viewer@example.com",
-            "full_name": "Наблюдатель",
+            "last_name": "Наблюдатель",
+            "first_name": "Наблюдатель",
             "password": "secure-pass-123",
             "role_id": role["id"],
         },
@@ -120,6 +117,7 @@ async def test_upload_requires_manage_permission(
     )
     assert response.status_code == 403, response.text
 
+
 async def test_upload_rejects_non_docx(client: AsyncClient, admin_token: str) -> None:
     """Загрузить можно только DOCX-файл шаблона."""
     template = await _by_code(client, admin_token, "work_program_professional_module")
@@ -131,9 +129,7 @@ async def test_upload_rejects_non_docx(client: AsyncClient, admin_token: str) ->
     assert response.status_code == 422, response.text
 
 
-async def test_download_missing_file_returns_404(
-    client: AsyncClient, admin_token: str
-) -> None:
+async def test_download_missing_file_returns_404(client: AsyncClient, admin_token: str) -> None:
     """У шаблона без файла скачивание возвращает ошибку «не найден»."""
     template = await _by_code(client, admin_token, "work_program_professional_module")
     response = await client.get(

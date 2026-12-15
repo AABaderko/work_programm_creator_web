@@ -9,7 +9,9 @@ from tests.conftest import API_PREFIX, auth_headers
 NEW_USER = {
     "login": "feedback-user",
     "email": "feedback-user@example.com",
-    "full_name": "Петров Пётр Петрович",
+    "last_name": "Петров",
+    "first_name": "Пётр",
+    "patronymic": "Петрович",
     "password": "secure-pass-123",
 }
 
@@ -69,7 +71,7 @@ async def test_user_submits_feedback_and_admin_sees_it(
     body = listed.json()
     assert body["total"] == 1
     assert body["items"][0]["id"] == feedback["id"]
-    assert body["items"][0]["user"]["full_name"] == NEW_USER["full_name"]
+    assert body["items"][0]["user"]["short_name"] == "Петров П.П."
 
 
 async def test_admin_reply_notifies_user_until_read(client: AsyncClient, admin_token: str) -> None:

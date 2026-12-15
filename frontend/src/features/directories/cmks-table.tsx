@@ -32,7 +32,7 @@ export function CmksTable({ cmks, users, canManage }: CmksTableProps): JSX.Eleme
             <TableCell>
               {cmk.chair ? (
                 <div>
-                  <div>{cmk.chair.full_name}</div>
+                  <div>{cmk.chair.short_name}</div>
                   <div className="text-xs text-muted-foreground">{cmk.chair.login}</div>
                 </div>
               ) : (

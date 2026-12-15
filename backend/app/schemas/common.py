@@ -28,10 +28,13 @@ class Page[T](BaseModel):
 
 
 class UserShortRead(BaseModel):
-    """Краткое представление пользователя для ссылок (председатель, заведующий)."""
+    """Краткое представление пользователя для ссылок (председатель, заведующий).
+
+    `short_name` — краткая запись «Фамилия И.О.».
+    """
 
     id: UUID4
     login: str
-    full_name: str
+    short_name: str
 
     model_config = ConfigDict(from_attributes=True)

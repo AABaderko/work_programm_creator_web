@@ -780,7 +780,8 @@ async def test_permissions_for_plan_tables(client: AsyncClient, admin_token: str
         json={
             "login": "planner",
             "email": "planner@example.com",
-            "full_name": "Планировщик",
+            "last_name": "Планировщик",
+            "first_name": "Планировщик",
             "password": "secure-pass-123",
             "role_id": manager_role["id"],
         },
@@ -804,7 +805,8 @@ async def test_permissions_for_plan_tables(client: AsyncClient, admin_token: str
         json={
             "login": "viewer",
             "email": "viewer@example.com",
-            "full_name": "Наблюдатель",
+            "last_name": "Наблюдатель",
+            "first_name": "Наблюдатель",
             "password": "secure-pass-123",
             "role_id": user_role["id"],
         },

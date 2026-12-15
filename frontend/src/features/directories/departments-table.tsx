@@ -36,7 +36,7 @@ export function DepartmentsTable({
             <TableCell>
               {department.head ? (
                 <div>
-                  <div>{department.head.full_name}</div>
+                  <div>{department.head.short_name}</div>
                   <div className="text-xs text-muted-foreground">{department.head.login}</div>
                 </div>
               ) : (

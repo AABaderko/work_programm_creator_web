@@ -12,14 +12,23 @@ export interface ChangePasswordRequest {
 export interface UserShort {
   id: string
   login: string
-  full_name: string
+  /** Краткая запись ФИО: «Фамилия И.О.». */
+  short_name: string
 }
 
 export interface User {
   id: string
   login: string
   email: string
+  last_name: string
+  first_name: string | null
+  patronymic: string | null
+  /** Полная запись: «Фамилия Имя Отчество». */
   full_name: string
+  /** Краткая запись для интерфейса: «Фамилия И.О.». */
+  short_name: string
+  /** Формат рабочей программы: «И.О. Фамилия». */
+  doc_name: string
   is_active: boolean
   is_superuser: boolean
   is_verified: boolean
@@ -44,7 +53,9 @@ export interface UserQuery {
 
 export interface CreateUserRequest {
   login: string
-  full_name: string
+  last_name: string
+  first_name: string
+  patronymic?: string | null
   email: string
   password: string
   role_id: string
@@ -55,7 +66,9 @@ export interface CreateUserRequest {
 
 export interface UpdateUserRequest {
   login?: string
-  full_name?: string
+  last_name?: string
+  first_name?: string
+  patronymic?: string | null
   email?: string
   password?: string
   role_id?: string

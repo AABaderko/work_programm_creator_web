@@ -132,7 +132,9 @@ async def test_teacher_must_belong_to_cmk(client: AsyncClient, admin_token: str)
     payload = {
         "login": "teacher1",
         "email": "teacher1@example.com",
-        "full_name": "Петров Пётр Петрович",
+        "last_name": "Петров",
+        "first_name": "Пётр",
+        "patronymic": "Петрович",
         "password": "teacher-pass-123",
         "role_id": user_role["id"],
         "position_id": teacher["id"],
@@ -165,7 +167,9 @@ async def test_teacher_must_belong_to_cmk(client: AsyncClient, admin_token: str)
         json={
             "login": "deputy1",
             "email": "deputy1@example.com",
-            "full_name": "Сидорова Анна Сергеевна",
+            "last_name": "Сидорова",
+            "first_name": "Анна",
+            "patronymic": "Сергеевна",
             "password": "deputy-pass-123",
             "role_id": user_role["id"],
             "position_id": deputy["id"],
@@ -194,7 +198,9 @@ async def test_cmk_in_use_cannot_be_deleted(client: AsyncClient, admin_token: st
         json={
             "login": "member1",
             "email": "member1@example.com",
-            "full_name": "Смирнов Алексей Игоревич",
+            "last_name": "Смирнов",
+            "first_name": "Алексей",
+            "patronymic": "Игоревич",
             "password": "member-pass-123",
             "role_id": user_role["id"],
             "position_id": teacher["id"],

@@ -50,4 +50,3 @@ class DocumentTemplateRepository:
             .order_by(DocumentTemplate.group, DocumentTemplate.name)
         )
         return list(result.scalars().all())
-

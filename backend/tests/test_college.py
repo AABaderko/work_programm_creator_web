@@ -46,7 +46,8 @@ async def test_college_requires_directories_permission(
         json={
             "login": "college-viewer",
             "email": "college-viewer@example.com",
-            "full_name": "Наблюдатель",
+            "last_name": "Наблюдатель",
+            "first_name": "Наблюдатель",
             "password": "secure-pass-123",
             "role_id": user_role["id"],
         },
@@ -83,7 +84,9 @@ async def test_college_update_denied_for_manager(client: AsyncClient, admin_toke
         json={
             "login": "college-manager",
             "email": "college-manager@example.com",
-            "full_name": "Менеджеров Менеджер Менеджерович",
+            "last_name": "Менеджеров",
+            "first_name": "Менеджер",
+            "patronymic": "Менеджерович",
             "password": "secure-pass-123",
             "role_id": manager_role["id"],
         },

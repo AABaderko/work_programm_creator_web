@@ -27,7 +27,12 @@ const user: User = {
   id: 'user-1',
   login: 'viewer',
   email: 'viewer@example.com',
-  full_name: 'Наблюдатель',
+  last_name: 'Наблюдатель',
+  first_name: 'Наблюдатель',
+  patronymic: null,
+  full_name: 'Наблюдатель Наблюдатель',
+  short_name: 'Наблюдатель Н.',
+  doc_name: 'Н. Наблюдатель',
   is_active: true,
   is_superuser: false,
   is_verified: false,
@@ -69,5 +74,11 @@ describe('UsersTable', () => {
 
     expect(screen.getByText('АИТ')).toBeInTheDocument()
     expect(screen.queryByText('ЦМК АИТ')).toBeNull()
+  })
+
+  it('показывает краткую запись ФИО («Фамилия И.О.»)', () => {
+    render(<UsersTable users={[user]} canEdit={false} canDelete={false} />, { wrapper })
+
+    expect(screen.getByText('Наблюдатель Н.')).toBeInTheDocument()
   })
 })

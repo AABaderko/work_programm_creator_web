@@ -368,8 +368,9 @@ async def test_responsible_persons_are_saved_as_text(
     # Снимок создаётся из справочников, поэтому текст совпадает со ссылкой.
     assert all(person["full_name"] == person["linked_full_name"] for person in responsible)
     creator = next(person for person in responsible if person["label"] == "Составитель")
-    # Составитель всегда показывает актуальное значение справочника.
-    assert creator["full_name"] == "Администратор системы"
+    # Составитель всегда показывает актуальное значение справочника
+    # в формате рабочей программы «И.О. Фамилия».
+    assert creator["full_name"] == "С. Администратор"
     assert creator["full_name"] == creator["linked_full_name"]
     assert creator["editable"] is False
     assert (
@@ -401,13 +402,11 @@ async def test_responsible_persons_are_saved_as_text(
     )
     assert chair["full_name"] == "Петров Пётр Петрович"
     assert chair["linked_full_name"] is None
-    protocol = next(
-        person for person in updated["responsible"] if person["label"] == "Протокол"
-    )
+    protocol = next(person for person in updated["responsible"] if person["label"] == "Протокол")
     assert protocol["full_name"] == protocol_initial["full_name"]
     assert protocol["full_name"] == protocol["linked_full_name"]
     creator = next(person for person in updated["responsible"] if person["label"] == "Составитель")
-    assert creator["full_name"] == "Администратор системы"
+    assert creator["full_name"] == "С. Администратор"
 
     # Текст хранится в программе и не подменяется при повторном чтении.
     reloaded = await work_program_client.get(
@@ -445,11 +444,9 @@ async def test_responsible_persons_are_saved_as_text(
         {"responsible": [{"label": "Протокол", "full_name": ""}]},
     )
     assert (
-        next(
-            person
-            for person in cleared_protocol["responsible"]
-            if person["label"] == "Протокол"
-        )["full_name"]
+        next(person for person in cleared_protocol["responsible"] if person["label"] == "Протокол")[
+            "full_name"
+        ]
         == protocol_initial["linked_full_name"]
     )
 
@@ -679,6 +676,10 @@ async def test_generate_after_all_steps(
     deputy = context_positions["deputy_ur"]
     assert isinstance(deputy, Mapping)
     assert deputy["full_name"] == "Сидоров Сидор Сидорович"
+    # ФИО всех пользователей в документе — в формате «И.О. Фамилия».
+    user_context = renderer.last_context["user"]
+    assert isinstance(user_context, Mapping)
+    assert user_context["full_name"] == "С. Администратор"
     context_competencies = renderer.last_context["competencies"]
     assert isinstance(context_competencies, list)
     assert context_competencies[0]["skills"][0]["text"] == "Работать с текстом"
@@ -1111,7 +1112,9 @@ async def test_list_only_own_and_access(work_program_client: AsyncClient, admin_
         json={
             "login": "worker",
             "email": "worker@example.com",
-            "full_name": "Петров Пётр Петрович",
+            "last_name": "Петров",
+            "first_name": "Пётр",
+            "patronymic": "Петрович",
             "password": "secure-pass-123",
             "role_id": user_role["id"],
         },
@@ -1186,7 +1189,9 @@ async def test_cannot_delete_someone_elses_work_program(
         json={
             "login": "deleter",
             "email": "deleter@example.com",
-            "full_name": "Сидоров Сидор Сидорович",
+            "last_name": "Сидоров",
+            "first_name": "Сидор",
+            "patronymic": "Сидорович",
             "password": "secure-pass-123",
             "role_id": user_role["id"],
         },
@@ -1234,7 +1239,8 @@ async def test_manager_can_view_and_edit_others_program(
             json={
                 "login": login,
                 "email": f"{login}@example.com",
-                "full_name": login,
+                "last_name": login,
+                "first_name": login,
                 "password": "secure-pass-123",
                 "role_id": role_id,
             },

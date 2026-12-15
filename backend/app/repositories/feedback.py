@@ -51,7 +51,9 @@ class FeedbackRepository:
                     Feedback.message.ilike(pattern),
                     Feedback.page_url.ilike(pattern),
                     Feedback.page_title.ilike(pattern),
-                    User.full_name.ilike(pattern),
+                    User.last_name.ilike(pattern),
+                    User.first_name.ilike(pattern),
+                    User.patronymic.ilike(pattern),
                     User.login.ilike(pattern),
                 )
             )

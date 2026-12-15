@@ -22,7 +22,9 @@ import { UserForm, type UserFormValues } from '@/features/users/user-form'
 
 const EMPTY_VALUES: UserFormValues = {
   login: '',
-  full_name: '',
+  last_name: '',
+  first_name: '',
+  patronymic: '',
   email: '',
   password: '',
   role_id: '',
@@ -41,7 +43,9 @@ export function CreateUserDialog(): JSX.Element {
   const handleSubmit = async (values: UserFormValues): Promise<void> => {
     const payload: CreateUserRequest = {
       login: values.login,
-      full_name: values.full_name,
+      last_name: values.last_name,
+      first_name: values.first_name,
+      patronymic: values.patronymic || null,
       email: values.email,
       password: values.password,
       role_id: values.role_id,

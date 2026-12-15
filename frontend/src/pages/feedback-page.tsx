@@ -30,7 +30,7 @@ function FeedbackCard({ feedback }: { feedback: Feedback }): JSX.Element {
     <Card>
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{feedback.user.full_name}</span>
+          <span className="font-medium">{feedback.user.short_name}</span>
           <span className="text-xs text-muted-foreground">({feedback.user.login})</span>
           <Badge variant="outline">{FEEDBACK_TYPE_LABELS[feedback.type]}</Badge>
           <Badge variant={feedback.status === 'answered' ? 'success' : 'secondary'}>
@@ -71,7 +71,7 @@ function FeedbackCard({ feedback }: { feedback: Feedback }): JSX.Element {
 
         {feedback.status === 'answered' ? (
           <p className="text-xs text-muted-foreground">
-            Ответил {feedback.replied_by?.full_name ?? 'администратор'}{' '}
+            Ответил {feedback.replied_by?.short_name ?? 'администратор'}{' '}
             {formatDateTime(feedback.replied_at)}
             {feedback.user_read_at
               ? ` · прочитано ${formatDateTime(feedback.user_read_at)}`

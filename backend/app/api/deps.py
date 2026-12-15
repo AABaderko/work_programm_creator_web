@@ -12,8 +12,8 @@ from fastapi_users import FastAPIUsers
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.docx_renderer import DocxTemplateRenderer
 from app.core.document_templates import WORK_PROGRAM_BASE_CODE
+from app.core.docx_renderer import DocxTemplateRenderer
 from app.core.exceptions import ForbiddenError, NotFoundError
 from app.core.permissions import Permission
 from app.core.security import auth_backend

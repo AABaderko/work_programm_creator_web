@@ -206,7 +206,7 @@ export function AppLayout(): JSX.Element {
                     )}
                     aria-label="Меню профиля"
                   >
-                    <div className="text-sm font-medium leading-none">{user.full_name}</div>
+                    <div className="text-sm font-medium leading-none">{user.short_name}</div>
                     {user.position?.name ? (
                       <div className="mt-1 text-xs opacity-80">{user.position.name}</div>
                     ) : null}

@@ -8,6 +8,7 @@ from fastapi_users_db_sqlalchemy import SQLAlchemyBaseUserTableUUID
 from sqlalchemy import DateTime, ForeignKey, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.person_name import doc_name, full_name, short_name
 from app.db.base import Base
 from app.models.role import Role
 
@@ -17,12 +18,35 @@ if TYPE_CHECKING:
 
 
 class User(SQLAlchemyBaseUserTableUUID, Base):
-    """Пользователь приложения: логин, пароль, email, роль, ФИО, должность, ЦМК."""
+    """Пользователь приложения: логин, пароль, email, роль, ФИО, должность, ЦМК.
+
+    ФИО хранится тремя полями: фамилия, имя и отчество. Отчество может быть
+    пустым. Полные `full_name`, краткое `short_name` («Фамилия И.О.») и формат
+    рабочей программы `doc_name` («И.О. Фамилия») вычисляются из частей.
+    """
 
     __tablename__ = "users"
 
     login: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
-    full_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    last_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    first_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    patronymic: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+    @property
+    def full_name(self) -> str:
+        """Полная запись: «Фамилия Имя Отчество»."""
+        return full_name(self.last_name, self.first_name, self.patronymic)
+
+    @property
+    def short_name(self) -> str:
+        """Краткая запись для интерфейса: «Фамилия И.О.»."""
+        return short_name(self.last_name, self.first_name, self.patronymic)
+
+    @property
+    def doc_name(self) -> str:
+        """Запись для рабочей программы: «И.О. Фамилия»."""
+        return doc_name(self.last_name, self.first_name, self.patronymic)
+
     role_id: Mapped[uuid.UUID] = mapped_column(
         Uuid,
         ForeignKey("roles.id", ondelete="RESTRICT"),

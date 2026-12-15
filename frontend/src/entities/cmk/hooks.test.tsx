@@ -10,7 +10,7 @@ vi.mock('@/entities/cmk/api', () => ({
         id: 'cmk-1',
         code: 'АИТ',
         name: 'АИТ',
-        chair: { id: 'user-1', login: 'admin', full_name: 'Администратор' },
+        chair: { id: 'user-1', login: 'admin', short_name: 'Администратор' },
         department: null,
         is_system: true,
       },

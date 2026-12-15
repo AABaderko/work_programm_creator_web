@@ -1659,7 +1659,7 @@ class WorkProgramService:
             ),
             has_preview_pdf=sample.preview_pdf_file_id is not None,
             created_by_id=sample.created_by_id,
-            created_by_name=sample.created_by.full_name if sample.created_by else None,
+            created_by_name=sample.created_by.short_name if sample.created_by else None,
             created_at=sample.created_at,
             contents=contents,
         )
@@ -1925,9 +1925,10 @@ class WorkProgramService:
                 holder = holders[0] if holders else None
             positions[code] = {
                 "name": position.name if position else None,
+                # В документ ФИО поступает в формате «И.О. Фамилия».
                 "full_name": _snapshot(
                     _POSITION_RESPONSIBLE_LABELS[code],
-                    holder.full_name if holder else None,
+                    holder.doc_name if holder else None,
                 ),
             }
 
@@ -2054,7 +2055,7 @@ class WorkProgramService:
                     "full_name": _snapshot(
                         RESPONSIBLE_DEPARTMENT_HEAD,
                         (
-                            department.head.full_name
+                            department.head.doc_name
                             if department is not None and department.head is not None
                             else None
                         ),
@@ -2062,15 +2063,16 @@ class WorkProgramService:
                 },
             },
             "user": {
-                # Составитель не редактируется вручную — всегда актуальное ФИО.
-                "full_name": author.full_name if author is not None else None,
+                # Составитель не редактируется вручную — всегда актуальное ФИО
+                # в формате рабочей программы «И.О. Фамилия».
+                "full_name": author.doc_name if author is not None else None,
                 "cmk": {
                     "code": cmk.code if cmk else None,
                     "name": cmk.name if cmk else None,
                     "chair": {
                         "full_name": _snapshot(
                             RESPONSIBLE_CMK_CHAIR,
-                            cmk.chair.full_name if cmk and cmk.chair else None,
+                            cmk.chair.doc_name if cmk and cmk.chair else None,
                         )
                     },
                 },
@@ -2138,7 +2140,7 @@ class WorkProgramService:
             discipline_id=work_program.discipline_id,
             created_by_id=work_program.created_by_id,
             created_by_name=(
-                work_program.created_by.full_name if work_program.created_by else None
+                work_program.created_by.short_name if work_program.created_by else None
             ),
             year_begin=work_program.year_begin,
             group_name=work_program.group_name,
@@ -2409,8 +2411,8 @@ class WorkProgramService:
         result.append(
             ResponsiblePersonRead(
                 label=RESPONSIBLE_CREATOR,
-                full_name=author.full_name if author is not None else None,
-                linked_full_name=author.full_name if author is not None else None,
+                full_name=author.doc_name if author is not None else None,
+                linked_full_name=author.doc_name if author is not None else None,
                 editable=False,
             )
         )
@@ -2418,8 +2420,8 @@ class WorkProgramService:
         result.append(
             ResponsiblePersonRead(
                 label=RESPONSIBLE_CMK_CHAIR,
-                full_name=cmk.chair.full_name if cmk and cmk.chair else None,
-                linked_full_name=cmk.chair.full_name if cmk and cmk.chair else None,
+                full_name=cmk.chair.doc_name if cmk and cmk.chair else None,
+                linked_full_name=cmk.chair.doc_name if cmk and cmk.chair else None,
             )
         )
         protocol = self._format_protocol(
@@ -2447,7 +2449,7 @@ class WorkProgramService:
         if specialty is not None and specialty.department_id is not None:
             department = await self._departments.get_by_id(specialty.department_id)
         department_head = (
-            department.head.full_name
+            department.head.doc_name
             if department is not None and department.head is not None
             else None
         )
@@ -2464,7 +2466,7 @@ class WorkProgramService:
             if position is not None:
                 holders = await self._users.list_by_position_id(position.id)
                 holder = holders[0] if holders else None
-            full_name = holder.full_name if holder else None
+            full_name = holder.doc_name if holder else None
             result.append(
                 ResponsiblePersonRead(
                     label=_POSITION_RESPONSIBLE_LABELS[code],

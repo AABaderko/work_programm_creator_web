@@ -1,4 +1,4 @@
-﻿"""Сборка всех роутеров API v1."""
+"""Сборка всех роутеров API v1."""
 
 from fastapi import APIRouter
 

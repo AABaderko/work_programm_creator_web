@@ -96,7 +96,8 @@ async def seed_admin(session: AsyncSession, settings: Settings) -> None:
     admin = User(
         login=settings.admin_login,
         email=settings.admin_email,
-        full_name="Администратор системы",
+        last_name="Администратор",
+        first_name="Системный",
         hashed_password=PasswordHelper().hash(settings.admin_password),
         role_id=admin_role.id,
         is_active=True,

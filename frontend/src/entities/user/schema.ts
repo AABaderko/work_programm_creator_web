@@ -10,14 +10,22 @@ const emailField = z.string().email('Введите корректный email')
 const passwordField = z.string().min(8, 'Минимум 8 символов').max(128, 'Максимум 128 символов')
 const roleField = z.string().uuid('Выберите роль')
 
-const fullNameField = z.string().min(1, 'Укажите ФИО').max(200, 'Максимум 200 символов')
+const lastNameField = z.string().trim().min(1, 'Укажите фамилию').max(100, 'Максимум 100 символов')
+const firstNameField = z.string().trim().min(1, 'Укажите имя').max(100, 'Максимум 100 символов')
+/** Отчество необязательно: пустая строка — не заполнено (отправляется как null). */
+const patronymicField = z.union([
+  z.string().trim().min(1, 'Максимум 100 символов').max(100, 'Максимум 100 символов'),
+  z.literal(''),
+])
 
 /** Идентификатор справочника, допускающий «пустое» значение в форме (пустая строка = не выбрано). */
 const optionalIdField = z.union([z.string().uuid('Выберите из списка'), z.literal('')])
 
 export const createUserSchema = z.object({
   login: loginField,
-  full_name: fullNameField,
+  last_name: lastNameField,
+  first_name: firstNameField,
+  patronymic: patronymicField,
   email: emailField,
   password: passwordField,
   role_id: roleField,
@@ -28,7 +36,9 @@ export const createUserSchema = z.object({
 
 export const updateUserSchema = z.object({
   login: loginField,
-  full_name: fullNameField,
+  last_name: lastNameField,
+  first_name: firstNameField,
+  patronymic: patronymicField,
   email: emailField,
   password: z.union([z.literal(''), passwordField]),
   role_id: roleField,
@@ -39,7 +49,9 @@ export const updateUserSchema = z.object({
 
 export type CreateUserFormValues = {
   login: string
-  full_name: string
+  last_name: string
+  first_name: string
+  patronymic: string
   email: string
   password: string
   role_id: string
@@ -50,7 +62,9 @@ export type CreateUserFormValues = {
 
 export type UpdateUserFormValues = {
   login: string
-  full_name: string
+  last_name: string
+  first_name: string
+  patronymic: string
   email: string
   password: string
   role_id: string

@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import uuid
 from pathlib import Path
-
-from sqlalchemy.ext.asyncio import AsyncSession
 from typing import TYPE_CHECKING
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config import Settings
+from app.core.document_templates import SYSTEM_TEMPLATES
 from app.core.docx_renderer import DocxTemplateRenderer
-from app.core.document_templates import SYSTEM_TEMPLATES, WORK_PROGRAM_BASE_CODE
 from app.core.exceptions import NotFoundError, ValidationError
 from app.models.document_template import DocumentTemplate
 from app.models.stored_file import StoredFile

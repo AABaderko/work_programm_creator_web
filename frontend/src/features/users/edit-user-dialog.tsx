@@ -29,7 +29,9 @@ export function EditUserDialog({ user }: { user: User }): JSX.Element {
 
   const defaultValues: UserFormValues = {
     login: user.login,
-    full_name: user.full_name,
+    last_name: user.last_name,
+    first_name: user.first_name ?? '',
+    patronymic: user.patronymic ?? '',
     email: user.email,
     password: '',
     role_id: user.role.id,
@@ -41,7 +43,9 @@ export function EditUserDialog({ user }: { user: User }): JSX.Element {
   const handleSubmit = async (values: UserFormValues): Promise<void> => {
     const payload: UpdateUserRequest = {
       login: values.login,
-      full_name: values.full_name,
+      last_name: values.last_name,
+      first_name: values.first_name,
+      patronymic: values.patronymic || null,
       email: values.email,
       role_id: values.role_id,
       position_id: values.position_id || null,
