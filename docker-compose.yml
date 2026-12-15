@@ -11,8 +11,9 @@ services:
       - "${POSTGRES_PORT:-5432}:5432"
     # Защита сервера от пиков нагрузки: БД ограничена скромно (данные маленькие),
     # основную память съедают конвертации LibreOffice в backend.
-    mem_limit: 1g
-    cpus: 1.0
+    # Значения подстраиваются под машину через .env (см. .env.example).
+    mem_limit: ${DB_MEM_LIMIT:-1g}
+    cpus: ${DB_CPUS:-1.0}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -40,8 +41,9 @@ services:
       - filedata:/app/storage
     # uvicorn 2 worker'а + до 3 параллельных headless LibreOffice
     # (PDF_CONVERSION_CONCURRENCY), с запасом на пик.
-    mem_limit: 4g
-    cpus: 3.0
+    # ВАЖНО: cpus не должен превышать число ядер машины (в CI — 2).
+    mem_limit: ${BACKEND_MEM_LIMIT:-4g}
+    cpus: ${BACKEND_CPUS:-3.0}
     depends_on:
       db:
         condition: service_healthy

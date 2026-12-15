@@ -131,7 +131,10 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Prepare env
-        run: cp .env.example .env
+        run: |
+          cp .env.example .env
+          # На CI-раннере 2 CPU: лимит backend не должен их превышать.
+          echo "BACKEND_CPUS=2.0" >> .env
 
       # docker-compose.ci.yml добавляет кэш type=gha: слои (apt + libreoffice,
       # uv-зависимости, npm) переиспользуются между прогонами.
