@@ -63,7 +63,7 @@ DOCX-версии лежат рядом в [docs/documentation/](./docs/document
 | Документы | python-docx, LibreOffice headless (UNO), pypdf | — |
 | Инфраструктура | Docker Compose, Nginx, GitHub Actions (CI + публикация образов в ghcr.io) | — |
 
-## Как поднять
+## Как запустить
 
 ```bash
 cp .env.example .env
