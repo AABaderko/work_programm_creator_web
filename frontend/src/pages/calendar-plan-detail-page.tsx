@@ -1,18 +1,34 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Download, Eye, FileText } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  Eye,
+  FileText,
+  Plus,
+  RefreshCw,
+  Scissors,
+  Trash2,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { getErrorMessage } from '@/api/errors'
 import { calendarPlansApi } from '@/entities/calendarPlan/api'
 import type {
   CalendarPlanDetail,
+  HoursTableRow,
   LessonPartialPayload,
-  SemesterHoursRow,
 } from '@/entities/calendarPlan/types'
+import { cn } from '@/shared/lib/utils'
 import {
   useCalendarPlanQuery,
   useCalendarPlanSettingsQuery,
+  useCreateCalendarPlanLessonMutation,
+  useDeleteCalendarPlanLessonMutation,
   useGenerateCalendarPlanMutation,
+  useMoveCalendarPlanLessonMutation,
+  useSplitCalendarPlanLessonMutation,
   useUpdateCalendarPlanLessonMutation,
   useUpdateCalendarPlanMutation,
 } from '@/entities/calendarPlan/hooks'
@@ -20,18 +36,14 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Spinner } from '@/shared/ui/spinner'
 import { Textarea } from '@/shared/ui/textarea'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui/dialog'
 
-const SEMESTER_HOUR_COLUMNS: { key: keyof SemesterHoursRow; label: string }[] = [
-  { key: 'lecture_hours', label: 'Лекции' },
-  { key: 'practice_hours', label: 'Практические' },
-  { key: 'lab_hours', label: 'Лабораторные' },
-  { key: 'self_study_hours', label: 'Самост. работа' },
-  { key: 'consultation_hours', label: 'Консультации' },
-  { key: 'course_project_hours', label: 'Курсовой проект' },
-  { key: 'individual_hours', label: 'Индивидуальные' },
-  { key: 'seminar_hours', label: 'Семинары' },
-  { key: 'total_hours', label: 'Всего' },
-]
 
 interface LessonRow {
   id: string
@@ -42,30 +54,40 @@ interface LessonRow {
   lessonType: string
   lessonKind: string
   homework: string
+  locked: boolean
+  availableKinds: string[]
   semester: number | null
   sourceThemeId: string | null
   rpSectionTitle: string | null
+  rpSectionNumber: number | null
+  rpSectionHoursText: string | null
   rpThemeTitle: string | null
-}
-
-interface ThemeGroup {
-  key: string
-  title: string
-  lessons: LessonRow[]
+  rpThemeNumber: string | null
+  rpThemeHoursText: string | null
 }
 
 interface SectionGroup {
   key: string
   title: string
+  number: number | null
+  hoursText: string | null
   themes: ThemeGroup[]
+}
+
+interface ThemeGroup {
+  key: string
+  title: string
+  number: string | null
+  hoursText: string | null
+  lessons: LessonRow[]
 }
 
 interface SemesterGroup {
   key: string
   title: string
-  sections: SectionGroup[]
   usedHours: number
-  totalHours: number
+  sections: SectionGroup[]
+  attestation: LessonRow[]
 }
 
 function hoursUsed(rows: LessonRow[]): number {
@@ -87,8 +109,14 @@ function buildGroups(detail: CalendarPlanDetail): SemesterGroup[] {
       homework: lesson.homework ?? '',
       semester: lesson.semester,
       sourceThemeId: lesson.source_theme_id,
+      locked: lesson.is_locked,
+      availableKinds: lesson.theme_available_kinds ?? [],
       rpSectionTitle: lesson.rp_section_title,
+      rpSectionNumber: lesson.rp_section_number,
+      rpSectionHoursText: lesson.rp_section_hours_text,
       rpThemeTitle: lesson.rp_theme_title,
+      rpThemeNumber: lesson.rp_theme_number,
+      rpThemeHoursText: lesson.rp_theme_hours_text,
     }
     const list = bySemester.get(sem) ?? []
     list.push(row)
@@ -98,32 +126,47 @@ function buildGroups(detail: CalendarPlanDetail): SemesterGroup[] {
   return (detail.semesters ?? [...bySemester.keys()])
     .filter((sem) => bySemester.has(sem))
     .map((sem) => {
-      const rows = bySemester.get(sem) ?? []
+      const allRows = bySemester.get(sem) ?? []
+      const rows = allRows.filter((row) => !row.locked)
+      const attestation = allRows.filter((row) => row.locked)
       const bySection = new Map<string, LessonRow[]>()
       for (const row of rows) {
-        const key = row.rpSectionTitle ?? ''
+        const key = `${row.rpSectionNumber ?? 'x'}:${row.rpSectionTitle ?? ''}`
         const list = bySection.get(key) ?? []
         list.push(row)
         bySection.set(key, list)
       }
-      const limits = detail.semester_hours.find((h) => h.semester === sem)
-      const usage = detail.hours_usage.find((h) => h.semester === sem)
       return {
         key: `sem-${sem}`,
         title: `Семестр ${sem}`,
-        usedHours: usage?.total_hours ?? hoursUsed(rows),
-        totalHours: limits?.total_hours ?? 0,
-        sections: [...bySection.entries()].map(([sectionTitle, sectionRows]) => ({
-          key: sectionTitle || 'no-section',
-          title: sectionTitle || 'Без раздела',
-          themes: [...new Map(sectionRows.map((r) => [r.rpThemeTitle ?? '', r])).keys()].map(
-            (themeTitle) => ({
-              key: themeTitle || 'no-theme',
-              title: themeTitle || sectionRows[0]?.themeTitle || 'Тема',
-              lessons: sectionRows.filter((r) => (r.rpThemeTitle ?? '') === themeTitle),
+        usedHours: hoursUsed(rows),
+        sections: [...bySection.entries()].map(([, sectionRows]) => {
+          const first = sectionRows[0]
+          const byTheme = new Map<string, LessonRow[]>()
+          for (const row of sectionRows) {
+            const key = `${row.rpThemeNumber ?? 'x'}:${row.rpThemeTitle ?? ''}`
+            const list = byTheme.get(key) ?? []
+            list.push(row)
+            byTheme.set(key, list)
+          }
+          return {
+            key: first?.rpSectionTitle || 'no-section',
+            title: first?.rpSectionTitle || 'Без раздела',
+            number: first?.rpSectionNumber ?? null,
+            hoursText: first?.rpSectionHoursText ?? null,
+            themes: [...byTheme.entries()].map(([, themeRows]) => {
+              const themeFirst = themeRows[0]
+              return {
+                key: themeFirst?.rpThemeTitle || 'no-theme',
+                title: themeFirst?.rpThemeTitle || 'Тема',
+                number: themeFirst?.rpThemeNumber ?? null,
+                hoursText: themeFirst?.rpThemeHoursText ?? null,
+                lessons: themeRows,
+              }
             }),
-          ),
-        })),
+          }
+        }),
+        attestation,
       }
     })
 }
@@ -135,6 +178,12 @@ export default function CalendarPlanDetailPage(): JSX.Element {
   const updateTitleMutation = useUpdateCalendarPlanMutation(calendarPlanId)
   const updateLessonMutation = useUpdateCalendarPlanLessonMutation(calendarPlanId)
   const generateMutation = useGenerateCalendarPlanMutation(calendarPlanId)
+  const createLessonMutation = useCreateCalendarPlanLessonMutation(calendarPlanId)
+  const splitLessonMutation = useSplitCalendarPlanLessonMutation(calendarPlanId)
+  const deleteLessonMutation = useDeleteCalendarPlanLessonMutation(calendarPlanId)
+  const moveLessonMutation = useMoveCalendarPlanLessonMutation(calendarPlanId)
+  const [splitTarget, setSplitTarget] = useState<LessonRow | null>(null)
+  const [splitHours, setSplitHours] = useState('1')
 
   const plan = planQuery.data
   const kinds = useMemo(
@@ -210,18 +259,47 @@ export default function CalendarPlanDetailPage(): JSX.Element {
     })
   }
 
-  const saveTitle = async () => {
-    try {
-      await updateTitleMutation.mutateAsync({
-        teacher_name: title.teacher || null,
-        deputy_director_name: title.deputy || null,
-        cmk_chair_name: title.cmkChair || null,
-      })
-      toast.success('Титульные данные сохранены')
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Не удалось сохранить титульные данные'))
-    }
+  const onError = (error: unknown, fallback: string) => {
+    toast.error(getErrorMessage(error, fallback))
   }
+
+  const onAddLesson = (theme: ThemeGroup) => {
+    const last = theme.lessons[theme.lessons.length - 1]
+    createLessonMutation
+      .mutateAsync({
+        after_lesson_id: last?.id ?? null,
+        theme_title: '',
+        hours: 1,
+        lesson_kind: '',
+      })
+      .catch((error) => onError(error, 'Не удалось добавить занятие'))
+  }
+
+  const onSplit = () => {
+    if (!splitTarget) return
+    const hours = Number(splitHours)
+    if (!Number.isFinite(hours) || hours < 1) {
+      toast.error('Укажите количество часов для новой строки')
+      return
+    }
+    splitLessonMutation
+      .mutateAsync({ lessonId: splitTarget.id, hours })
+      .then(() => setSplitTarget(null))
+      .catch((error) => onError(error, 'Не удалось разбить занятие'))
+  }
+
+  const onDelete = (row: LessonRow) => {
+    deleteLessonMutation
+      .mutateAsync(row.id)
+      .catch((error) => onError(error, 'Не удалось удалить занятие'))
+  }
+
+  const onMove = (row: LessonRow, direction: 'up' | 'down') => {
+    moveLessonMutation
+      .mutateAsync({ lessonId: row.id, direction })
+      .catch((error) => onError(error, 'Не удалось переместить занятие'))
+  }
+
 
   const onGenerate = async () => {
     try {
@@ -264,35 +342,121 @@ export default function CalendarPlanDetailPage(): JSX.Element {
     )
   }
 
-  const semestersTable = (rows: SemesterHoursRow[], label: string) => (
-    <div className="overflow-x-auto rounded-md border">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b bg-muted/40 text-left text-muted-foreground">
-            <th className="p-2">Семестр</th>
-            {SEMESTER_HOUR_COLUMNS.map((col) => (
-              <th key={col.key} className="p-2 text-right">
-                {col.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.semester} className="border-b last:border-b-0">
-              <td className="p-2 font-medium">{row.semester}</td>
-              {SEMESTER_HOUR_COLUMNS.map((col) => (
-                <td key={col.key} className="p-2 text-right tabular-nums">
-                  {String(row[col.key] ?? 0)}
-                </td>
+  const hoursTable = (rows: HoursTableRow[]) => {
+    const visible = rows
+    if (visible.length === 0) {
+      return null
+    }
+    return (
+      <div className="overflow-x-auto rounded-md border">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b bg-muted/40 text-left text-muted-foreground">
+              <th className="p-2 min-w-44">Вид часов</th>
+              {(plan?.semesters ?? []).map((sem) => (
+                <th key={sem} className="p-2 text-center">
+                  Семестр {sem}
+                </th>
               ))}
+              <th className="p-2 text-center">За курс</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="px-2 py-1 text-xs text-muted-foreground">{label}</div>
-    </div>
-  )
+          </thead>
+          <tbody>
+            {visible.map((row) => (
+              <tr
+                key={row.source}
+                className={cn(
+                  'border-b last:border-b-0',
+                  row.exceeded && 'bg-amber-100/60 dark:bg-amber-950/30',
+                )}
+              >
+                <td className="p-2 font-medium">
+                  {row.label}
+                  {row.exceeded ? (
+                    <span className="ml-2 text-xs font-normal text-amber-700 dark:text-amber-400">
+                      превышение
+                    </span>
+                  ) : null}
+                </td>
+                {row.cells.map((cell) => (
+                  <td key={cell.semester} className="p-1 text-center">
+                    {row.split ? (
+                      <div className="mx-auto grid w-28 grid-cols-2 overflow-hidden rounded-md border text-xs">
+                        <div
+                          className={cn(
+                            'border-r px-1.5 py-1 tabular-nums',
+                            cell.used > cell.plan
+                              ? 'bg-amber-200/70 font-semibold text-amber-900 dark:text-amber-200'
+                              : 'bg-muted/50',
+                          )}
+                          title="План из рабочей программы"
+                        >
+                          {cell.plan}
+                        </div>
+                        <div
+                          className={cn(
+                            'px-1.5 py-1 tabular-nums',
+                            cell.used > cell.plan &&
+                              'font-semibold text-amber-900 dark:text-amber-200',
+                          )}
+                          title="Выставлено в занятиях"
+                        >
+                          {cell.used}
+                        </div>
+                      </div>
+                    ) : (
+                      <div
+                        className="mx-auto w-28 rounded-md border bg-muted/50 px-1.5 py-1 text-xs tabular-nums"
+                        title="Часы из учебного плана (не распределяются)"
+                      >
+                        {cell.plan}
+                      </div>
+                    )}
+                  </td>
+                ))}
+                <td className="p-1 text-center">
+                  {row.split ? (
+                    <div className="mx-auto grid w-28 grid-cols-2 overflow-hidden rounded-md border text-xs">
+                      <div
+                        className={cn(
+                          'border-r px-1.5 py-1 tabular-nums',
+                          row.total_used > row.total_plan
+                            ? 'bg-amber-200/70 font-semibold text-amber-900 dark:text-amber-200'
+                            : 'bg-muted/50 font-medium',
+                        )}
+                      >
+                        {row.total_plan}
+                      </div>
+                      <div
+                        className={cn(
+                          'px-1.5 py-1 tabular-nums',
+                          row.total_used > row.total_plan &&
+                            'font-semibold text-amber-900 dark:text-amber-200',
+                        )}
+                      >
+                        {row.total_used}
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="mx-auto w-28 rounded-md border bg-muted/50 px-1.5 py-1 text-xs font-medium tabular-nums"
+                      title="Часы из учебного плана"
+                    >
+                      {row.total_plan}
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="px-2 py-1 text-xs text-muted-foreground">
+          В каждой ячейке: слева — план из рабочей программы, справа — выставлено в занятиях КТП.
+          Строка выделена, если выставлено больше плана.
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -318,11 +482,21 @@ export default function CalendarPlanDetailPage(): JSX.Element {
             <FileText className="h-4 w-4" />
             Сформировать DOCX и PDF
           </Button>
-          <Button variant="outline" onClick={() => void download('docx')} disabled={!plan.has_docx}>
+          <Button
+            variant="outline"
+            onClick={() => void download('docx')}
+            disabled={!plan.has_docx}
+            aria-label="Скачать DOCX календарно-тематического плана"
+          >
             <Download className="h-4 w-4" />
             DOCX
           </Button>
-          <Button variant="outline" onClick={() => void download('pdf')} disabled={!plan.has_pdf}>
+          <Button
+            variant="outline"
+            onClick={() => void download('pdf')}
+            disabled={!plan.has_pdf}
+            aria-label="Скачать PDF календарно-тематического плана"
+          >
             <Download className="h-4 w-4" />
             PDF
           </Button>
@@ -330,6 +504,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
             <Button
               variant="outline"
               onClick={() => void calendarPlansApi.openInNewTab(calendarPlanId, 'pdf')}
+              aria-label="Просмотреть PDF календарно-тематического плана"
             >
               <Eye className="h-4 w-4" />
               Просмотр
@@ -344,70 +519,137 @@ export default function CalendarPlanDetailPage(): JSX.Element {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {semestersTable(plan.semester_hours, 'Часы по семестрам из рабочей программы')}
-        {semestersTable(plan.hours_usage, 'Распределено по занятиям КТП')}
-      </div>
-
-      <div className="rounded-md border p-4 space-y-3">
-        <div className="text-sm font-medium">Титульные данные</div>
-        <p className="text-xs text-muted-foreground">
-          Данные наследуются от рабочей программы и обновляются автоматически. Изменённые вручную
-          поля (Составитель, Зам. директора по УР, Председатель ЦМК) больше не перезаписываются.
-        </p>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-3">
-            <div className="text-xs font-medium text-muted-foreground uppercase">Дисциплина</div>
-            <label className="block text-sm space-y-1">
-              <span className="text-muted-foreground">Код и название дисциплины</span>
-              <Input
-                readOnly
-                value={`${plan.discipline_code ?? ''} ${plan.discipline_name ?? ''}`.trim()}
-              />
-            </label>
-            <label className="block text-sm space-y-1">
-              <span className="text-muted-foreground">Код и название специальности</span>
-              <Input
-                readOnly
-                value={`${plan.specialty_code ?? ''} ${plan.specialty_name ?? ''}`.trim()}
-              />
-            </label>
-          </div>
-          <div className="space-y-3">
-            <div className="text-xs font-medium text-muted-foreground uppercase">Подписи</div>
-            <label className="block text-sm space-y-1">
-              <span className="text-muted-foreground">Составитель</span>
-              <Input
-                value={title.teacher}
-                onChange={(e) => setTitle({ ...title, teacher: e.target.value })}
-              />
-            </label>
-            <label className="block text-sm space-y-1">
-              <span className="text-muted-foreground">Зам. директора по УР</span>
-              <Input
-                value={title.deputy}
-                onChange={(e) => setTitle({ ...title, deputy: e.target.value })}
-              />
-            </label>
-            <label className="block text-sm space-y-1">
-              <span className="text-muted-foreground">Председатель ЦМК</span>
-              <Input
-                value={title.cmkChair}
-                onChange={(e) => setTitle({ ...title, cmkChair: e.target.value })}
-              />
-            </label>
-            <Button variant="outline" onClick={saveTitle} disabled={updateTitleMutation.isPending}>
-              Сохранить титул
-            </Button>
-          </div>
+        <div className="min-w-0 rounded-lg border bg-muted p-2 sm:p-4">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-foreground">Дисциплина</h3>
+          <dl className="mt-3 space-y-3">
+            <div className="space-y-1 sm:flex sm:items-baseline sm:justify-between sm:gap-3 sm:space-y-0">
+              <dt className="break-words text-[10px] uppercase tracking-wide text-muted-foreground sm:text-xs">
+                Код
+              </dt>
+              <dd className="text-sm font-medium sm:text-right">{plan.discipline_code ?? '—'}</dd>
+            </div>
+            <div className="space-y-1 sm:flex sm:items-baseline sm:justify-between sm:gap-3 sm:space-y-0">
+              <dt className="break-words text-[10px] uppercase tracking-wide text-muted-foreground sm:text-xs">
+                Название
+              </dt>
+              <dd className="text-sm font-medium sm:text-right">{plan.discipline_name}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="min-w-0 rounded-lg border bg-muted p-2 sm:p-4">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-foreground">Специальность</h3>
+          <dl className="mt-3 space-y-3">
+            <div className="space-y-1 sm:flex sm:items-baseline sm:justify-between sm:gap-3 sm:space-y-0">
+              <dt className="break-words text-[10px] uppercase tracking-wide text-muted-foreground sm:text-xs">
+                Код
+              </dt>
+              <dd className="text-sm font-medium sm:text-right">{plan.specialty_code ?? '—'}</dd>
+            </div>
+            <div className="space-y-1 sm:flex sm:items-baseline sm:justify-between sm:gap-3 sm:space-y-0">
+              <dt className="break-words text-[10px] uppercase tracking-wide text-muted-foreground sm:text-xs">
+                Название
+              </dt>
+              <dd className="text-sm font-medium sm:text-right">{plan.specialty_name ?? '—'}</dd>
+            </div>
+          </dl>
         </div>
       </div>
+
+      <div className="rounded-md border p-4">
+        <div className="text-sm font-bold uppercase tracking-wide">Подписи</div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Можно редактировать вручную; кнопка возврата подставляет значение по связи из рабочей
+          программы.
+        </p>
+        <div className="mt-3 divide-y">
+          {(
+            [
+              {
+                label: 'Составитель',
+                key: 'teacher',
+                value: title.teacher,
+                linked: plan.linked_teacher_name,
+                reset: 'reset_teacher' as const,
+                field: 'teacher_name' as const,
+              },
+              {
+                label: 'Зам. директора по УР',
+                key: 'deputy',
+                value: title.deputy,
+                linked: plan.linked_deputy_director_name,
+                reset: 'reset_deputy' as const,
+                field: 'deputy_director_name' as const,
+              },
+              {
+                label: 'Председатель ЦМК',
+                key: 'cmkChair',
+                value: title.cmkChair,
+                linked: plan.linked_cmk_chair_name,
+                reset: 'reset_cmk' as const,
+                field: 'cmk_chair_name' as const,
+              },
+            ]
+          ).map((item) => {
+            const canRefresh =
+              (item.value ?? '').trim() !== (item.linked ?? '').trim() &&
+              (item.linked ?? '').length > 0
+            return (
+              <div
+                key={item.key}
+                className="flex flex-col gap-1 px-2 py-3 text-sm first:pt-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+              >
+                <span className="text-muted-foreground">{item.label}</span>
+                <div className="flex items-center gap-2">
+                  {canRefresh ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 shrink-0"
+                      aria-label={`Обновить: ${item.label}`}
+                      title="Обновить из связанного источника"
+                      onClick={() => {
+                        updateTitleMutation
+                          .mutateAsync({[item.reset]: true})
+                          .catch((error) => onError(error, 'Не удалось обновить подпись'))
+                      }}
+                    >
+                      <RefreshCw className="h-4 w-4" />
+                    </Button>
+                  ) : null}
+                  <Input
+                    value={item.value}
+                    onChange={(e) => {
+                      const next = {...title, [item.key]: e.target.value}
+                      setTitle(next)
+                    }}
+                    onBlur={() => {
+                      if ((item.value ?? '').trim() === (item.linked ?? '').trim()) {
+                        return
+                      }
+                      updateTitleMutation
+                        .mutateAsync({[item.field]: item.value || null})
+                        .catch((error) => onError(error, 'Не удалось сохранить подпись'))
+                    }}
+                    placeholder={item.linked ?? 'Не указано'}
+                    aria-label={item.label}
+                    className="h-9 w-full text-right font-bold placeholder:font-normal sm:w-80"
+                  />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {hoursTable(plan.hours_table)}
 
       <div className="rounded-md border p-4 space-y-4">
         <div>
           <div className="text-sm font-medium">Занятия</div>
           <div className="text-xs text-muted-foreground">
-            Изменения сохраняются автоматически. Часы ограничены рамками темы, раздела и семестра.
-            Номер проставляется автоматически, тип занятия определяется видом.
+            Изменения сохраняются автоматически. Разделы и темы заданы рабочей программой и
+            редактируются только в ней. Часы занятия не могут превышать часы, заданные в РП.
           </div>
         </div>
 
@@ -415,88 +657,253 @@ export default function CalendarPlanDetailPage(): JSX.Element {
           <div key={sem.key} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2">
               <span className="text-sm font-semibold">{sem.title}</span>
-              <span className="text-xs text-muted-foreground">
-                Распределено {sem.usedHours} из {sem.totalHours || '—'} ч
-              </span>
             </div>
-            {sem.sections.map((section) => (
-              <div key={section.key} className="rounded-md border">
-                <div className="border-b bg-muted/20 px-3 py-2 text-sm font-medium">
-                  {section.title}
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-left text-muted-foreground">
-                        <th className="p-2 w-14">Номер</th>
-                        <th className="p-2 min-w-[220px]">Тема занятия</th>
-                        <th className="p-2 w-20">Часы</th>
-                        <th className="p-2 min-w-[220px]">Цель занятия</th>
-                        <th className="p-2 min-w-[140px]">Тип занятия</th>
-                        <th className="p-2 min-w-[180px]">Вид занятия</th>
-                        <th className="p-2 min-w-[180px]">Домашняя работа</th>
+            <div className="rounded-md border">
+              <table className="w-full text-sm table-fixed">
+                <thead>
+                  <tr className="border-b bg-muted/30 text-left text-muted-foreground">
+                    <th className="p-2 w-16">Номер</th>
+                    <th className="p-2 w-[22%]">Тема занятия</th>
+                    <th className="p-2 w-16">Часы</th>
+                    <th className="p-2 w-[22%]">Цель занятия</th>
+                    <th className="p-2 w-[12%]">Тип занятия</th>
+                    <th className="p-2 w-[15%]">Вид занятия</th>
+                    <th className="p-2 w-[18%]">Домашняя работа</th>
+                    <th className="p-2 w-12"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sem.sections.map((section) => (
+                    <Fragment key={`section-${section.key}`}>
+                      <tr className="border-b bg-muted/20">
+                        <td colSpan={8} className="p-2 text-sm font-semibold">
+                          Раздел
+                          {section.number !== null ? ` ${section.number}` : ''}. {section.title}
+                          {section.hoursText ? (
+                            <span className="ml-2 text-xs font-normal text-muted-foreground">
+                              ({section.hoursText})
+                            </span>
+                          ) : null}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {section.themes.map((theme) =>
-                        theme.lessons.map((row) => (
-                          <tr key={row.id} className="border-b last:border-b-0 align-top">
-                            <td className="p-2 text-muted-foreground">{row.number}</td>
-                            <td className="p-2">
-                              <Textarea
-                                rows={2}
-                                value={row.themeTitle}
-                                onChange={(e) => patchLesson(row, { themeTitle: e.target.value })}
-                              />
-                            </td>
-                            <td className="p-2">
-                              <Input
-                                type="number"
-                                min={0}
-                                className="w-20"
-                                value={row.hours}
-                                onChange={(e) =>
-                                  patchLesson(row, { hours: Number(e.target.value) })
-                                }
-                              />
-                            </td>
-                            <td className="p-2">
-                              <Textarea
-                                rows={2}
-                                value={row.goal}
-                                onChange={(e) => patchLesson(row, { goal: e.target.value })}
-                              />
-                            </td>
-                            <td className="p-2 text-muted-foreground">{row.lessonType || '—'}</td>
-                            <td className="p-2">
-                              <select
-                                className="h-9 w-full rounded-md border bg-background px-2"
-                                value={row.lessonKind}
-                                onChange={(e) => onKindChange(row, e.target.value)}
-                              >
-                                <option value="">Выберите...</option>
-                                {kinds.map((k) => (
-                                  <option key={k.code} value={k.code}>
-                                    {k.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>
-                            <td className="p-2">
-                              <Textarea
-                                rows={2}
-                                value={row.homework}
-                                onChange={(e) => patchLesson(row, { homework: e.target.value })}
-                              />
+                      {section.themes.map((theme) => (
+                        <Fragment key={`theme-${theme.key}`}>
+                          <tr className="border-b bg-muted/10">
+                            <td colSpan={8} className="p-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-muted-foreground">
+                                  Тема
+                                  {theme.number !== null ? ` ${theme.number}` : ''}. {theme.title}
+                                  {theme.hoursText ? (
+                                    <span className="ml-2 font-normal">
+                                      ({theme.hoursText})
+                                    </span>
+                                  ) : null}
+                                </span>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={createLessonMutation.isPending}
+                                  aria-label="Добавить занятие в тему"
+                                  onClick={() => onAddLesson(theme)}
+                                >
+                                  <Plus className="h-4 w-4" />
+                                  Добавить занятие
+                                </Button>
+                              </div>
                             </td>
                           </tr>
-                        )),
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ))}
+                          {theme.lessons.map((row, lessonIndex) => (
+                            <tr key={row.id} className="border-b last:border-b-0 align-top">
+                              <td className="p-2">
+                                {row.locked ? (
+                                  <div className="text-center text-muted-foreground tabular-nums">
+                                    {row.number}
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-col items-center gap-0.5">
+                                    <button
+                                      type="button"
+                                      className="text-muted-foreground hover:text-foreground disabled:opacity-30"
+                                      aria-label="Занятие выше"
+                                      disabled={
+                                        moveLessonMutation.isPending || lessonIndex === 0
+                                      }
+                                      onClick={() => onMove(row, 'up')}
+                                    >
+                                      <ChevronUp className="h-4 w-4" />
+                                    </button>
+                                    <span className="text-muted-foreground tabular-nums">
+                                      {row.number}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="text-muted-foreground hover:text-foreground disabled:opacity-30"
+                                      aria-label="Занятие ниже"
+                                      disabled={
+                                        moveLessonMutation.isPending ||
+                                        lessonIndex === theme.lessons.length - 1
+                                      }
+                                      onClick={() => onMove(row, 'down')}
+                                    >
+                                      <ChevronDown className="h-4 w-4" />
+                                    </button>
+                                  </div>
+                                )}
+                              </td>
+                              <td className="p-1.5">
+                                <Textarea
+                                  rows={1}
+                                  value={row.themeTitle}
+                                  onChange={(e) => patchLesson(row, { themeTitle: e.target.value })}
+                                />
+                              </td>
+                              <td className="p-1.5">
+                                {row.locked ? (
+                                  <div className="px-1 text-center tabular-nums">{row.hours}</div>
+                                ) : (
+                                  <Input
+                                    type="number"
+                                    min={0}
+                                    className="w-16"
+                                    value={row.hours}
+                                    onChange={(e) =>
+                                      patchLesson(row, { hours: Number(e.target.value) })
+                                    }
+                                  />
+                                )}
+                              </td>
+                              <td className="p-1.5">
+                                <Textarea
+                                  rows={1}
+                                  value={row.goal}
+                                  onChange={(e) => patchLesson(row, { goal: e.target.value })}
+                                />
+                              </td>
+                              <td className="p-1.5 text-xs text-muted-foreground">
+                                {row.lessonType || '—'}
+                              </td>
+                              <td className="p-1.5">
+                                {row.locked ? (
+                                  <div className="text-xs font-medium">
+                                    {kindMap.get(row.lessonKind)?.name ?? row.lessonKind}
+                                  </div>
+                                ) : (
+                                  <select
+                                    className="h-8 w-full rounded-md border bg-background px-1.5 text-xs"
+                                    value={row.lessonKind}
+                                    onChange={(e) => onKindChange(row, e.target.value)}
+                                  >
+                                    {kinds
+                                      .filter(
+                                        (k) =>
+                                          row.availableKinds.includes(k.code) ||
+                                          k.code === row.lessonKind,
+                                      )
+                                      .map((k) => (
+                                        <option key={k.code} value={k.code}>
+                                          {k.name}
+                                        </option>
+                                      ))}
+                                  </select>
+                                )}
+                              </td>
+                              <td className="p-1.5">
+                                <Textarea
+                                  rows={1}
+                                  value={row.homework}
+                                  onChange={(e) => patchLesson(row, { homework: e.target.value })}
+                                />
+                              </td>
+                              <td className="p-1.5">
+                                {row.locked ? null : (
+                                  <div className="flex flex-col items-center gap-1">
+                                    <Button
+                                      type="button"
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7"
+                                      aria-label="Разбить занятие на две строки"
+                                      disabled={
+                                        deleteLessonMutation.isPending ||
+                                        splitLessonMutation.isPending ||
+                                        row.hours < 2
+                                      }
+                                      onClick={() => {
+                                        setSplitTarget(row)
+                                        setSplitHours('1')
+                                      }}
+                                    >
+                                      <Scissors className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7"
+                                      aria-label="Удалить занятие"
+                                      disabled={
+                                        deleteLessonMutation.isPending ||
+                                        splitLessonMutation.isPending
+                                      }
+                                      onClick={() => onDelete(row)}
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </Fragment>
+                      ))}
+                    </Fragment>
+                  ))}
+                  {sem.attestation.length > 0 ? (
+                    <Fragment key={`attest-${sem.key}`}>
+                      <tr className="border-b bg-muted/20">
+                        <td colSpan={8} className="p-2 text-sm font-semibold">
+                          Промежуточная аттестация
+                          <span className="ml-2 text-xs font-normal text-muted-foreground">
+                            (занятия задаются учебным планом, редактируется только название и цель)
+                          </span>
+                        </td>
+                      </tr>
+                      {sem.attestation.map((row) => (
+                        <tr key={row.id} className="border-b last:border-b-0 align-top">
+                          <td className="p-2 text-center text-muted-foreground tabular-nums">
+                            {row.number}
+                          </td>
+                          <td className="p-1.5">
+                            <Textarea
+                              rows={1}
+                              value={row.themeTitle}
+                              onChange={(e) => patchLesson(row, { themeTitle: e.target.value })}
+                            />
+                          </td>
+                          <td className="p-1.5 text-center tabular-nums">{row.hours}</td>
+                          <td className="p-1.5">
+                            <Textarea
+                              rows={1}
+                              value={row.goal}
+                              onChange={(e) => patchLesson(row, { goal: e.target.value })}
+                            />
+                          </td>
+                          <td className="p-1.5 text-xs text-muted-foreground">
+                            {row.lessonType || '—'}
+                          </td>
+                          <td className="p-1.5 text-xs font-medium">
+                            {kindMap.get(row.lessonKind)?.name ?? row.lessonKind}
+                          </td>
+                          <td className="p-1.5"></td>
+                          <td className="p-1.5"></td>
+                        </tr>
+                      ))}
+                    </Fragment>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
           </div>
         ))}
 
@@ -506,6 +913,34 @@ export default function CalendarPlanDetailPage(): JSX.Element {
           </div>
         ) : null}
       </div>
+
+      <Dialog open={splitTarget !== null} onOpenChange={(open) => !open && setSplitTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Разбить занятие на две строки</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Сколько часов выделить в новую строку? У текущего занятия{' '}
+            {splitTarget?.hours ?? 0} ч — останется {(splitTarget?.hours ?? 0) - (Number(splitHours) || 0)} ч.
+          </p>
+          <Input
+            type="number"
+            min={1}
+            max={(splitTarget?.hours ?? 2) - 1}
+            value={splitHours}
+            onChange={(e) => setSplitHours(e.target.value)}
+            aria-label="Часы для новой строки"
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSplitTarget(null)}>
+              Отмена
+            </Button>
+            <Button onClick={onSplit} disabled={splitLessonMutation.isPending}>
+              Разбить
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

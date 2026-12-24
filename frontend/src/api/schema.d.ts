@@ -1195,7 +1195,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Удалить занятие КТП */
+        delete: operations["delete_calendar_plan_lesson_api_v1_calendar_plans__plan_id__lessons__lesson_id__delete"];
         options?: never;
         head?: never;
         /** Обновить занятие КТП (автосохранение) */
@@ -1212,7 +1213,42 @@ export interface paths {
         get?: never;
         /** Заменить список занятий КТП */
         put: operations["replace_calendar_plan_lessons_api_v1_calendar_plans__plan_id__lessons_put"];
-        post?: never;
+        /** Добавить занятие в тему КТП */
+        post: operations["create_calendar_plan_lesson_api_v1_calendar_plans__plan_id__lessons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-plans/{plan_id}/lessons/{lesson_id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Разбить занятие КТП на две строки */
+        post: operations["split_calendar_plan_lesson_api_v1_calendar_plans__plan_id__lessons__lesson_id__split_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-plans/{plan_id}/lessons/{lesson_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Переместить занятие вверх/вниз в пределах темы */
+        post: operations["move_calendar_plan_lesson_api_v1_calendar_plans__plan_id__lessons__lesson_id__move_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1923,10 +1959,14 @@ export interface components {
             updated_at: string;
             /** Lessons */
             lessons?: components["schemas"]["LessonRead"][];
-            /** Semester Hours */
-            semester_hours?: components["schemas"]["SemesterHoursRow"][];
-            /** Hours Usage */
-            hours_usage?: components["schemas"]["SemesterHoursRow"][];
+            /** Hours Table */
+            hours_table?: components["schemas"]["HoursTableRow"][];
+            /** Linked Teacher Name */
+            linked_teacher_name?: string | null;
+            /** Linked Deputy Director Name */
+            linked_deputy_director_name?: string | null;
+            /** Linked Cmk Chair Name */
+            linked_cmk_chair_name?: string | null;
         };
         /** CalendarPlanList */
         CalendarPlanList: {
@@ -2019,6 +2059,21 @@ export interface components {
             teacher_name?: string | null;
             /** Cmk Chair Name */
             cmk_chair_name?: string | null;
+            /**
+             * Reset Teacher
+             * @default false
+             */
+            reset_teacher: boolean;
+            /**
+             * Reset Deputy
+             * @default false
+             */
+            reset_deputy: boolean;
+            /**
+             * Reset Cmk
+             * @default false
+             */
+            reset_cmk: boolean;
             /** Group Name */
             group_name?: string | null;
             /** Academic Year */
@@ -2990,6 +3045,41 @@ export interface components {
             hours: number;
         };
         /**
+         * HoursTableCell
+         * @description Сравнение часов за семестр: план из РП и выставлено в КТП.
+         */
+        HoursTableCell: {
+            /** Semester */
+            semester: number;
+            /** Plan */
+            plan: number;
+            /** Used */
+            used: number;
+        };
+        /**
+         * HoursTableRow
+         * @description Строка таблицы часов по типу часов: план / выставлено.
+         */
+        HoursTableRow: {
+            /** Source */
+            source: string;
+            /** Label */
+            label: string;
+            /** Cells */
+            cells: components["schemas"]["HoursTableCell"][];
+            /** Total Plan */
+            total_plan: number;
+            /** Total Used */
+            total_used: number;
+            /** Exceeded */
+            exceeded: boolean;
+            /**
+             * Split
+             * @default true
+             */
+            split: boolean;
+        };
+        /**
          * HoursUpdate
          * @description Обновление часов дисциплины.
          */
@@ -3002,6 +3092,33 @@ export interface components {
             attestation_type?: ("проект" | "работа") | null;
             /** Rows */
             rows: components["schemas"]["HoursRowUpdate"][];
+        };
+        /**
+         * LessonCreatePayload
+         * @description Создание занятия внутри темы (после указанного занятия или в конце).
+         */
+        LessonCreatePayload: {
+            /** After Lesson Id */
+            after_lesson_id?: string | null;
+            /**
+             * Theme Title
+             * @default
+             */
+            theme_title: string;
+            /**
+             * Hours
+             * @default 1
+             */
+            hours: number;
+            /**
+             * Lesson Kind
+             * @default
+             */
+            lesson_kind: string;
+            /** Goal */
+            goal?: string | null;
+            /** Homework */
+            homework?: string | null;
         };
         /**
          * LessonKindConfig
@@ -3039,6 +3156,17 @@ export interface components {
              * @default true
              */
             enabled: boolean;
+        };
+        /**
+         * LessonMovePayload
+         * @description Перемещение занятия на позицию вверх/вниз в пределах темы.
+         */
+        LessonMovePayload: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "up" | "down";
         };
         /**
          * LessonPartialUpdate
@@ -3087,10 +3215,33 @@ export interface components {
             semester?: number | null;
             /** Work Number */
             work_number?: number | null;
+            /**
+             * Is Locked
+             * @default false
+             */
+            is_locked: boolean;
             /** Rp Section Title */
             rp_section_title?: string | null;
+            /** Rp Section Number */
+            rp_section_number?: number | null;
+            /** Rp Section Hours Text */
+            rp_section_hours_text?: string | null;
             /** Rp Theme Title */
             rp_theme_title?: string | null;
+            /** Rp Theme Number */
+            rp_theme_number?: string | null;
+            /** Rp Theme Hours Text */
+            rp_theme_hours_text?: string | null;
+            /** Theme Available Kinds */
+            theme_available_kinds?: string[];
+        };
+        /**
+         * LessonSplitPayload
+         * @description Разбивка занятия: часть часов уходит в новую строку после текущей.
+         */
+        LessonSplitPayload: {
+            /** Hours */
+            hours: number;
         };
         /** LessonWrite */
         LessonWrite: {
@@ -3918,59 +4069,6 @@ export interface components {
              * @default 0
              */
             individual_project_hours: number;
-        };
-        /**
-         * SemesterHoursRow
-         * @description Часы семестра по типам (для таблицы на титульной части КТП).
-         */
-        SemesterHoursRow: {
-            /** Semester */
-            semester: number;
-            /**
-             * Lecture Hours
-             * @default 0
-             */
-            lecture_hours: number;
-            /**
-             * Practice Hours
-             * @default 0
-             */
-            practice_hours: number;
-            /**
-             * Lab Hours
-             * @default 0
-             */
-            lab_hours: number;
-            /**
-             * Self Study Hours
-             * @default 0
-             */
-            self_study_hours: number;
-            /**
-             * Consultation Hours
-             * @default 0
-             */
-            consultation_hours: number;
-            /**
-             * Course Project Hours
-             * @default 0
-             */
-            course_project_hours: number;
-            /**
-             * Individual Hours
-             * @default 0
-             */
-            individual_hours: number;
-            /**
-             * Seminar Hours
-             * @default 0
-             */
-            seminar_hours: number;
-            /**
-             * Total Hours
-             * @default 0
-             */
-            total_hours: number;
         };
         /**
          * SiteAppearanceRead
@@ -8359,6 +8457,38 @@ export interface operations {
             };
         };
     };
+    delete_calendar_plan_lesson_api_v1_calendar_plans__plan_id__lessons__lesson_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_calendar_plan_lesson_api_v1_calendar_plans__plan_id__lessons__lesson_id__patch: {
         parameters: {
             query?: never;
@@ -8407,6 +8537,113 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LessonWrite"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_calendar_plan_lesson_api_v1_calendar_plans__plan_id__lessons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonCreatePayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    split_calendar_plan_lesson_api_v1_calendar_plans__plan_id__lessons__lesson_id__split_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonSplitPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_calendar_plan_lesson_api_v1_calendar_plans__plan_id__lessons__lesson_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonMovePayload"];
             };
         };
         responses: {

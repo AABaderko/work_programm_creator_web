@@ -28,8 +28,14 @@ export interface CalendarPlanLesson {
   source_entry_id: string | null
   semester: number | null
   work_number: number | null
+  is_locked: boolean
   rp_section_title: string | null
+  rp_section_number: number | null
+  rp_section_hours_text: string | null
   rp_theme_title: string | null
+  rp_theme_number: string | null
+  rp_theme_hours_text: string | null
+  theme_available_kinds: string[]
 }
 
 export interface SemesterHoursRow {
@@ -70,8 +76,10 @@ export interface CalendarPlan {
 
 export interface CalendarPlanDetail extends CalendarPlan {
   lessons: CalendarPlanLesson[]
-  semester_hours: SemesterHoursRow[]
-  hours_usage: SemesterHoursRow[]
+  hours_table: HoursTableRow[]
+  linked_teacher_name: string | null
+  linked_deputy_director_name: string | null
+  linked_cmk_chair_name: string | null
 }
 
 export interface CalendarPlanListResponse {
@@ -88,6 +96,9 @@ export interface CalendarPlanUpdatePayload {
   deputy_director_name?: string | null
   teacher_name?: string | null
   cmk_chair_name?: string | null
+  reset_teacher?: boolean
+  reset_deputy?: boolean
+  reset_cmk?: boolean
 }
 
 export interface LessonWritePayload {
@@ -106,4 +117,35 @@ export interface LessonPartialPayload {
   lesson_kind?: string
   goal?: string | null
   homework?: string | null
+}
+
+export interface LessonCreatePayload {
+  after_lesson_id: string | null
+  theme_title?: string
+  hours?: number
+  lesson_kind?: string
+  goal?: string | null
+  homework?: string | null
+}
+
+export interface LessonSplitPayload {
+  hours: number
+}
+
+export type LessonMoveDirection = 'up' | 'down'
+
+export interface HoursTableCell {
+  semester: number
+  plan: number
+  used: number
+}
+
+export interface HoursTableRow {
+  source: string
+  label: string
+  cells: HoursTableCell[]
+  total_plan: number
+  total_used: number
+  exceeded: boolean
+  split: boolean
 }

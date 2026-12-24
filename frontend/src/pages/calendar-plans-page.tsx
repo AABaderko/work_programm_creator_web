@@ -321,7 +321,8 @@ export default function CalendarPlansPage(): JSX.Element {
                                                 {existing?.has_docx ? (
                                                   <Button
                                                     size="sm"
-                                                    variant="ghost"
+                                                    variant="outline"
+                                                    aria-label="Скачать DOCX календарно-тематического плана"
                                                     onClick={() =>
                                                       void downloadFile(existing, 'docx')
                                                     }
@@ -332,7 +333,8 @@ export default function CalendarPlansPage(): JSX.Element {
                                                 {existing?.has_pdf ? (
                                                   <Button
                                                     size="sm"
-                                                    variant="ghost"
+                                                    variant="outline"
+                                                    aria-label="Скачать PDF календарно-тематического плана"
                                                     onClick={() =>
                                                       void downloadFile(existing, 'pdf')
                                                     }
@@ -343,7 +345,8 @@ export default function CalendarPlansPage(): JSX.Element {
                                                 {existing?.has_docx || existing?.has_pdf ? (
                                                   <Button
                                                     size="sm"
-                                                    variant="ghost"
+                                                    variant="outline"
+                                                    aria-label="Просмотреть календарно-тематический план"
                                                     onClick={() =>
                                                       void calendarPlansApi.openInNewTab(
                                                         existing.id,
@@ -351,7 +354,7 @@ export default function CalendarPlansPage(): JSX.Element {
                                                       )
                                                     }
                                                   >
-                                                    <Eye className="h-4 w-4" /> Просмотр
+                                                    <Eye className="h-4 w-4" />
                                                   </Button>
                                                 ) : null}
                                                 <Button

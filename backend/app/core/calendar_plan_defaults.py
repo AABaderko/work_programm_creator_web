@@ -63,6 +63,26 @@ DEFAULT_LESSON_KINDS: list[dict[str, object]] = [
         "goal_template": "Выполнение этапа курсового проекта по теме: {{topic}}. {{fill}}",
         "enabled": True,
     },
+    {
+        "code": "diff_credit",
+        "name": "Дифференцированный зачет",
+        "lesson_type": "Промежуточная аттестация",
+        "hour_sources": [],
+        "numbered": False,
+        "number_prefix": "",
+        "goal_template": "",
+        "enabled": True,
+    },
+    {
+        "code": "credit",
+        "name": "Зачет",
+        "lesson_type": "Промежуточная аттестация",
+        "hour_sources": [],
+        "numbered": False,
+        "number_prefix": "",
+        "goal_template": "",
+        "enabled": True,
+    },
 ]
 
 # Привязка kind видов занятий рабочей программы РП -> код вида занятия КТП (совпадают по имени).

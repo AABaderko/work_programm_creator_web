@@ -17,7 +17,10 @@ from app.schemas.calendar_plan import (
     CalendarPlanSettingsRead,
     CalendarPlanSettingsUpdate,
     CalendarPlanUpdate,
+    LessonCreatePayload,
+    LessonMovePayload,
     LessonPartialUpdate,
+    LessonSplitPayload,
     LessonWrite,
 )
 
@@ -116,6 +119,64 @@ async def update_calendar_plan_lesson(
     service: CalendarPlanServiceDep,
 ) -> CalendarPlanDetail:
     return await service.update_lesson(plan_id, lesson_id, payload)
+
+
+@router.post(
+    "/{plan_id}/lessons",
+    response_model=CalendarPlanDetail,
+    summary="Добавить занятие в тему КТП",
+    dependencies=[Depends(require_permission(Permission.PLANS_MANAGE))],
+)
+async def create_calendar_plan_lesson(
+    plan_id: uuid.UUID,
+    payload: LessonCreatePayload,
+    service: CalendarPlanServiceDep,
+) -> CalendarPlanDetail:
+    return await service.create_lesson(plan_id, payload)
+
+
+@router.post(
+    "/{plan_id}/lessons/{lesson_id}/split",
+    response_model=CalendarPlanDetail,
+    summary="Разбить занятие КТП на две строки",
+    dependencies=[Depends(require_permission(Permission.PLANS_MANAGE))],
+)
+async def split_calendar_plan_lesson(
+    plan_id: uuid.UUID,
+    lesson_id: uuid.UUID,
+    payload: LessonSplitPayload,
+    service: CalendarPlanServiceDep,
+) -> CalendarPlanDetail:
+    return await service.split_lesson(plan_id, lesson_id, payload)
+
+
+@router.delete(
+    "/{plan_id}/lessons/{lesson_id}",
+    response_model=CalendarPlanDetail,
+    summary="Удалить занятие КТП",
+    dependencies=[Depends(require_permission(Permission.PLANS_MANAGE))],
+)
+async def delete_calendar_plan_lesson(
+    plan_id: uuid.UUID,
+    lesson_id: uuid.UUID,
+    service: CalendarPlanServiceDep,
+) -> CalendarPlanDetail:
+    return await service.delete_lesson(plan_id, lesson_id)
+
+
+@router.post(
+    "/{plan_id}/lessons/{lesson_id}/move",
+    response_model=CalendarPlanDetail,
+    summary="Переместить занятие вверх/вниз в пределах темы",
+    dependencies=[Depends(require_permission(Permission.PLANS_MANAGE))],
+)
+async def move_calendar_plan_lesson(
+    plan_id: uuid.UUID,
+    lesson_id: uuid.UUID,
+    payload: LessonMovePayload,
+    service: CalendarPlanServiceDep,
+) -> CalendarPlanDetail:
+    return await service.move_lesson(plan_id, lesson_id, payload)
 
 
 @router.put(

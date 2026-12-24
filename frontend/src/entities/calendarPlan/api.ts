@@ -6,8 +6,11 @@ import type {
   CalendarPlanListResponse,
   CalendarPlanSettings,
   CalendarPlanUpdatePayload,
+  LessonCreatePayload,
   LessonKindConfig,
+  LessonMoveDirection,
   LessonPartialPayload,
+  LessonSplitPayload,
   LessonWritePayload,
 } from './types'
 
@@ -38,6 +41,39 @@ export const calendarPlansApi = {
       await apiClient.patch<CalendarPlanDetail>(
         `/calendar-plans/${id}/lessons/${lessonId}`,
         payload,
+      )
+    ).data,
+
+  createLesson: async (
+    id: string,
+    payload: LessonCreatePayload,
+  ): Promise<CalendarPlanDetail> =>
+    (await apiClient.post<CalendarPlanDetail>(`/calendar-plans/${id}/lessons`, payload)).data,
+
+  splitLesson: async (
+    id: string,
+    lessonId: string,
+    payload: LessonSplitPayload,
+  ): Promise<CalendarPlanDetail> =>
+    (
+      await apiClient.post<CalendarPlanDetail>(
+        `/calendar-plans/${id}/lessons/${lessonId}/split`,
+        payload,
+      )
+    ).data,
+
+  deleteLesson: async (id: string, lessonId: string): Promise<CalendarPlanDetail> =>
+    (await apiClient.delete<CalendarPlanDetail>(`/calendar-plans/${id}/lessons/${lessonId}`)).data,
+
+  moveLesson: async (
+    id: string,
+    lessonId: string,
+    direction: LessonMoveDirection,
+  ): Promise<CalendarPlanDetail> =>
+    (
+      await apiClient.post<CalendarPlanDetail>(
+        `/calendar-plans/${id}/lessons/${lessonId}/move`,
+        { direction },
       )
     ).data,
 

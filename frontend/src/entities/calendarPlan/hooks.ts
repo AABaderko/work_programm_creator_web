@@ -1,10 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/api/query-keys'
 import { calendarPlansApi } from './api'
 import type {
   CalendarPlanCreatePayload,
+  CalendarPlanDetail,
   CalendarPlanUpdatePayload,
+  LessonCreatePayload,
   LessonKindConfig,
+  LessonMoveDirection,
   LessonPartialPayload,
   LessonWritePayload,
 } from './types'
@@ -54,6 +57,45 @@ export function useUpdateCalendarPlanLessonMutation(id: string) {
       // Автосохранение: обновляем кэш ответом сервера, чтобы не дёргать форму.
       qc.setQueryData(queryKeys.calendarPlans.detail(id), detail)
     },
+  })
+}
+
+function applyDetail(qc: QueryClient, id: string, detail: CalendarPlanDetail): void {
+  qc.setQueryData(queryKeys.calendarPlans.detail(id), detail)
+  void qc.invalidateQueries({ queryKey: queryKeys.calendarPlans.root })
+}
+
+export function useCreateCalendarPlanLessonMutation(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: LessonCreatePayload) => calendarPlansApi.createLesson(id, payload),
+    onSuccess: (detail) => applyDetail(qc, id, detail),
+  })
+}
+
+export function useSplitCalendarPlanLessonMutation(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ lessonId, hours }: { lessonId: string; hours: number }) =>
+      calendarPlansApi.splitLesson(id, lessonId, { hours }),
+    onSuccess: (detail) => applyDetail(qc, id, detail),
+  })
+}
+
+export function useDeleteCalendarPlanLessonMutation(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (lessonId: string) => calendarPlansApi.deleteLesson(id, lessonId),
+    onSuccess: (detail) => applyDetail(qc, id, detail),
+  })
+}
+
+export function useMoveCalendarPlanLessonMutation(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ lessonId, direction }: { lessonId: string; direction: LessonMoveDirection }) =>
+      calendarPlansApi.moveLesson(id, lessonId, direction),
+    onSuccess: (detail) => applyDetail(qc, id, detail),
   })
 }
 

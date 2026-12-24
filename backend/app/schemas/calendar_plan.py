@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -66,8 +67,37 @@ class LessonRead(BaseModel):
     source_entry_id: uuid.UUID | None
     semester: int | None = None
     work_number: int | None = None
+    is_locked: bool = False
     rp_section_title: str | None = None
+    rp_section_number: int | None = None
+    rp_section_hours_text: str | None = None
     rp_theme_title: str | None = None
+    rp_theme_number: str | None = None
+    rp_theme_hours_text: str | None = None
+    theme_available_kinds: list[str] = Field(default_factory=list)
+
+
+class LessonCreatePayload(BaseModel):
+    """Создание занятия внутри темы (после указанного занятия или в конце)."""
+
+    after_lesson_id: uuid.UUID | None = None
+    theme_title: str = Field(default="", max_length=1000)
+    hours: int = Field(default=1, ge=0, le=1000)
+    lesson_kind: str = Field(default="", max_length=100)
+    goal: str | None = Field(default=None, max_length=5000)
+    homework: str | None = Field(default=None, max_length=5000)
+
+
+class LessonSplitPayload(BaseModel):
+    """Разбивка занятия: часть часов уходит в новую строку после текущей."""
+
+    hours: int = Field(ge=1, le=1000)
+
+
+class LessonMovePayload(BaseModel):
+    """Перемещение занятия на позицию вверх/вниз в пределах темы."""
+
+    direction: Literal["up", "down"]
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -83,23 +113,32 @@ class CalendarPlanUpdate(BaseModel):
     deputy_director_name: str | None = Field(default=None, max_length=255)
     teacher_name: str | None = Field(default=None, max_length=255)
     cmk_chair_name: str | None = Field(default=None, max_length=255)
+    # Возврат подписи к значению по связи (из рабочей программы).
+    reset_teacher: bool = False
+    reset_deputy: bool = False
+    reset_cmk: bool = False
     group_name: str | None = Field(default=None, max_length=100)
     academic_year: str | None = Field(default=None, max_length=20)
 
 
-class SemesterHoursRow(BaseModel):
-    """Часы семестра по типам (для таблицы на титульной части КТП)."""
+class HoursTableCell(BaseModel):
+    """Сравнение часов за семестр: план из РП и выставлено в КТП."""
 
     semester: int
-    lecture_hours: int = 0
-    practice_hours: int = 0
-    lab_hours: int = 0
-    self_study_hours: int = 0
-    consultation_hours: int = 0
-    course_project_hours: int = 0
-    individual_hours: int = 0
-    seminar_hours: int = 0
-    total_hours: int = 0
+    plan: int
+    used: int
+
+
+class HoursTableRow(BaseModel):
+    """Строка таблицы часов по типу часов: план / выставлено."""
+
+    source: str
+    label: str
+    cells: list[HoursTableCell]
+    total_plan: int
+    total_used: int
+    exceeded: bool
+    split: bool = True
 
 
 class CalendarPlanRead(BaseModel):
@@ -129,8 +168,10 @@ class CalendarPlanRead(BaseModel):
 
 class CalendarPlanDetail(CalendarPlanRead):
     lessons: list[LessonRead] = Field(default_factory=list)
-    semester_hours: list[SemesterHoursRow] = Field(default_factory=list)
-    hours_usage: list[SemesterHoursRow] = Field(default_factory=list)
+    hours_table: list[HoursTableRow] = Field(default_factory=list)
+    linked_teacher_name: str | None = None
+    linked_deputy_director_name: str | None = None
+    linked_cmk_chair_name: str | None = None
 
 
 class CalendarPlanList(BaseModel):

@@ -128,6 +128,9 @@ class CalendarPlanLesson(Base):
     source_entry_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
     semester: Mapped[int | None] = mapped_column(Integer, nullable=True)
     work_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_locked: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
     plan: Mapped[CalendarPlan] = relationship(back_populates="lessons")
 
