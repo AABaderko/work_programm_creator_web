@@ -3142,11 +3142,6 @@ export interface components {
              */
             numbered: boolean;
             /**
-             * Number Prefix
-             * @default
-             */
-            number_prefix: string;
-            /**
              * Goal Template
              * @default
              */

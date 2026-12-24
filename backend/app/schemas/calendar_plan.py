@@ -17,7 +17,6 @@ class LessonKindConfig(BaseModel):
     lesson_type: str = Field(default="", max_length=100)
     hour_sources: list[str] = Field(default_factory=list)
     numbered: bool = False
-    number_prefix: str = Field(default="", max_length=100)
     goal_template: str = Field(default="", max_length=2000)
     enabled: bool = True
 

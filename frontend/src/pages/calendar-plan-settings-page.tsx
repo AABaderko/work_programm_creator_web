@@ -31,7 +31,6 @@ function emptyKind(): LessonKindConfig {
     lesson_type: '',
     hour_sources: [],
     numbered: false,
-    number_prefix: '',
     goal_template: 'Изучить тему: {{topic}}. {{fill}}',
     enabled: true,
   }
@@ -149,14 +148,6 @@ export default function CalendarPlanSettingsPage(): JSX.Element {
                   onChange={(e) => updateKind(index, { lesson_type: e.target.value })}
                 />
               </label>
-              <label className="text-sm space-y-1">
-                <span className="text-muted-foreground">Префикс нумерации (для ПР/ЛР)</span>
-                <Input
-                  value={kind.number_prefix}
-                  onChange={(e) => updateKind(index, { number_prefix: e.target.value })}
-                  placeholder="Практическая работа №"
-                />
-              </label>
             </div>
 
             <label className="flex items-center gap-2 text-sm">
@@ -164,7 +155,9 @@ export default function CalendarPlanSettingsPage(): JSX.Element {
                 checked={kind.numbered}
                 onCheckedChange={(v) => updateKind(index, { numbered: v })}
               />
-              <span>Автоматическая нумерация (например Практическая работа №1)</span>
+              <span>
+                {`Автоматическая нумерация вида занятия (например «${kind.name || 'Практическая работа'} №1»)`}
+              </span>
             </label>
 
             <div className="space-y-2">

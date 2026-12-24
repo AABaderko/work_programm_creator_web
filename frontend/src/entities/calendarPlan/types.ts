@@ -4,7 +4,6 @@ export interface LessonKindConfig {
   lesson_type: string
   hour_sources: string[]
   numbered: boolean
-  number_prefix: string
   goal_template: string
   enabled: boolean
 }

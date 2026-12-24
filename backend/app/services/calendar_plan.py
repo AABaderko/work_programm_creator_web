@@ -94,7 +94,6 @@ def _normalize_lesson_kinds(kinds: list[dict[str, Any]]) -> list[dict[str, Any]]
                     str(x).strip() for x in (item.get("hour_sources") or []) if str(x).strip()
                 ],
                 "numbered": bool(item.get("numbered", False)),
-                "number_prefix": str(item.get("number_prefix", "")).strip(),
                 "goal_template": str(item.get("goal_template", "")),
                 "enabled": bool(item.get("enabled", True)),
             }
@@ -156,13 +155,18 @@ class CalendarPlanService:
             return ""
         return template.replace("{{topic}}", topic).replace("{{fill}}", "___")
 
-    def _display_theme_title(self, lesson: CalendarPlanLesson, kind: dict[str, Any] | None) -> str:
-        title = lesson.theme_title.strip()
-        if lesson.work_number is not None and kind:
-            prefix = str(kind.get("number_prefix") or "")
-            if prefix:
-                title = f"{prefix}{lesson.work_number}. {title}"
-        return title
+    def _kind_display_name(self, lesson: CalendarPlanLesson, kind: dict[str, Any] | None) -> str:
+        """Название вида занятия для документа: с номером при автонумерации.
+
+        Нумерация относится к виду занятия («Практическая работа №1»),
+        а не к теме занятия.
+        """
+        if kind is None:
+            return lesson.lesson_kind
+        name = str(kind.get("name", lesson.lesson_kind))
+        if kind.get("numbered") and lesson.work_number is not None:
+            return f"{name} №{lesson.work_number}"
+        return name
 
     # -------------------------------------------------------------- work program
 
@@ -286,7 +290,7 @@ class CalendarPlanService:
         for idx, lesson in enumerate(lessons, start=1):
             lesson.lesson_number = idx
             kind = kind_map.get(lesson.lesson_kind)
-            if kind and kind.get("numbered") and kind.get("number_prefix"):
+            if kind and kind.get("numbered"):
                 counter = work_counters.get(lesson.lesson_kind, 0) + 1
                 work_counters[lesson.lesson_kind] = counter
                 lesson.work_number = counter
@@ -1592,14 +1596,12 @@ class CalendarPlanService:
             lessons_rows.append(
                 {
                     "col1": str(lesson.lesson_number),
-                    "col2": self._display_theme_title(lesson, kind),
+                    "col2": lesson.theme_title.strip(),
                     "col3": str(lesson.hours),
                     "col4": lesson.goal or "",
                     "col5": lesson.lesson_type
                     or (str(kind.get("lesson_type", "")) if kind else ""),
-                    "col6": str(kind.get("name", lesson.lesson_kind))
-                    if kind
-                    else lesson.lesson_kind,
+                    "col6": self._kind_display_name(lesson, kind),
                     "col7": lesson.homework or "",
                 }
             )
@@ -1676,7 +1678,7 @@ class CalendarPlanService:
             "lessons": [
                 {
                     "number": lesson.lesson_number,
-                    "theme_title": self._display_theme_title(lesson, kinds.get(lesson.lesson_kind)),
+                    "theme_title": lesson.theme_title.strip(),
                     "hours": lesson.hours,
                     "goal": lesson.goal or "",
                     "lesson_type": lesson.lesson_type,
