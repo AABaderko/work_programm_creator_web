@@ -191,6 +191,18 @@ class CalendarPlanService:
     def _kind_map(self, kinds: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         return {k["code"]: k for k in kinds if k.get("enabled", True)}
 
+    async def _clear_generated_files(self, plan: CalendarPlan) -> None:
+        """Удалить сгенерированные DOCX/PDF — после изменения содержимого КТП.
+
+        Как в рабочей программе: файлы нужно сформировать заново, чтобы они
+        соответствовали актуальным данным.
+        """
+        for file_id in (plan.docx_file_id, plan.pdf_file_id):
+            if file_id is not None:
+                await self._files.delete(file_id)
+        plan.docx_file_id = None
+        plan.pdf_file_id = None
+
     def _hours_text(self, kind_hours: dict[str, int]) -> str:
         """Строка «какие часы и сколько» по элементам темы/раздела РП."""
         totals: dict[str, int] = {}
@@ -1163,6 +1175,7 @@ class CalendarPlanService:
         self._recompute_numbers(ordered, kinds)
         if hours and hours > 0:
             await self._validate_new_hours(plan, lesson, hours)
+        await self._clear_generated_files(plan)
         await self._session.commit()
         return await self.get_detail(plan_id)
 
@@ -1250,6 +1263,7 @@ class CalendarPlanService:
         plan.lessons.append(split)
         self._reassign_positions(ordered)
         self._recompute_numbers(ordered, self._kind_map(await self._get_settings_kinds()))
+        await self._clear_generated_files(plan)
         await self._session.commit()
         return await self.get_detail(plan_id)
 
@@ -1276,6 +1290,7 @@ class CalendarPlanService:
         ordered = sorted(plan.lessons, key=lambda x: x.position)
         self._reassign_positions(ordered)
         self._recompute_numbers(ordered, self._kind_map(await self._get_settings_kinds()))
+        await self._clear_generated_files(plan)
         await self._session.commit()
         return await self.get_detail(plan_id)
 
@@ -1315,6 +1330,7 @@ class CalendarPlanService:
         ordered[index], ordered[target_index] = ordered[target_index], ordered[index]
         self._reassign_positions(ordered)
         self._recompute_numbers(ordered, self._kind_map(await self._get_settings_kinds()))
+        await self._clear_generated_files(plan)
         await self._session.commit()
         return await self.get_detail(plan_id)
 
@@ -1410,6 +1426,7 @@ class CalendarPlanService:
         if "cmk_chair_name" in fields and not payload.reset_cmk:
             plan.cmk_chair_name = payload.cmk_chair_name
             plan.cmk_overridden = True
+        await self._clear_generated_files(plan)
         await self._session.commit()
         return await self.get_detail(plan_id)
 
@@ -1475,6 +1492,7 @@ class CalendarPlanService:
             lesson.homework = payload.homework
         lesson.goal = self._goal_text(lesson, kinds.get(lesson.lesson_kind)) or None
         self._recompute_numbers(list(plan.lessons), kinds)
+        await self._clear_generated_files(plan)
         await self._session.commit()
         return await self.get_detail(plan_id)
 
@@ -1594,6 +1612,7 @@ class CalendarPlanService:
             )
             plan.lessons.append(lesson)
         self._recompute_numbers(list(plan.lessons), kinds)
+        await self._clear_generated_files(plan)
         await self._session.commit()
         return await self.get_detail(plan_id)
 

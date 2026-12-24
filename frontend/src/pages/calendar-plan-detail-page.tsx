@@ -23,13 +23,7 @@ import type {
 } from '@/entities/calendarPlan/types'
 import { GoalTemplateEditor } from '@/entities/calendarPlan/ui/GoalTemplateEditor'
 import { cn } from '@/shared/lib/utils'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import {
   useCalendarPlanQuery,
   useCalendarPlanSettingsQuery,
@@ -45,14 +39,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Spinner } from '@/shared/ui/spinner'
 import { Textarea } from '@/shared/ui/textarea'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/ui/dialog'
-
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 
 interface LessonRow {
   id: string
@@ -124,11 +111,7 @@ function LessonSelect({
       </SelectTrigger>
       <SelectContent className="max-h-72">
         {safeOptions.map((option) => (
-          <SelectItem
-            key={option.value}
-            value={option.value}
-            className="whitespace-normal text-xs"
-          >
+          <SelectItem key={option.value} value={option.value} className="whitespace-normal text-xs">
             {option.label}
           </SelectItem>
         ))}
@@ -247,6 +230,41 @@ export default function CalendarPlanDetailPage(): JSX.Element {
   const [groups, setGroups] = useState<SemesterGroup[]>([])
   const pendingRef = useRef<Map<string, number>>(new Map())
 
+  // Несохранённые локальные правки по занятиям: переживают ответ сервера,
+  // иначе отклик автосохранения затирает символы, введённые во время запроса.
+  const pendingEditsRef = useRef<Map<string, LessonPartialPayload>>(new Map())
+  const editVersionRef = useRef<Map<string, number>>(new Map())
+  const savedVersionRef = useRef<Map<string, number>>(new Map())
+
+  const applyPendingEdits = useCallback((groups: SemesterGroup[]): SemesterGroup[] => {
+    const pending = pendingEditsRef.current
+    if (pending.size === 0) return groups
+    const apply = (row: LessonRow): LessonRow => {
+      const p = pending.get(row.id)
+      if (!p) return row
+      return {
+        ...row,
+        ...(p.theme_title !== undefined ? { themeTitle: p.theme_title } : {}),
+        ...(p.hours !== undefined ? { hours: p.hours } : {}),
+        ...(p.goal_data !== undefined ? { goalData: p.goal_data } : {}),
+        ...(p.lesson_type !== undefined ? { lessonType: p.lesson_type } : {}),
+        ...(p.lesson_kind !== undefined ? { lessonKind: p.lesson_kind } : {}),
+        ...(p.homework !== undefined ? { homework: p.homework ?? '' } : {}),
+      }
+    }
+    return groups.map((sem) => ({
+      ...sem,
+      attestation: sem.attestation.map(apply),
+      sections: sem.sections.map((section) => ({
+        ...section,
+        themes: section.themes.map((theme) => ({
+          ...theme,
+          lessons: theme.lessons.map(apply),
+        })),
+      })),
+    }))
+  }, [])
+
   useEffect(() => {
     if (!plan) return
     setTitle({
@@ -254,19 +272,34 @@ export default function CalendarPlanDetailPage(): JSX.Element {
       deputy: plan.deputy_director_name ?? '',
       cmkChair: plan.cmk_chair_name ?? '',
     })
-    setGroups(buildGroups(plan))
-  }, [plan])
+    setGroups(applyPendingEdits(buildGroups(plan)))
+  }, [plan, applyPendingEdits])
 
   const saveLessonDebounced = useCallback(
-    (lessonId: string, payload: LessonPartialPayload) => {
+    (lessonId: string) => {
       const timerKey = `t:${lessonId}`
       const existing = pendingRef.current.get(timerKey)
       const run = () => {
         pendingRef.current.delete(timerKey)
-        updateLessonMutation.mutateAsync({ lessonId, payload }).catch((error) => {
-          toast.error(getErrorMessage(error, 'Не удалось сохранить занятие'))
-          planQuery.refetch()
-        })
+        const payload = pendingEditsRef.current.get(lessonId)
+        if (!payload) return
+        savedVersionRef.current.set(lessonId, editVersionRef.current.get(lessonId) ?? 0)
+        updateLessonMutation
+          .mutateAsync({ lessonId, payload })
+          .then(() => {
+            // Убираем накопленную правку, только если во время запроса
+            // не появились новые (иначе их перекроет следующий автосейв).
+            if (
+              (editVersionRef.current.get(lessonId) ?? 0) ===
+              (savedVersionRef.current.get(lessonId) ?? 0)
+            ) {
+              pendingEditsRef.current.delete(lessonId)
+            }
+          })
+          .catch((error) => {
+            toast.error(getErrorMessage(error, 'Не удалось сохранить занятие'))
+            planQuery.refetch()
+          })
       }
       if (existing !== undefined) {
         window.clearTimeout(existing)
@@ -277,26 +310,34 @@ export default function CalendarPlanDetailPage(): JSX.Element {
   )
 
   const patchLesson = (row: LessonRow, patch: Partial<LessonRow>) => {
+    const apply = (l: LessonRow) => (l.id === row.id ? { ...l, ...patch } : l)
     setGroups((prev) =>
       prev.map((sem) => ({
         ...sem,
+        attestation: sem.attestation.map(apply),
         sections: sem.sections.map((section) => ({
           ...section,
           themes: section.themes.map((theme) => ({
             ...theme,
-            lessons: theme.lessons.map((l) => (l.id === row.id ? { ...l, ...patch } : l)),
+            lessons: theme.lessons.map(apply),
           })),
         })),
       })),
     )
-    saveLessonDebounced(row.id, {
-      theme_title: patch.themeTitle,
-      hours: patch.hours,
-      lesson_kind: patch.lessonKind,
-      lesson_type: patch.lessonType,
-      goal_data: patch.goalData,
-      homework: patch.homework,
+    const payload: LessonPartialPayload = {}
+    if (patch.themeTitle !== undefined) payload.theme_title = patch.themeTitle
+    if (patch.hours !== undefined) payload.hours = patch.hours
+    if (patch.lessonKind !== undefined) payload.lesson_kind = patch.lessonKind
+    if (patch.lessonType !== undefined) payload.lesson_type = patch.lessonType
+    if (patch.goalData !== undefined) payload.goal_data = patch.goalData
+    if (patch.homework !== undefined) payload.homework = patch.homework
+    // Накапливаем правки: сохраняется последнее состояние всех полей занятия.
+    pendingEditsRef.current.set(row.id, {
+      ...(pendingEditsRef.current.get(row.id) ?? {}),
+      ...payload,
     })
+    editVersionRef.current.set(row.id, (editVersionRef.current.get(row.id) ?? 0) + 1)
+    saveLessonDebounced(row.id)
   }
 
   const onKindChange = (row: LessonRow, code: string) => {
@@ -352,7 +393,6 @@ export default function CalendarPlanDetailPage(): JSX.Element {
       .mutateAsync({ lessonId: row.id, direction })
       .catch((error) => onError(error, 'Не удалось переместить занятие'))
   }
-
 
   const onGenerate = async () => {
     try {
@@ -513,62 +553,57 @@ export default function CalendarPlanDetailPage(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Button variant="ghost" size="sm" asChild className="mb-2">
-            <Link to="/calendar-plans">
-              <ArrowLeft className="h-4 w-4" />К списку КТП
-            </Link>
-          </Button>
-          <h1 className="text-3xl font-bold tracking-tight">
-            {plan.discipline_code ? `${plan.discipline_code} ` : ''}
-            {plan.discipline_name}
-          </h1>
-          <p className="mt-1 text-muted-foreground">
-            {plan.course} курс · семестры {(plan.semesters ?? []).join(', ')}
-            {plan.group_name ? ` · группа ${plan.group_name}` : ''}
-            {plan.academic_year ? ` · ${plan.academic_year} учебный год` : ''}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={onGenerate} disabled={generateMutation.isPending}>
-            <FileText className="h-4 w-4" />
-            Сформировать DOCX и PDF
-          </Button>
+      <div>
+        <Button variant="ghost" size="sm" asChild className="mb-2">
+          <Link to="/calendar-plans">
+            <ArrowLeft className="h-4 w-4" />К списку КТП
+          </Link>
+        </Button>
+        <h1 className="text-3xl font-bold tracking-tight">
+          {plan.discipline_code ? `${plan.discipline_code} ` : ''}
+          {plan.discipline_name}
+        </h1>
+        <p className="mt-1 text-muted-foreground">
+          {plan.course} курс · семестры {(plan.semesters ?? []).join(', ')}
+          {plan.group_name ? ` · группа ${plan.group_name}` : ''}
+          {plan.academic_year ? ` · ${plan.academic_year} учебный год` : ''}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={onGenerate} disabled={generateMutation.isPending}>
+          <FileText className="h-4 w-4" />
+          Сформировать DOCX и PDF
+        </Button>
+        {plan.has_docx ? (
           <Button
             variant="outline"
             onClick={() => void download('docx')}
-            disabled={!plan.has_docx}
             aria-label="Скачать DOCX календарно-тематического плана"
           >
             <Download className="h-4 w-4" />
             DOCX
           </Button>
+        ) : null}
+        {plan.has_pdf ? (
           <Button
             variant="outline"
             onClick={() => void download('pdf')}
-            disabled={!plan.has_pdf}
             aria-label="Скачать PDF календарно-тематического плана"
           >
             <Download className="h-4 w-4" />
             PDF
           </Button>
-          {plan.has_pdf ? (
-            <Button
-              variant="outline"
-              onClick={() => void calendarPlansApi.openInNewTab(calendarPlanId, 'pdf')}
-              aria-label="Просмотреть PDF календарно-тематического плана"
-            >
-              <Eye className="h-4 w-4" />
-              Просмотр
-            </Button>
-          ) : null}
-          {!plan.has_docx && !generateMutation.isPending ? (
-            <span className="self-center text-xs text-muted-foreground">
-              Файлы появятся после формирования
-            </span>
-          ) : null}
-        </div>
+        ) : null}
+        {plan.has_pdf ? (
+          <Button
+            variant="outline"
+            onClick={() => void calendarPlansApi.openInNewTab(calendarPlanId, 'pdf')}
+            aria-label="Просмотреть PDF календарно-тематического плана"
+          >
+            <Eye className="h-4 w-4" />
+            Просмотр
+          </Button>
+        ) : null}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -590,7 +625,9 @@ export default function CalendarPlanDetailPage(): JSX.Element {
           </dl>
         </div>
         <div className="min-w-0 rounded-lg border bg-muted p-2 sm:p-4">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-foreground">Специальность</h3>
+          <h3 className="text-sm font-bold uppercase tracking-wide text-foreground">
+            Специальность
+          </h3>
           <dl className="mt-3 space-y-3">
             <div className="space-y-1 sm:flex sm:items-baseline sm:justify-between sm:gap-3 sm:space-y-0">
               <dt className="break-words text-[10px] uppercase tracking-wide text-muted-foreground sm:text-xs">
@@ -615,34 +652,32 @@ export default function CalendarPlanDetailPage(): JSX.Element {
           программы.
         </p>
         <div className="mt-3 divide-y">
-          {(
-            [
-              {
-                label: 'Составитель',
-                key: 'teacher',
-                value: title.teacher,
-                linked: plan.linked_teacher_name,
-                reset: 'reset_teacher' as const,
-                field: 'teacher_name' as const,
-              },
-              {
-                label: 'Зам. директора по УР',
-                key: 'deputy',
-                value: title.deputy,
-                linked: plan.linked_deputy_director_name,
-                reset: 'reset_deputy' as const,
-                field: 'deputy_director_name' as const,
-              },
-              {
-                label: 'Председатель ЦМК',
-                key: 'cmkChair',
-                value: title.cmkChair,
-                linked: plan.linked_cmk_chair_name,
-                reset: 'reset_cmk' as const,
-                field: 'cmk_chair_name' as const,
-              },
-            ]
-          ).map((item) => {
+          {[
+            {
+              label: 'Составитель',
+              key: 'teacher',
+              value: title.teacher,
+              linked: plan.linked_teacher_name,
+              reset: 'reset_teacher' as const,
+              field: 'teacher_name' as const,
+            },
+            {
+              label: 'Зам. директора по УР',
+              key: 'deputy',
+              value: title.deputy,
+              linked: plan.linked_deputy_director_name,
+              reset: 'reset_deputy' as const,
+              field: 'deputy_director_name' as const,
+            },
+            {
+              label: 'Председатель ЦМК',
+              key: 'cmkChair',
+              value: title.cmkChair,
+              linked: plan.linked_cmk_chair_name,
+              reset: 'reset_cmk' as const,
+              field: 'cmk_chair_name' as const,
+            },
+          ].map((item) => {
             const canRefresh =
               (item.value ?? '').trim() !== (item.linked ?? '').trim() &&
               (item.linked ?? '').length > 0
@@ -663,7 +698,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                       title="Обновить из связанного источника"
                       onClick={() => {
                         updateTitleMutation
-                          .mutateAsync({[item.reset]: true})
+                          .mutateAsync({ [item.reset]: true })
                           .catch((error) => onError(error, 'Не удалось обновить подпись'))
                       }}
                     >
@@ -673,15 +708,18 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                   <Input
                     value={item.value}
                     onChange={(e) => {
-                      const next = {...title, [item.key]: e.target.value}
+                      const next = { ...title, [item.key]: e.target.value }
                       setTitle(next)
                     }}
                     onBlur={() => {
-                      if ((item.value ?? '').trim() === (item.linked ?? '').trim()) {
+                      // Сохраняем, если значение отличается от сохранённого в КТП
+                      // (совпадение с источником — не повод пропускать сохранение).
+                      const stored = plan[item.field] ?? ''
+                      if ((item.value ?? '').trim() === stored.trim()) {
                         return
                       }
                       updateTitleMutation
-                        .mutateAsync({[item.field]: item.value || null})
+                        .mutateAsync({ [item.field]: item.value || null })
                         .catch((error) => onError(error, 'Не удалось сохранить подпись'))
                     }}
                     placeholder={item.linked ?? 'Не указано'}
@@ -748,9 +786,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                                   Тема
                                   {theme.number !== null ? ` ${theme.number}` : ''}. {theme.title}
                                   {theme.hoursText ? (
-                                    <span className="ml-2 font-normal">
-                                      ({theme.hoursText})
-                                    </span>
+                                    <span className="ml-2 font-normal">({theme.hoursText})</span>
                                   ) : null}
                                 </span>
                                 <Button
@@ -779,9 +815,8 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                                       type="button"
                                       className="text-muted-foreground hover:text-foreground disabled:opacity-30"
                                       aria-label="Занятие выше"
-                                      disabled={
-                                        moveLessonMutation.isPending || lessonIndex === 0
-                                      }
+                                      title="Переместить занятие выше"
+                                      disabled={moveLessonMutation.isPending || lessonIndex === 0}
                                       onClick={() => onMove(row, 'up')}
                                     >
                                       <ChevronUp className="h-4 w-4" />
@@ -793,6 +828,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                                       type="button"
                                       className="text-muted-foreground hover:text-foreground disabled:opacity-30"
                                       aria-label="Занятие ниже"
+                                      title="Переместить занятие ниже"
                                       disabled={
                                         moveLessonMutation.isPending ||
                                         lessonIndex === theme.lessons.length - 1
@@ -839,9 +875,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                                     <GoalTemplateEditor
                                       template={template}
                                       data={row.goalData}
-                                      onChange={(next) =>
-                                        patchLesson(row, { goalData: next })
-                                      }
+                                      onChange={(next) => patchLesson(row, { goalData: next })}
                                     />
                                   )
                                 })()}
@@ -909,6 +943,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                                       variant="ghost"
                                       className="h-7 w-7"
                                       aria-label="Разбить занятие на две строки"
+                                      title="Разбить занятие на две строки"
                                       disabled={
                                         deleteLessonMutation.isPending ||
                                         splitLessonMutation.isPending ||
@@ -927,6 +962,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                                       variant="ghost"
                                       className="h-7 w-7"
                                       aria-label="Удалить занятие"
+                                      title="Удалить занятие"
                                       disabled={
                                         deleteLessonMutation.isPending ||
                                         splitLessonMutation.isPending
@@ -1039,8 +1075,8 @@ export default function CalendarPlanDetailPage(): JSX.Element {
             <DialogTitle>Разбить занятие на две строки</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Сколько часов выделить в новую строку? У текущего занятия{' '}
-            {splitTarget?.hours ?? 0} ч — останется {(splitTarget?.hours ?? 0) - (Number(splitHours) || 0)} ч.
+            Сколько часов выделить в новую строку? У текущего занятия {splitTarget?.hours ?? 0} ч —
+            останется {(splitTarget?.hours ?? 0) - (Number(splitHours) || 0)} ч.
           </p>
           <Input
             type="number"
