@@ -1130,6 +1130,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendar-plans/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Настройки КТП */
+        get: operations["get_calendar_plan_settings_api_v1_calendar_plans_settings_get"];
+        /** Обновить настройки КТП */
+        put: operations["update_calendar_plan_settings_api_v1_calendar_plans_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список КТП */
+        get: operations["list_calendar_plans_api_v1_calendar_plans_get"];
+        put?: never;
+        /** Создать КТП на основе готовой рабочей программы */
+        post: operations["create_calendar_plan_api_v1_calendar_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** КТП по идентификатору */
+        get: operations["get_calendar_plan_api_v1_calendar_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        /** Удалить КТП */
+        delete: operations["delete_calendar_plan_api_v1_calendar_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        /** Обновить настройки титула КТП */
+        patch: operations["update_calendar_plan_api_v1_calendar_plans__plan_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/calendar-plans/{plan_id}/lessons/{lesson_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Обновить занятие КТП (автосохранение) */
+        patch: operations["update_calendar_plan_lesson_api_v1_calendar_plans__plan_id__lessons__lesson_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/calendar-plans/{plan_id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Заменить список занятий КТП */
+        put: operations["replace_calendar_plan_lessons_api_v1_calendar_plans__plan_id__lessons_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-plans/{plan_id}/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Сформировать документ КТП */
+        post: operations["generate_calendar_plan_api_v1_calendar_plans__plan_id__generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-plans/{plan_id}/file/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Скачать DOCX/PDF КТП или открыть для просмотра (inline=1) */
+        get: operations["download_calendar_plan_file_api_v1_calendar_plans__plan_id__file__kind__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work-programs": {
         parameters: {
             query?: never;
@@ -1727,6 +1850,179 @@ export interface components {
         Body_upload_work_program_sample_api_v1_work_programs__work_program_id__samples_post: {
             /** File */
             file: string;
+        };
+        /** CalendarPlanCreate */
+        CalendarPlanCreate: {
+            /**
+             * Work Program Id
+             * Format: uuid
+             */
+            work_program_id: string;
+            /** Course */
+            course?: number | null;
+        };
+        /** CalendarPlanDetail */
+        CalendarPlanDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Work Program Id
+             * Format: uuid
+             */
+            work_program_id: string;
+            /** Course */
+            course: number;
+            /** Semesters */
+            semesters: number[];
+            /** Discipline Code */
+            discipline_code?: string | null;
+            /** Discipline Name */
+            discipline_name: string;
+            /** Specialty Code */
+            specialty_code?: string | null;
+            /** Specialty Name */
+            specialty_name?: string | null;
+            /** Specialty Title */
+            specialty_title: string | null;
+            /** Group Name */
+            group_name: string | null;
+            /** Academic Year */
+            academic_year: string | null;
+            /** Deputy Director Name */
+            deputy_director_name: string | null;
+            /** Teacher Name */
+            teacher_name: string | null;
+            /** Cmk Chair Name */
+            cmk_chair_name: string | null;
+            /**
+             * Has Docx
+             * @default false
+             */
+            has_docx: boolean;
+            /**
+             * Has Pdf
+             * @default false
+             */
+            has_pdf: boolean;
+            /** Docx File Name */
+            docx_file_name?: string | null;
+            /** Pdf File Name */
+            pdf_file_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lessons */
+            lessons?: components["schemas"]["LessonRead"][];
+            /** Semester Hours */
+            semester_hours?: components["schemas"]["SemesterHoursRow"][];
+            /** Hours Usage */
+            hours_usage?: components["schemas"]["SemesterHoursRow"][];
+        };
+        /** CalendarPlanList */
+        CalendarPlanList: {
+            /** Items */
+            items: components["schemas"]["CalendarPlanRead"][];
+            /** Total */
+            total: number;
+        };
+        /** CalendarPlanRead */
+        CalendarPlanRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Work Program Id
+             * Format: uuid
+             */
+            work_program_id: string;
+            /** Course */
+            course: number;
+            /** Semesters */
+            semesters: number[];
+            /** Discipline Code */
+            discipline_code?: string | null;
+            /** Discipline Name */
+            discipline_name: string;
+            /** Specialty Code */
+            specialty_code?: string | null;
+            /** Specialty Name */
+            specialty_name?: string | null;
+            /** Specialty Title */
+            specialty_title: string | null;
+            /** Group Name */
+            group_name: string | null;
+            /** Academic Year */
+            academic_year: string | null;
+            /** Deputy Director Name */
+            deputy_director_name: string | null;
+            /** Teacher Name */
+            teacher_name: string | null;
+            /** Cmk Chair Name */
+            cmk_chair_name: string | null;
+            /**
+             * Has Docx
+             * @default false
+             */
+            has_docx: boolean;
+            /**
+             * Has Pdf
+             * @default false
+             */
+            has_pdf: boolean;
+            /** Docx File Name */
+            docx_file_name?: string | null;
+            /** Pdf File Name */
+            pdf_file_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CalendarPlanSettingsRead */
+        CalendarPlanSettingsRead: {
+            /** Lesson Kinds */
+            lesson_kinds: components["schemas"]["LessonKindConfig"][];
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** CalendarPlanSettingsUpdate */
+        CalendarPlanSettingsUpdate: {
+            /** Lesson Kinds */
+            lesson_kinds: components["schemas"]["LessonKindConfig"][];
+        };
+        /**
+         * CalendarPlanUpdate
+         * @description Редактируемые пользователем титульные поля (остальные наследуются от РП).
+         */
+        CalendarPlanUpdate: {
+            /** Deputy Director Name */
+            deputy_director_name?: string | null;
+            /** Teacher Name */
+            teacher_name?: string | null;
+            /** Cmk Chair Name */
+            cmk_chair_name?: string | null;
+            /** Group Name */
+            group_name?: string | null;
+            /** Academic Year */
+            academic_year?: string | null;
         };
         /**
          * ChangePasswordRequest
@@ -2708,6 +3004,121 @@ export interface components {
             rows: components["schemas"]["HoursRowUpdate"][];
         };
         /**
+         * LessonKindConfig
+         * @description Конфигурация вида занятия КТП.
+         */
+        LessonKindConfig: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Lesson Type
+             * @default
+             */
+            lesson_type: string;
+            /** Hour Sources */
+            hour_sources?: string[];
+            /**
+             * Numbered
+             * @default false
+             */
+            numbered: boolean;
+            /**
+             * Number Prefix
+             * @default
+             */
+            number_prefix: string;
+            /**
+             * Goal Template
+             * @default
+             */
+            goal_template: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+        };
+        /**
+         * LessonPartialUpdate
+         * @description Автосохранение одного занятия: все поля опциональны.
+         */
+        LessonPartialUpdate: {
+            /** Theme Title */
+            theme_title?: string | null;
+            /** Hours */
+            hours?: number | null;
+            /** Lesson Kind */
+            lesson_kind?: string | null;
+            /** Goal */
+            goal?: string | null;
+            /** Homework */
+            homework?: string | null;
+        };
+        /** LessonRead */
+        LessonRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Lesson Number */
+            lesson_number: number;
+            /** Theme Title */
+            theme_title: string;
+            /** Hours */
+            hours: number;
+            /** Lesson Type */
+            lesson_type: string;
+            /** Lesson Kind */
+            lesson_kind: string;
+            /** Goal */
+            goal: string | null;
+            /** Homework */
+            homework: string | null;
+            /** Source Theme Id */
+            source_theme_id: string | null;
+            /** Source Entry Id */
+            source_entry_id: string | null;
+            /** Semester */
+            semester?: number | null;
+            /** Work Number */
+            work_number?: number | null;
+            /** Rp Section Title */
+            rp_section_title?: string | null;
+            /** Rp Theme Title */
+            rp_theme_title?: string | null;
+        };
+        /** LessonWrite */
+        LessonWrite: {
+            /**
+             * Theme Title
+             * @default
+             */
+            theme_title: string;
+            /**
+             * Hours
+             * @default 0
+             */
+            hours: number;
+            /**
+             * Lesson Kind
+             * @default
+             */
+            lesson_kind: string;
+            /** Goal */
+            goal?: string | null;
+            /** Homework */
+            homework?: string | null;
+            /** Source Theme Id */
+            source_theme_id?: string | null;
+            /** Source Entry Id */
+            source_entry_id?: string | null;
+        };
+        /**
          * PermissionRead
          * @description Описание права доступа для UI.
          */
@@ -3509,6 +3920,59 @@ export interface components {
             individual_project_hours: number;
         };
         /**
+         * SemesterHoursRow
+         * @description Часы семестра по типам (для таблицы на титульной части КТП).
+         */
+        SemesterHoursRow: {
+            /** Semester */
+            semester: number;
+            /**
+             * Lecture Hours
+             * @default 0
+             */
+            lecture_hours: number;
+            /**
+             * Practice Hours
+             * @default 0
+             */
+            practice_hours: number;
+            /**
+             * Lab Hours
+             * @default 0
+             */
+            lab_hours: number;
+            /**
+             * Self Study Hours
+             * @default 0
+             */
+            self_study_hours: number;
+            /**
+             * Consultation Hours
+             * @default 0
+             */
+            consultation_hours: number;
+            /**
+             * Course Project Hours
+             * @default 0
+             */
+            course_project_hours: number;
+            /**
+             * Individual Hours
+             * @default 0
+             */
+            individual_hours: number;
+            /**
+             * Seminar Hours
+             * @default 0
+             */
+            seminar_hours: number;
+            /**
+             * Total Hours
+             * @default 0
+             */
+            total_hours: number;
+        };
+        /**
          * SiteAppearanceRead
          * @description Текущие настройки внешнего вида сайта.
          */
@@ -4108,6 +4572,8 @@ export interface components {
             docx_file_name: string | null;
             /** Pdf File Name */
             pdf_file_name: string | null;
+            /** Discipline Semester Numbers */
+            discipline_semester_numbers?: number[];
             sample_program: components["schemas"]["SampleProgramRead"] | null;
             hours: components["schemas"]["HoursRead"];
             /** Competency Rows */
@@ -4208,6 +4674,8 @@ export interface components {
             docx_file_name: string | null;
             /** Pdf File Name */
             pdf_file_name: string | null;
+            /** Discipline Semester Numbers */
+            discipline_semester_numbers?: number[];
         };
         /**
          * WorkProgramUpdate
@@ -7663,6 +8131,357 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiTestRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calendar_plan_settings_api_v1_calendar_plans_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanSettingsRead"];
+                };
+            };
+        };
+    };
+    update_calendar_plan_settings_api_v1_calendar_plans_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarPlanSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanSettingsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calendar_plans_api_v1_calendar_plans_get: {
+        parameters: {
+            query?: {
+                work_program_id?: string | null;
+                only_own?: boolean;
+                skip?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_calendar_plan_api_v1_calendar_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarPlanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calendar_plan_api_v1_calendar_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_calendar_plan_api_v1_calendar_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_calendar_plan_api_v1_calendar_plans__plan_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarPlanUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_calendar_plan_lesson_api_v1_calendar_plans__plan_id__lessons__lesson_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonPartialUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_calendar_plan_lessons_api_v1_calendar_plans__plan_id__lessons_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonWrite"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_calendar_plan_api_v1_calendar_plans__plan_id__generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPlanRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_calendar_plan_file_api_v1_calendar_plans__plan_id__file__kind__get: {
+        parameters: {
+            query?: {
+                inline?: boolean;
+            };
+            header?: never;
+            path: {
+                plan_id: string;
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
                 };
             };
             /** @description Validation Error */

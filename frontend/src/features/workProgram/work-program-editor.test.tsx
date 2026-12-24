@@ -63,6 +63,7 @@ const detail: WorkProgramDetail = {
   has_pdf: false,
   docx_file_name: null,
   pdf_file_name: null,
+  discipline_semester_numbers: [],
   sample_program: null,
   hours: {
     total_max: 84,

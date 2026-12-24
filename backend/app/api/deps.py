@@ -23,6 +23,7 @@ from app.repositories.user import UserRepository
 from app.services.ai_settings import AiSettingsService
 from app.services.auditorium import AuditoriumGroupService, AuditoriumService
 from app.services.auth import UserManager, get_user_manager
+from app.services.calendar_plan import CalendarPlanService
 from app.services.cmk import CmkService
 from app.services.college_profile import CollegeProfileService
 from app.services.competency import CompetencyService
@@ -346,6 +347,19 @@ FeedbackServiceDep = Annotated[FeedbackService, Depends(get_feedback_service)]
 SiteAppearanceServiceDep = Annotated[SiteAppearanceService, Depends(get_site_appearance_service)]
 UserAppearanceServiceDep = Annotated[UserAppearanceService, Depends(get_user_appearance_service)]
 WorkProgramServiceDep = Annotated[WorkProgramService, Depends(get_work_program_service)]
+
+
+async def get_calendar_plan_service(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+    files: Annotated[StoredFileService, Depends(get_stored_file_service)],
+    renderer: Annotated[DocxTemplateRenderer, Depends(get_docx_renderer)],
+    converter: Annotated[PdfConverter, Depends(get_pdf_converter)],
+) -> CalendarPlanService:
+    return CalendarPlanService(session, files, renderer, converter)
+
+
+CalendarPlanServiceDep = Annotated[CalendarPlanService, Depends(get_calendar_plan_service)]
+
 WorkProgramSettingsServiceDep = Annotated[
     WorkProgramSettingsService, Depends(get_work_program_settings_service)
 ]

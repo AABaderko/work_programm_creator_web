@@ -105,7 +105,11 @@ export function PlanSummary({ plan, actions }: PlanSummaryProps): JSX.Element {
                 <MetadataRow label="Номер приказа" value={plan.fgos_number ?? '—'} />
                 <MetadataRow label="Дата" value={formatDate(plan.fgos_date)} />
               </MetadataGroup>
-              <MetadataGroup title="Утверждение" className="w-full sm:min-w-0 sm:flex-1" highlighted>
+              <MetadataGroup
+                title="Утверждение"
+                className="w-full sm:min-w-0 sm:flex-1"
+                highlighted
+              >
                 <MetadataRow
                   layout="together"
                   label="План одобрен на заседании"

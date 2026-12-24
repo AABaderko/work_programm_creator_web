@@ -32,7 +32,4 @@ export const TEMPLATE_GROUP_LABELS: Record<TemplateGroup, string> = {
 }
 
 /** Порядок групп на странице «Шаблоны». */
-export const TEMPLATE_GROUP_ORDER: readonly TemplateGroup[] = [
-  'work_programs',
-  'calendar_plans',
-]
+export const TEMPLATE_GROUP_ORDER: readonly TemplateGroup[] = ['work_programs', 'calendar_plans']

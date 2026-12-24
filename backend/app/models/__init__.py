@@ -2,6 +2,7 @@
 
 from app.models.ai_settings import AiSettings
 from app.models.auditorium import Auditorium, AuditoriumGroup
+from app.models.calendar_plan import CalendarPlan, CalendarPlanLesson, CalendarPlanSettings
 from app.models.cmk import Cmk
 from app.models.college_profile import CollegeProfile
 from app.models.competency import Competency
@@ -40,6 +41,9 @@ from app.models.work_program_settings import WorkProgramSettings
 
 __all__ = [
     "AiSettings",
+    "CalendarPlan",
+    "CalendarPlanLesson",
+    "CalendarPlanSettings",
     "Auditorium",
     "AuditoriumGroup",
     "BaseSection",

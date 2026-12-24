@@ -2159,6 +2159,9 @@ class WorkProgramService:
                 work_program.docx_file.original_name if work_program.docx_file else None
             ),
             pdf_file_name=(work_program.pdf_file.original_name if work_program.pdf_file else None),
+            discipline_semester_numbers=sorted(
+                {s.number for s in (work_program.discipline.semesters or [])}
+            ),
         )
 
     def _sections_read(self, work_program: WorkProgram) -> list[SectionRead]:

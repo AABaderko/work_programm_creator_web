@@ -1,0 +1,109 @@
+export interface LessonKindConfig {
+  code: string
+  name: string
+  lesson_type: string
+  hour_sources: string[]
+  numbered: boolean
+  number_prefix: string
+  goal_template: string
+  enabled: boolean
+}
+
+export interface CalendarPlanSettings {
+  lesson_kinds: LessonKindConfig[]
+  updated_at: string | null
+}
+
+export interface CalendarPlanLesson {
+  id: string
+  position: number
+  lesson_number: number
+  theme_title: string
+  hours: number
+  lesson_type: string
+  lesson_kind: string
+  goal: string | null
+  homework: string | null
+  source_theme_id: string | null
+  source_entry_id: string | null
+  semester: number | null
+  work_number: number | null
+  rp_section_title: string | null
+  rp_theme_title: string | null
+}
+
+export interface SemesterHoursRow {
+  semester: number
+  lecture_hours: number
+  practice_hours: number
+  lab_hours: number
+  self_study_hours: number
+  consultation_hours: number
+  course_project_hours: number
+  individual_hours: number
+  seminar_hours: number
+  total_hours: number
+}
+
+export interface CalendarPlan {
+  id: string
+  work_program_id: string
+  course: number
+  semesters: number[]
+  discipline_code: string | null
+  discipline_name: string
+  specialty_code: string | null
+  specialty_name: string | null
+  specialty_title: string | null
+  group_name: string | null
+  academic_year: string | null
+  deputy_director_name: string | null
+  teacher_name: string | null
+  cmk_chair_name: string | null
+  has_docx: boolean
+  has_pdf: boolean
+  docx_file_name: string | null
+  pdf_file_name: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface CalendarPlanDetail extends CalendarPlan {
+  lessons: CalendarPlanLesson[]
+  semester_hours: SemesterHoursRow[]
+  hours_usage: SemesterHoursRow[]
+}
+
+export interface CalendarPlanListResponse {
+  items: CalendarPlan[]
+  total: number
+}
+
+export interface CalendarPlanCreatePayload {
+  work_program_id: string
+  course?: number | null
+}
+
+export interface CalendarPlanUpdatePayload {
+  deputy_director_name?: string | null
+  teacher_name?: string | null
+  cmk_chair_name?: string | null
+}
+
+export interface LessonWritePayload {
+  theme_title: string
+  hours: number
+  lesson_kind: string
+  goal?: string | null
+  homework?: string | null
+  source_theme_id?: string | null
+  source_entry_id?: string | null
+}
+
+export interface LessonPartialPayload {
+  theme_title?: string
+  hours?: number
+  lesson_kind?: string
+  goal?: string | null
+  homework?: string | null
+}

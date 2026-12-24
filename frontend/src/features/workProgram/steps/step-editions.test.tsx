@@ -150,7 +150,7 @@ function detail(editions: TestEdition[] = []) {
     responsible: [],
     competencies: [],
     discipline_total_hours: 84,
-    discipline_semesters: [],
+    discipline_semester_numbers: [],
     validation_errors: [],
     generation_errors: [],
   } as unknown as WorkProgramDetail

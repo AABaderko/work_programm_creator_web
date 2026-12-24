@@ -3,10 +3,7 @@ import { Download, FileText, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { getErrorMessage } from '@/api/errors'
 import { templatesApi } from '@/entities/templates/api'
-import {
-  useTemplatesQuery,
-  useUploadTemplateFileMutation,
-} from '@/entities/templates/hooks'
+import { useTemplatesQuery, useUploadTemplateFileMutation } from '@/entities/templates/hooks'
 import {
   TEMPLATE_GROUP_LABELS,
   TEMPLATE_GROUP_ORDER,
@@ -16,13 +13,7 @@ import {
 import { formatDateTime } from '@/shared/lib/date'
 import { downloadBlob } from '@/shared/lib/download-file'
 import { Button } from '@/shared/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/shared/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Spinner } from '@/shared/ui/spinner'
 
 interface TemplatesListProps {

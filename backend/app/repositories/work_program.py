@@ -45,6 +45,12 @@ class WorkProgramRepository:
         if only_own:
             statement = statement.where(WorkProgram.created_by_id == user_id)
         statement = statement.join(Discipline, WorkProgram.discipline_id == Discipline.id)
+        statement = statement.options(
+            selectinload(WorkProgram.discipline).selectinload(Discipline.semesters),
+            selectinload(WorkProgram.created_by),
+            selectinload(WorkProgram.docx_file),
+            selectinload(WorkProgram.pdf_file),
+        )
         result = await self._session.execute(
             statement.order_by(
                 # Годы — по убыванию, группы и дисциплины — по возрастанию.

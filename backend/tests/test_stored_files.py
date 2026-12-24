@@ -94,13 +94,17 @@ async def test_deleting_plan_removes_saved_file(
     response = await _import(client, admin_token)
     assert response.status_code == 201, response.text
 
+    files_after_import = {path.name for path in file_storage.root.iterdir()}
+
     deleted = await client.delete(
         f"{API_PREFIX}/educational-plans/{response.json()['id']}",
         headers=auth_headers(admin_token),
     )
     assert deleted.status_code == 204
-    # Остаются только файлы сидов (например, базовый шаблон).
-    assert len(list(file_storage.root.iterdir())) == 1
+    files_after_delete = {path.name for path in file_storage.root.iterdir()}
+    # Файл удалённого плана убран из хранилища; остались файлы сидов и шаблонов.
+    assert files_after_delete < files_after_import
+    assert len(files_after_delete) >= 1
 
 
 async def test_local_file_storage_saves_reads_and_deletes(tmp_path: Path) -> None:

@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     # DOCX-шаблон рабочей программы. Локально путь от каталога backend,
     # в контейнере переопределяется переменной окружения.
     work_program_template_path: Path = Path("../docs/templates/work-plan-template.docx")
+    ktp_template_path: Path = Path("../docs/templates/ktp-template.docx")
     pdf_converter: Literal["libreoffice"] = "libreoffice"
     libreoffice_bin: str = "soffice"
     # Системный Python с модулем uno (python3-uno в Debian, /usr/bin/python3).

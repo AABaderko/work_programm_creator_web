@@ -7,6 +7,7 @@ from app.api.v1.endpoints import (
     appearance,
     auditoriums,
     auth,
+    calendar_plans,
     cmks,
     college,
     competencies,
@@ -47,4 +48,5 @@ api_router.include_router(practices.router)
 api_router.include_router(publications.router)
 api_router.include_router(feedback.router)
 api_router.include_router(ai_settings.router)
+api_router.include_router(calendar_plans.router)
 api_router.include_router(work_programs.router)

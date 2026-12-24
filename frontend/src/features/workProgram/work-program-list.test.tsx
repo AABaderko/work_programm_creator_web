@@ -34,6 +34,7 @@ function program(overrides: Partial<WorkProgram>): WorkProgram {
     has_pdf: false,
     docx_file_name: null,
     pdf_file_name: null,
+    discipline_semester_numbers: [],
     ...overrides,
   }
 }

@@ -229,6 +229,7 @@ export interface WorkProgram {
   has_pdf: boolean
   docx_file_name: string | null
   pdf_file_name: string | null
+  discipline_semester_numbers: number[]
 }
 
 export interface WorkProgramDetail extends WorkProgram {

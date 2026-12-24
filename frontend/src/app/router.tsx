@@ -20,6 +20,9 @@ import TemplatesPage from '@/pages/templates-page'
 import UsersPage from '@/pages/users-page'
 import WorkProgramCreatePage from '@/pages/work-program-create-page'
 import WorkProgramEditorPage from '@/pages/work-program-editor-page'
+import CalendarPlansPage from '@/pages/calendar-plans-page'
+import CalendarPlanDetailPage from '@/pages/calendar-plan-detail-page'
+import CalendarPlanSettingsPage from '@/pages/calendar-plan-settings-page'
 import WorkProgramSettingsPage from '@/pages/work-program-settings-page'
 import WorkProgramsPage from '@/pages/work-programs-page'
 
@@ -142,6 +145,30 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission="plans:read">
             <TemplatesPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/calendar-plans',
+        element: (
+          <RequirePermission permission="plans:read">
+            <CalendarPlansPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/calendar-plans/settings',
+        element: (
+          <RequirePermission permission="plans:manage">
+            <CalendarPlanSettingsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: '/calendar-plans/:calendarPlanId',
+        element: (
+          <RequirePermission permission="plans:read">
+            <CalendarPlanDetailPage />
           </RequirePermission>
         ),
       },

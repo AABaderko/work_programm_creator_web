@@ -114,7 +114,7 @@ async def seed_system_templates(
             template.name = definition.name
             template.description = definition.description
         if definition.default_file and template.file_id is None:
-            default_path = _default_file_path(settings)
+            default_path = _default_file_path(settings, definition.code)
             if default_path is not None:
                 stored_file = await files.save(
                     default_path.read_bytes(),
@@ -125,7 +125,14 @@ async def seed_system_templates(
     await session.commit()
 
 
-def _default_file_path(settings: Settings) -> Path | None:
-    """Файл шаблона по умолчанию; None — если файл не найден."""
-    path = settings.work_program_template_path
+def _default_file_path(settings: Settings, code: str) -> Path | None:
+    """Путь к файлу по умолчанию для шаблона, который его поддерживает."""
+    from app.core.document_templates import KTP_BASE_CODE, WORK_PROGRAM_BASE_CODE
+
+    if code == WORK_PROGRAM_BASE_CODE:
+        path = settings.work_program_template_path
+    elif code == KTP_BASE_CODE:
+        path = settings.ktp_template_path
+    else:
+        return None
     return path if path.is_file() else None

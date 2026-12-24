@@ -17,6 +17,9 @@ WORK_PROGRAM_BASE_CODE = "work_program_base"
 # под загрузку и использование.
 WORK_PROGRAM_PROFESSIONAL_MODULE_CODE = "work_program_professional_module"
 
+# Базовый шаблон календарно-тематического плана (КТП).
+KTP_BASE_CODE = "ktp_base"
+
 
 @dataclass(frozen=True, slots=True)
 class TemplateDefinition:
@@ -45,5 +48,14 @@ SYSTEM_TEMPLATES: tuple[TemplateDefinition, ...] = (
         name="Шаблон рабочей программы профессионального модуля",
         description="Отдельное место для загрузки и использования шаблона "
         "рабочей программы профессионального модуля.",
+    ),
+    TemplateDefinition(
+        code=KTP_BASE_CODE,
+        group=TemplateGroup.CALENDAR_PLANS,
+        name="Базовый шаблон КТП",
+        description=(
+            "Базовый шаблон календарно-тематического плана. Используется при генерации КТП."
+        ),
+        default_file=True,
     ),
 )

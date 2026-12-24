@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   BookCopy,
+  GraduationCap,
   BookOpen,
   Briefcase,
   Building2,
@@ -94,14 +95,14 @@ const navGroups: NavGroup[] = [
       {
         to: '/work-programs',
         label: 'Рабочие программы',
-        icon: FileText,
+        icon: GraduationCap,
         permission: 'plans:read',
       },
       {
         to: '/work-programs/settings',
-        label: 'Виды и подсчет часов',
+        label: 'Часы и графы КП',
         icon: Settings2,
-        permission: 'plans:manage',
+        permission: 'plans:read',
       },
       {
         to: '/publications',
@@ -114,6 +115,23 @@ const navGroups: NavGroup[] = [
         label: 'Примерные рабочие программы',
         icon: BookCopy,
         permission: 'plans:read',
+      },
+    ],
+  },
+  {
+    label: 'КТП',
+    items: [
+      {
+        to: '/calendar-plans',
+        label: 'Календарно-тематические планы',
+        icon: FileText,
+        permission: 'plans:read',
+      },
+      {
+        to: '/calendar-plans/settings',
+        label: 'Настройки КТП',
+        icon: Settings2,
+        permission: 'plans:manage',
       },
     ],
   },

@@ -51,6 +51,13 @@ export const queryKeys = {
     [...queryKeys.practiceCompetencies, 'list', practiceId] as const,
   workPrograms: ['work-programs'] as const,
   templates: ['templates'] as const,
+
+  calendarPlans: {
+    root: ['calendar-plans'] as const,
+    list: (params?: Record<string, unknown>) => ['calendar-plans', 'list', params ?? {}] as const,
+    detail: (id: string) => ['calendar-plans', 'detail', id] as const,
+    settings: ['calendar-plans', 'settings'] as const,
+  },
   publications: ['publications'] as const,
   feedback: ['feedback'] as const,
   feedbackMine: ['feedback', 'mine'] as const,

@@ -29,9 +29,7 @@ export function isProfessionalTrainingSection(
   return (
     section.number === PROFESSIONAL_TRAINING_CODE ||
     section.group_code === PROFESSIONAL_TRAINING_CODE ||
-    (section.number !== null &&
-      PROFESSIONAL_TRAINING_SUBGROUPS.includes(section.number)) ||
-    (section.group_code !== null &&
-      PROFESSIONAL_TRAINING_SUBGROUPS.includes(section.group_code))
+    (section.number !== null && PROFESSIONAL_TRAINING_SUBGROUPS.includes(section.number)) ||
+    (section.group_code !== null && PROFESSIONAL_TRAINING_SUBGROUPS.includes(section.group_code))
   )
 }

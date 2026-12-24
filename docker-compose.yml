@@ -38,6 +38,7 @@ services:
       # символов "-" и "_": спецсимволы @ : / используются в URL и сломают DSN.
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
       WORK_PROGRAM_TEMPLATE_PATH: /app/templates/work-plan-template.docx
+      KTP_TEMPLATE_PATH: /app/templates/ktp-template.docx
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
@@ -81,6 +82,7 @@ services:
       # символов "-" и "_": спецсимволы @ : / используются в URL и сломают DSN.
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
       WORK_PROGRAM_TEMPLATE_PATH: /app/templates/work-plan-template.docx
+      KTP_TEMPLATE_PATH: /app/templates/ktp-template.docx
     depends_on:
       db:
         condition: service_healthy

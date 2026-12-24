@@ -87,6 +87,7 @@ function detail(auditoriumIds: string[] = []): WorkProgramDetail {
     responsible: [],
     competencies: [],
     discipline_total_hours: 84,
+    discipline_semester_numbers: [],
     discipline_semesters: [],
     validation_errors: [],
     generation_errors: [],

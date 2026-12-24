@@ -76,7 +76,9 @@ describe('TemplatesList', () => {
     downloadMock.mockResolvedValueOnce(content)
 
     render(<TemplatesList canManage />)
-    fireEvent.click(screen.getByRole('button', { name: 'Скачать шаблон «Базовый шаблон рабочей программы»' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Скачать шаблон «Базовый шаблон рабочей программы»' }),
+    )
 
     await waitFor(() => {
       expect(downloadMock).toHaveBeenCalledWith('base-id')
@@ -109,9 +111,7 @@ describe('TemplatesList', () => {
   it('не показывает загрузку без права plans:manage', () => {
     render(<TemplatesList canManage={false} />)
 
-    expect(
-      screen.queryByRole('button', { name: /Загрузить свою версию/ }),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Загрузить свою версию/ })).not.toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Скачать шаблон «Базовый шаблон рабочей программы»' }),
     ).toBeEnabled()

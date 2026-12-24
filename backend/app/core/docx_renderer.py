@@ -534,8 +534,9 @@ class DocxTemplateRenderer:
     def __init__(self, template: bytes) -> None:
         self._template = template
 
-    def render(self, context: Mapping[str, Any]) -> bytes:
-        with ZipFile(BytesIO(self._template)) as source:
+    def render(self, context: Mapping[str, Any], template_bytes: bytes | None = None) -> bytes:
+        source_bytes = template_bytes if template_bytes is not None else self._template
+        with ZipFile(BytesIO(source_bytes)) as source:
             parts = {name: source.read(name) for name in source.namelist()}
 
         for name, raw in list(parts.items()):

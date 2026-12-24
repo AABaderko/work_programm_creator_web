@@ -411,6 +411,7 @@ class WorkProgramRead(BaseModel):
     has_pdf: bool
     docx_file_name: str | None
     pdf_file_name: str | None
+    discipline_semester_numbers: list[int] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 
