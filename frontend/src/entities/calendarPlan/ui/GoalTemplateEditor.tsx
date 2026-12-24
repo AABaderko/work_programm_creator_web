@@ -10,12 +10,12 @@ interface GoalTemplateEditorProps {
 }
 
 const fillClass =
-  'inline-block border-b border-muted-foreground/50 bg-transparent px-0.5 pb-0.5 text-sm ' +
+  'inline-block border-b border-muted-foreground/50 bg-transparent px-0.5 pb-0.5 text-xs ' +
   'outline-none focus:border-foreground'
 
 /** Вариативный элемент: акцентный фон темы + скругление (в документе — только текст). */
 const choiceClass =
-  'inline-block appearance-none rounded-md bg-accent px-2 py-0.5 text-sm text-accent-foreground ' +
+  'inline-block appearance-none rounded-md bg-accent px-2 py-0.5 text-xs text-accent-foreground ' +
   'outline-none hover:bg-accent/80'
 
 function fillWidth(value: string): string {
@@ -128,7 +128,7 @@ export function GoalTemplateEditor({
     onChange?.({ fills: filled.fills, choices: { ...filled.choices, [id]: value } })
 
   return (
-    <div className="space-y-1 text-sm leading-6">
+    <div className="space-y-1 text-xs leading-5">
       {template.paragraphs.map((segments, paragraphIndex) => (
         <div key={paragraphIndex} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           {segments.map((segment) => (

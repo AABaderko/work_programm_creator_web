@@ -121,7 +121,9 @@ export default function CalendarPlanSettingsPage(): JSX.Element {
 
       <div className="space-y-4">
         {kinds.map((kind, index) => (
-          <div key={`${kind.code}-${index}`} className="rounded-md border p-4 space-y-3">
+          // Ключ по индексу: смена кода не должна пересоздавать карточку
+          // (иначе сбрасывается фокус ввода).
+          <div key={index} className="rounded-md border p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="text-sm font-medium">Вид занятия</div>
               <div className="flex items-center gap-3">

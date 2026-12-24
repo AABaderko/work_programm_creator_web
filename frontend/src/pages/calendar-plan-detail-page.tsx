@@ -24,6 +24,13 @@ import type {
 import { GoalTemplateEditor } from '@/entities/calendarPlan/ui/GoalTemplateEditor'
 import { cn } from '@/shared/lib/utils'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select'
+import {
   useCalendarPlanQuery,
   useCalendarPlanSettingsQuery,
   useCreateCalendarPlanLessonMutation,
@@ -90,6 +97,44 @@ interface SemesterGroup {
   usedHours: number
   sections: SectionGroup[]
   attestation: LessonRow[]
+}
+
+interface LessonSelectOption {
+  value: string
+  label: string
+}
+
+/** Выпадающий список в ячейке таблицы: показывает полный текст выбранного
+ * варианта и переносит его, если текст не вмещается. */
+function LessonSelect({
+  value,
+  options,
+  onChange,
+}: {
+  value: string
+  options: LessonSelectOption[]
+  onChange: (value: string) => void
+}): JSX.Element {
+  const safeOptions = options.filter((o) => o.value !== '')
+  const selected = safeOptions.some((o) => o.value === value) ? value : undefined
+  return (
+    <Select value={selected} onValueChange={onChange}>
+      <SelectTrigger className="h-auto min-h-8 w-full min-w-0 whitespace-normal py-1 text-xs [&>span]:min-w-0 [&>span]:flex-1 [&>span]:break-words [&>span]:text-center">
+        <SelectValue placeholder="—" />
+      </SelectTrigger>
+      <SelectContent className="max-h-72">
+        {safeOptions.map((option) => (
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            className="whitespace-normal text-xs"
+          >
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
 }
 
 function hoursUsed(rows: LessonRow[]): number {
@@ -723,13 +768,13 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                           </tr>
                           {theme.lessons.map((row, lessonIndex) => (
                             <tr key={row.id} className="border-b last:border-b-0 align-top">
-                              <td className="p-2">
+                              <td className="p-2 text-xs">
                                 {row.locked ? (
                                   <div className="text-center text-muted-foreground tabular-nums">
                                     {row.number}
                                   </div>
                                 ) : (
-                                  <div className="flex flex-col items-center gap-0.5">
+                                  <div className="flex flex-col items-center gap-0.5 text-xs">
                                     <button
                                       type="button"
                                       className="text-muted-foreground hover:text-foreground disabled:opacity-30"
@@ -762,18 +807,19 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                               <td className="p-1.5">
                                 <Textarea
                                   rows={1}
+                                  className="text-xs"
                                   value={row.themeTitle}
                                   onChange={(e) => patchLesson(row, { themeTitle: e.target.value })}
                                 />
                               </td>
-                              <td className="p-1.5">
+                              <td className="p-1.5 text-xs">
                                 {row.locked ? (
                                   <div className="px-1 text-center tabular-nums">{row.hours}</div>
                                 ) : (
                                   <Input
                                     type="number"
                                     min={0}
-                                    className="w-16"
+                                    className="w-full min-w-0 px-1.5 text-xs"
                                     value={row.hours}
                                     onChange={(e) =>
                                       patchLesson(row, { hours: Number(e.target.value) })
@@ -788,7 +834,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                                     kind?.lesson_types.find((t) => t.name === row.lessonType) ??
                                     kind?.lesson_types[0]
                                   const template = typeConfig?.goal_template ?? null
-                                  if (!template || row.locked) return null
+                                  if (!template) return null
                                   return (
                                     <GoalTemplateEditor
                                       template={template}
@@ -800,60 +846,56 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                                   )
                                 })()}
                               </td>
-                              <td className="p-1.5 text-xs text-muted-foreground">
+                              <td className="p-1.5 text-muted-foreground">
                                 {(() => {
                                   const kind = kindMap.get(row.lessonKind)
                                   const types = kind?.lesson_types ?? []
-                                  if (row.locked || types.length <= 1) {
-                                    return row.lessonType || types[0]?.name || '—'
+                                  if (types.length <= 1) {
+                                    return (
+                                      <div className="w-full text-center text-xs">
+                                        {row.lessonType || types[0]?.name || '—'}
+                                      </div>
+                                    )
                                   }
                                   return (
-                                    <select
-                                      className="h-8 w-full rounded-md border bg-background px-1.5 text-xs"
+                                    <LessonSelect
                                       value={
                                         types.some((t) => t.name === row.lessonType)
                                           ? row.lessonType
                                           : (types[0]?.name ?? '')
                                       }
-                                      onChange={(e) => onTypeChange(row, e.target.value)}
-                                    >
-                                      {types.map((t) => (
-                                        <option key={t.name} value={t.name}>
-                                          {t.name}
-                                        </option>
-                                      ))}
-                                    </select>
+                                      options={types.map((t) => ({
+                                        value: t.name,
+                                        label: t.name,
+                                      }))}
+                                      onChange={(value) => onTypeChange(row, value)}
+                                    />
                                   )
                                 })()}
                               </td>
                               <td className="p-1.5">
                                 {row.locked ? (
-                                  <div className="text-xs font-medium">
+                                  <div className="w-full text-center text-xs font-medium">
                                     {kindMap.get(row.lessonKind)?.name ?? row.lessonKind}
                                   </div>
                                 ) : (
-                                  <select
-                                    className="h-8 w-full rounded-md border bg-background px-1.5 text-xs"
+                                  <LessonSelect
                                     value={row.lessonKind}
-                                    onChange={(e) => onKindChange(row, e.target.value)}
-                                  >
-                                    {kinds
+                                    options={kinds
                                       .filter(
                                         (k) =>
                                           row.availableKinds.includes(k.code) ||
                                           k.code === row.lessonKind,
                                       )
-                                      .map((k) => (
-                                        <option key={k.code} value={k.code}>
-                                          {k.name}
-                                        </option>
-                                      ))}
-                                  </select>
+                                      .map((k) => ({ value: k.code, label: k.name }))}
+                                    onChange={(value) => onKindChange(row, value)}
+                                  />
                                 )}
                               </td>
                               <td className="p-1.5">
                                 <Textarea
                                   rows={1}
+                                  className="text-xs"
                                   value={row.homework}
                                   onChange={(e) => patchLesson(row, { homework: e.target.value })}
                                 />
@@ -908,29 +950,69 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                         <td colSpan={8} className="p-2 text-sm font-semibold">
                           Промежуточная аттестация
                           <span className="ml-2 text-xs font-normal text-muted-foreground">
-                            (занятия задаются учебным планом, редактируется только название)
+                            (занятия задаются учебным планом; редактируются название, тип и цель)
                           </span>
                         </td>
                       </tr>
                       {sem.attestation.map((row) => (
                         <tr key={row.id} className="border-b last:border-b-0 align-top">
-                          <td className="p-2 text-center text-muted-foreground tabular-nums">
+                          <td className="p-2 text-xs text-muted-foreground tabular-nums">
                             {row.number}
                           </td>
                           <td className="p-1.5">
                             <Textarea
                               rows={1}
+                              className="text-xs"
                               value={row.themeTitle}
                               onChange={(e) => patchLesson(row, { themeTitle: e.target.value })}
                             />
                           </td>
-                          <td className="p-1.5 text-center tabular-nums">{row.hours}</td>
-                          <td className="p-1.5" />
-                          <td className="p-1.5 text-xs text-muted-foreground">
-                            {row.lessonType || '—'}
+                          <td className="p-1.5 text-center text-xs tabular-nums">{row.hours}</td>
+                          <td className="p-1.5">
+                            {(() => {
+                              const kind = kindMap.get(row.lessonKind)
+                              const typeConfig =
+                                kind?.lesson_types.find((t) => t.name === row.lessonType) ??
+                                kind?.lesson_types[0]
+                              const template = typeConfig?.goal_template ?? null
+                              if (!template) return null
+                              return (
+                                <GoalTemplateEditor
+                                  template={template}
+                                  data={row.goalData}
+                                  onChange={(next) => patchLesson(row, { goalData: next })}
+                                />
+                              )
+                            })()}
                           </td>
-                          <td className="p-1.5 text-xs font-medium">
-                            {kindMap.get(row.lessonKind)?.name ?? row.lessonKind}
+                          <td className="p-1.5 text-muted-foreground">
+                            {(() => {
+                              const kind = kindMap.get(row.lessonKind)
+                              const types = kind?.lesson_types ?? []
+                              if (types.length <= 1) {
+                                return (
+                                  <div className="w-full text-center text-xs">
+                                    {row.lessonType || types[0]?.name || '—'}
+                                  </div>
+                                )
+                              }
+                              return (
+                                <LessonSelect
+                                  value={
+                                    types.some((t) => t.name === row.lessonType)
+                                      ? row.lessonType
+                                      : (types[0]?.name ?? '')
+                                  }
+                                  options={types.map((t) => ({ value: t.name, label: t.name }))}
+                                  onChange={(value) => onTypeChange(row, value)}
+                                />
+                              )
+                            })()}
+                          </td>
+                          <td className="p-1.5">
+                            <div className="w-full text-center text-xs font-medium">
+                              {kindMap.get(row.lessonKind)?.name ?? row.lessonKind}
+                            </div>
                           </td>
                           <td className="p-1.5"></td>
                           <td className="p-1.5"></td>

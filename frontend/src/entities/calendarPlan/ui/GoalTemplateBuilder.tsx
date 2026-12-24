@@ -170,7 +170,7 @@ function SegmentEditor({
     return (
       <span className="inline-flex items-center gap-0.5">
         <span
-          className="inline-block border-b border-muted-foreground/60 px-2 text-sm"
+          className="inline-block h-7 border-b border-muted-foreground/60 px-2 text-sm"
           style={{ width: '6ch' }}
           title="Поле для заполнения"
         />
@@ -214,7 +214,7 @@ function ChoiceEditor({
         onChange={(e) => setRaw(e.target.value)}
         onBlur={commit}
         style={{ width: `${Math.max(10, raw.length + 2)}ch` }}
-        className="rounded-md bg-accent px-2 py-0.5 text-sm text-accent-foreground outline-none"
+        className="h-7 rounded-md bg-accent px-2 text-sm text-accent-foreground outline-none"
         title="Варианты через запятую (в документе отображается только выбранный)"
         aria-label="Варианты выбора"
       />

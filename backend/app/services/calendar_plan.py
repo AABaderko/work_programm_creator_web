@@ -56,6 +56,9 @@ from app.services.work_program import _ordered_entries, _ordered_sections, _orde
 
 CREDIT_CONTROL_TYPE: int = 2  # Зачет (CONTROL_TYPES в plan_constants).
 
+# Системные виды занятия: назначаются по типу контроля РП, пользователем не выбираются.
+ATTESTATION_KIND_CODES: tuple[str, ...] = ("diff_credit", "credit")
+
 DOCX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PDF_CONTENT_TYPE = "application/pdf"
 
@@ -169,14 +172,19 @@ class CalendarPlanService:
     # ------------------------------------------------------------------ kinds
 
     async def _get_settings_kinds(self) -> list[dict[str, Any]]:
-        """Виды занятий из настроек + недостающие дефолтные (например, зачеты)."""
+        """Виды занятий из настроек пользователя.
+
+        Пользователь может свободно добавлять и удалять виды. Автоматически
+        восстанавливаются только системные виды аттестации: они не выбираются
+        вручную, а назначаются по типу контроля из рабочей программы.
+        """
         settings = await self._repo.get_settings()
         if settings is None or not settings.lesson_kinds:
             return _default_kinds()
         normalized = _normalize_lesson_kinds(settings.lesson_kinds)
         existing = {k["code"] for k in normalized}
         for kind in _default_kinds():
-            if kind["code"] not in existing:
+            if kind["code"] in ATTESTATION_KIND_CODES and kind["code"] not in existing:
                 normalized.append(kind)
         return normalized
 
@@ -192,6 +200,14 @@ class CalendarPlanService:
             label = self._ENTRY_KIND_LABELS.get(entry_kind, entry_kind)
             totals[label] = totals.get(label, 0) + int(hours)
         return " · ".join(f"{label} {hours} ч" for label, hours in totals.items())
+
+    def _resolved_type_name(self, lesson: CalendarPlanLesson, kind: dict[str, Any] | None) -> str:
+        """Тип занятия: сохранённый, если ещё есть в настройках вида, иначе первый."""
+        types = (kind or {}).get("lesson_types") or []
+        for item in types:
+            if isinstance(item, dict) and str(item.get("name", "")) == lesson.lesson_type:
+                return lesson.lesson_type
+        return self._default_type_name(kind)
 
     def _type_config(
         self, kind: dict[str, Any] | None, type_name: str | None
@@ -317,7 +333,11 @@ class CalendarPlanService:
         return holders[0].doc_name if holders else None
 
     def _rp_title_values(self, wp: WorkProgram) -> dict[str, str]:
-        """Значения титульных полей, наследуемые от рабочей программы."""
+        """Значения титульных полей, наследуемые от рабочей программы.
+
+        Составитель — полное ФИО автора; подписи зам. директора и
+        председателя ЦМК — `doc_name` («И.О. Фамилия»), как в документах РП.
+        """
         author = wp.created_by
         cmk_chair = author.cmk.chair if author is not None and author.cmk else None
         plan = wp.plan
@@ -550,7 +570,7 @@ class CalendarPlanService:
                     lesson_number=lesson.lesson_number,
                     theme_title=lesson.theme_title,
                     hours=lesson.hours,
-                    lesson_type=lesson.lesson_type or self._default_type_name(kind),
+                    lesson_type=self._resolved_type_name(lesson, kind),
                     lesson_kind=lesson.lesson_kind,
                     goal=self._goal_text(lesson, kind) or None,
                     goal_data=lesson.goal_data,
@@ -591,17 +611,29 @@ class CalendarPlanService:
             linked_cmk_chair_name=rp["cmk_chair_name"],
         )
 
-    def _theme_available_kinds(
-        self, plan: CalendarPlan, wp: WorkProgram, kinds: dict[str, dict[str, Any]]
-    ) -> dict[uuid.UUID, list[str]]:
-        """Виды занятий, доступные для темы: часы вида в РП минус выставленные."""
-        order = (
+    def _hour_sources_order(self, kinds: dict[str, dict[str, Any]]) -> list[str]:
+        """Порядок источников часов: канонический сначала, затем остальные из настроек."""
+        known = (
             "lecture_hours",
             "practice_hours",
             "lab_hours",
             "course_project_hours",
             "self_study_hours",
+            "consultation_hours",
+            "seminar_hours",
+            "individual_hours",
         )
+        present = {str(s) for k in kinds.values() for s in (k.get("hour_sources") or [])}
+        return [s for s in known if s in present] + sorted(present - set(known))
+
+    def _theme_available_kinds(
+        self, plan: CalendarPlan, wp: WorkProgram, kinds: dict[str, dict[str, Any]]
+    ) -> dict[uuid.UUID, list[str]]:
+        """Виды занятий, доступные для темы: часы вида в РП минус выставленные.
+
+        Доступны все виды, у которых отмечен источник часов с остатком
+        (например, «Семинар» может проводиться за часы лекций).
+        """
         result: dict[uuid.UUID, list[str]] = {}
         theme_plan: dict[uuid.UUID, dict[str, int]] = defaultdict(lambda: defaultdict(int))
         for section in _ordered_sections(wp):
@@ -619,21 +651,29 @@ class CalendarPlanService:
         for section in _ordered_sections(wp):
             for theme in section.themes:
                 available: list[str] = []
-                for source in order:
+                for source in self._hour_sources_order(kinds):
                     remaining = theme_plan[theme.id].get(source, 0) - used[theme.id].get(source, 0)
                     if remaining <= 0:
                         continue
-                    kind = next(
-                        (k for k in kinds.values() if source in (k.get("hour_sources") or [])),
-                        None,
-                    )
-                    if kind is not None:
-                        available.append(str(kind["code"]))
+                    for kind in kinds.values():
+                        if source not in (kind.get("hour_sources") or []):
+                            continue
+                        code = str(kind["code"])
+                        if code not in available:
+                            available.append(code)
                 result[theme.id] = available
         return result
 
-    async def _refresh_title_from_work_program(self, plan: CalendarPlan) -> None:
-        """Синхронизировать неизменённые пользователем поля с рабочей программой."""
+    async def _refresh_title_from_work_program(
+        self, plan: CalendarPlan, *, sync_signatures: bool = False
+    ) -> None:
+        """Синхронизировать служебные данные КТП с рабочей программой.
+
+        Подписи (составитель, зам. директора, председатель ЦМК) заморожены на
+        момент создания: обновляются только явно — кнопкой «Обновить» (сбросом
+        к связанному значению), иначе при изменении источников в РП значение
+        молча менялось бы и пользователь не видел разницу.
+        """
         wp = await self._get_work_program(plan.work_program_id)
         rp = self._rp_title_values(wp)
         plan.discipline_code = rp["discipline_code"] or None
@@ -643,12 +683,13 @@ class CalendarPlanService:
         plan.specialty_title = rp["specialty_title"] or None
         plan.group_name = wp.group_name
         plan.academic_year = f"{wp.year_begin}-{wp.year_begin + 1}" if wp.year_begin else None
-        if not plan.teacher_overridden:
-            plan.teacher_name = rp["teacher_name"]
-        if not plan.cmk_overridden:
-            plan.cmk_chair_name = rp["cmk_chair_name"]
-        if not plan.deputy_overridden:
-            plan.deputy_director_name = await self._deputy_director_doc_name()
+        if sync_signatures:
+            if not plan.teacher_overridden:
+                plan.teacher_name = rp["teacher_name"]
+            if not plan.cmk_overridden:
+                plan.cmk_chair_name = rp["cmk_chair_name"]
+            if not plan.deputy_overridden:
+                plan.deputy_director_name = await self._deputy_director_doc_name()
 
         # Для уроков, созданных до миграции 0043, восстановить семестр из РП.
         semester_by_theme: dict[uuid.UUID, int] = {}
@@ -1097,9 +1138,11 @@ class CalendarPlanService:
         hours = payload.hours
         kind_code = payload.lesson_kind
         if not kind_code:
-            # Вид занятия — по доступным часам темы (порядок: лекции,
-            # практика, лабораторные, курсовой проект, самостоятельная работа).
-            kind_code, hours = self._pick_available_kind(wp, plan, theme_id, ordered, kinds)
+            # Вид занятия — по доступным часам темы (порядок источников — как в настройках).
+            kind_code, remaining = self._pick_available_kind(wp, plan, theme_id, ordered, kinds)
+            # Указанные в запросе часы не перебиваем остатком темы.
+            if not hours:
+                hours = remaining
         lesson = CalendarPlanLesson(
             position=0,
             lesson_number=0,
@@ -1131,14 +1174,7 @@ class CalendarPlanService:
         ordered: list[CalendarPlanLesson],
         kinds: dict[str, dict[str, Any]],
     ) -> tuple[str, int]:
-        """Вид занятия по остатку часов темы (порядок: лекции, практика, лаб., КП, самост.)."""
-        order = (
-            "lecture_hours",
-            "practice_hours",
-            "lab_hours",
-            "course_project_hours",
-            "self_study_hours",
-        )
+        """Вид занятия по остатку часов темы (порядок источников — как в настройках)."""
         theme_plan: dict[str, int] = defaultdict(int)
         theme = next((t for s in _ordered_sections(wp) for t in s.themes if t.id == theme_id), None)
         if theme is not None:
@@ -1152,7 +1188,7 @@ class CalendarPlanService:
                 continue
             for source in sources_map.get(lesson.id, set()):
                 used[source] += lesson.hours
-        for source in order:
+        for source in self._hour_sources_order(kinds):
             remaining = theme_plan.get(source, 0) - used.get(source, 0)
             if remaining <= 0:
                 continue
@@ -1362,6 +1398,9 @@ class CalendarPlanService:
             plan.deputy_overridden = False
         if payload.reset_cmk:
             plan.cmk_overridden = False
+        if payload.reset_teacher or payload.reset_deputy or payload.reset_cmk:
+            # Кнопка «Обновить»: вернуть значение по связи из рабочей программы.
+            await self._refresh_title_from_work_program(plan, sync_signatures=True)
         if "teacher_name" in fields and not payload.reset_teacher:
             plan.teacher_name = payload.teacher_name
             plan.teacher_overridden = True
@@ -1710,7 +1749,7 @@ class CalendarPlanService:
                     "col2": lesson.theme_title.strip(),
                     "col3": str(lesson.hours),
                     "col4": self._goal_text(lesson, kind),
-                    "col5": lesson.lesson_type or self._default_type_name(kind),
+                    "col5": self._resolved_type_name(lesson, kind),
                     "col6": self._kind_display_name(lesson, kind),
                     "col7": lesson.homework or "",
                 }
