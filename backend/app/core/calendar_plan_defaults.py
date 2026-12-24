@@ -2,77 +2,89 @@
 
 from __future__ import annotations
 
+# Шаблон цели «Теоретическое занятие» (Лекция): «Сформировать/Изучить знания … и умения …».
+# «Сформировать/Изучить» — выбор варианта (в тексте отображается только один),
+# многоточия — места для заполнения пользователем.
+LECTURE_GOAL_TEMPLATE: dict[str, object] = {
+    "paragraphs": [
+        [
+            {"id": "goal_choice", "type": "choice", "options": ["Сформировать", "Изучить"]},
+            {"id": "goal_txt1", "type": "text", "text": " знания "},
+            {"id": "goal_fill1", "type": "fill"},
+            {"id": "goal_txt2", "type": "text", "text": " и умения "},
+            {"id": "goal_fill2", "type": "fill"},
+        ]
+    ]
+}
+
+
+def _type(name: str, goal_template: dict[str, object] | None = None) -> dict[str, object]:
+    return {"name": name, "goal_template": goal_template}
+
+
 DEFAULT_LESSON_KINDS: list[dict[str, object]] = [
     {
         "code": "lecture",
         "name": "Лекция",
-        "lesson_type": "Теоретическое занятие",
         "hour_sources": ["lecture_hours"],
         "numbered": False,
-        "goal_template": "Изучение темы: {{topic}}. {{fill}}",
+        "lesson_types": [_type("Теоретическое занятие", LECTURE_GOAL_TEMPLATE)],
         "enabled": True,
     },
     {
         "code": "practice",
         "name": "Практическая работа",
-        "lesson_type": "Практическое занятие",
         "hour_sources": ["practice_hours"],
         "numbered": True,
-        "goal_template": "Выполнение практического задания по теме: {{topic}}. {{fill}}",
+        "lesson_types": [_type("Практическое занятие")],
         "enabled": True,
     },
     {
         "code": "lab",
         "name": "Лабораторная работа",
-        "lesson_type": "Лабораторное занятие",
         "hour_sources": ["lab_hours"],
         "numbered": True,
-        "goal_template": "Выполнение лабораторного задания по теме: {{topic}}. {{fill}}",
+        "lesson_types": [_type("Лабораторное занятие")],
         "enabled": True,
     },
     {
         "code": "self_study",
         "name": "Самостоятельная работа",
-        "lesson_type": "Самостоятельная работа",
         "hour_sources": ["self_study_hours"],
         "numbered": False,
-        "goal_template": "Самостоятельная работа/повторение материала по теме: {{topic}}. {{fill}}",
+        "lesson_types": [_type("Самостоятельная работа")],
         "enabled": True,
     },
     {
         "code": "consultation",
         "name": "Консультация",
-        "lesson_type": "Консультация",
         "hour_sources": ["consultation_hours"],
         "numbered": False,
-        "goal_template": "Организационная консультация по теме: {{topic}}. {{fill}}",
+        "lesson_types": [_type("Консультация")],
         "enabled": True,
     },
     {
         "code": "course_project",
         "name": "Курсовой проект",
-        "lesson_type": "Занятие по курсовому проектированию",
         "hour_sources": ["course_project_hours"],
         "numbered": True,
-        "goal_template": "Выполнение этапа курсового проекта по теме: {{topic}}. {{fill}}",
+        "lesson_types": [_type("Занятие по курсовому проектированию")],
         "enabled": True,
     },
     {
         "code": "diff_credit",
         "name": "Дифференцированный зачет",
-        "lesson_type": "Промежуточная аттестация",
         "hour_sources": [],
         "numbered": False,
-        "goal_template": "",
+        "lesson_types": [_type("Промежуточная аттестация")],
         "enabled": True,
     },
     {
         "code": "credit",
         "name": "Зачет",
-        "lesson_type": "Промежуточная аттестация",
         "hour_sources": [],
         "numbered": False,
-        "goal_template": "",
+        "lesson_types": [_type("Промежуточная аттестация")],
         "enabled": True,
     },
 ]

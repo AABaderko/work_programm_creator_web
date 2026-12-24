@@ -17,9 +17,11 @@ import { getErrorMessage } from '@/api/errors'
 import { calendarPlansApi } from '@/entities/calendarPlan/api'
 import type {
   CalendarPlanDetail,
+  GoalData,
   HoursTableRow,
   LessonPartialPayload,
 } from '@/entities/calendarPlan/types'
+import { GoalTemplateEditor } from '@/entities/calendarPlan/ui/GoalTemplateEditor'
 import { cn } from '@/shared/lib/utils'
 import {
   useCalendarPlanQuery,
@@ -50,7 +52,7 @@ interface LessonRow {
   number: number
   themeTitle: string
   hours: number
-  goal: string
+  goalData: GoalData | null
   lessonType: string
   lessonKind: string
   homework: string
@@ -103,7 +105,7 @@ function buildGroups(detail: CalendarPlanDetail): SemesterGroup[] {
       number: lesson.lesson_number,
       themeTitle: lesson.theme_title,
       hours: lesson.hours,
-      goal: lesson.goal ?? '',
+      goalData: lesson.goal_data,
       lessonType: lesson.lesson_type,
       lessonKind: lesson.lesson_kind,
       homework: lesson.homework ?? '',
@@ -245,9 +247,10 @@ export default function CalendarPlanDetailPage(): JSX.Element {
     saveLessonDebounced(row.id, {
       theme_title: patch.themeTitle,
       hours: patch.hours,
-      goal: patch.goal,
-      homework: patch.homework,
       lesson_kind: patch.lessonKind,
+      lesson_type: patch.lessonType,
+      goal_data: patch.goalData,
+      homework: patch.homework,
     })
   }
 
@@ -255,8 +258,13 @@ export default function CalendarPlanDetailPage(): JSX.Element {
     const kind = kindMap.get(code)
     patchLesson(row, {
       lessonKind: code,
-      lessonType: kind?.lesson_type ?? '',
+      lessonType: kind?.lesson_types[0]?.name ?? '',
+      goalData: null,
     })
+  }
+
+  const onTypeChange = (row: LessonRow, typeName: string) => {
+    patchLesson(row, { lessonType: typeName, goalData: null })
   }
 
   const onError = (error: unknown, fallback: string) => {
@@ -774,14 +782,49 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                                 )}
                               </td>
                               <td className="p-1.5">
-                                <Textarea
-                                  rows={1}
-                                  value={row.goal}
-                                  onChange={(e) => patchLesson(row, { goal: e.target.value })}
-                                />
+                                {(() => {
+                                  const kind = kindMap.get(row.lessonKind)
+                                  const typeConfig =
+                                    kind?.lesson_types.find((t) => t.name === row.lessonType) ??
+                                    kind?.lesson_types[0]
+                                  const template = typeConfig?.goal_template ?? null
+                                  if (!template || row.locked) return null
+                                  return (
+                                    <GoalTemplateEditor
+                                      template={template}
+                                      data={row.goalData}
+                                      onChange={(next) =>
+                                        patchLesson(row, { goalData: next })
+                                      }
+                                    />
+                                  )
+                                })()}
                               </td>
                               <td className="p-1.5 text-xs text-muted-foreground">
-                                {row.lessonType || '—'}
+                                {(() => {
+                                  const kind = kindMap.get(row.lessonKind)
+                                  const types = kind?.lesson_types ?? []
+                                  if (row.locked || types.length <= 1) {
+                                    return row.lessonType || types[0]?.name || '—'
+                                  }
+                                  return (
+                                    <select
+                                      className="h-8 w-full rounded-md border bg-background px-1.5 text-xs"
+                                      value={
+                                        types.some((t) => t.name === row.lessonType)
+                                          ? row.lessonType
+                                          : (types[0]?.name ?? '')
+                                      }
+                                      onChange={(e) => onTypeChange(row, e.target.value)}
+                                    >
+                                      {types.map((t) => (
+                                        <option key={t.name} value={t.name}>
+                                          {t.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  )
+                                })()}
                               </td>
                               <td className="p-1.5">
                                 {row.locked ? (
@@ -865,7 +908,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                         <td colSpan={8} className="p-2 text-sm font-semibold">
                           Промежуточная аттестация
                           <span className="ml-2 text-xs font-normal text-muted-foreground">
-                            (занятия задаются учебным планом, редактируется только название и цель)
+                            (занятия задаются учебным планом, редактируется только название)
                           </span>
                         </td>
                       </tr>
@@ -882,13 +925,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                             />
                           </td>
                           <td className="p-1.5 text-center tabular-nums">{row.hours}</td>
-                          <td className="p-1.5">
-                            <Textarea
-                              rows={1}
-                              value={row.goal}
-                              onChange={(e) => patchLesson(row, { goal: e.target.value })}
-                            />
-                          </td>
+                          <td className="p-1.5" />
                           <td className="p-1.5 text-xs text-muted-foreground">
                             {row.lessonType || '—'}
                           </td>

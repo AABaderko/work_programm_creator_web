@@ -2985,6 +2985,36 @@ export interface components {
             /** Count */
             count: number;
         };
+        /**
+         * GoalSegment
+         * @description Сегмент шаблона цели: статический текст, поле заполнения или выбор варианта.
+         */
+        GoalSegment: {
+            /** Id */
+            id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "text" | "fill" | "choice";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Options */
+            options?: string[];
+        };
+        /**
+         * GoalTemplate
+         * @description Шаблон цели: базовый текст (редактируется в настройках) с местами для заполнения.
+         *
+         *     Абзацев может быть несколько; в каждом — последовательность сегментов.
+         */
+        GoalTemplate: {
+            /** Paragraphs */
+            paragraphs: components["schemas"]["GoalSegment"][][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3115,25 +3145,27 @@ export interface components {
              * @default
              */
             lesson_kind: string;
-            /** Goal */
-            goal?: string | null;
+            /**
+             * Lesson Type
+             * @default
+             */
+            lesson_type: string;
+            /** Goal Data */
+            goal_data?: {
+                [key: string]: unknown;
+            } | null;
             /** Homework */
             homework?: string | null;
         };
         /**
          * LessonKindConfig
-         * @description Конфигурация вида занятия КТП.
+         * @description Конфигурация вида занятия КТП: один и более типов занятий.
          */
         LessonKindConfig: {
             /** Code */
             code: string;
             /** Name */
             name: string;
-            /**
-             * Lesson Type
-             * @default
-             */
-            lesson_type: string;
             /** Hour Sources */
             hour_sources?: string[];
             /**
@@ -3141,11 +3173,8 @@ export interface components {
              * @default false
              */
             numbered: boolean;
-            /**
-             * Goal Template
-             * @default
-             */
-            goal_template: string;
+            /** Lesson Types */
+            lesson_types: components["schemas"]["LessonTypeConfig"][];
             /**
              * Enabled
              * @default true
@@ -3174,8 +3203,12 @@ export interface components {
             hours?: number | null;
             /** Lesson Kind */
             lesson_kind?: string | null;
-            /** Goal */
-            goal?: string | null;
+            /** Lesson Type */
+            lesson_type?: string | null;
+            /** Goal Data */
+            goal_data?: {
+                [key: string]: unknown;
+            } | null;
             /** Homework */
             homework?: string | null;
         };
@@ -3210,6 +3243,10 @@ export interface components {
             semester?: number | null;
             /** Work Number */
             work_number?: number | null;
+            /** Goal Data */
+            goal_data?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Is Locked
              * @default false
@@ -3238,6 +3275,15 @@ export interface components {
             /** Hours */
             hours: number;
         };
+        /**
+         * LessonTypeConfig
+         * @description Тип занятия внутри вида: название + свой шаблон цели.
+         */
+        LessonTypeConfig: {
+            /** Name */
+            name: string;
+            goal_template?: components["schemas"]["GoalTemplate"] | null;
+        };
         /** LessonWrite */
         LessonWrite: {
             /**
@@ -3255,8 +3301,15 @@ export interface components {
              * @default
              */
             lesson_kind: string;
-            /** Goal */
-            goal?: string | null;
+            /**
+             * Lesson Type
+             * @default
+             */
+            lesson_type: string;
+            /** Goal Data */
+            goal_data?: {
+                [key: string]: unknown;
+            } | null;
             /** Homework */
             homework?: string | null;
             /** Source Theme Id */

@@ -1,10 +1,30 @@
+export interface GoalSegment {
+  id: string
+  type: 'text' | 'fill' | 'choice'
+  text?: string
+  options?: string[]
+}
+
+export interface GoalTemplate {
+  paragraphs: GoalSegment[][]
+}
+
+export interface GoalData {
+  fills: Record<string, string>
+  choices: Record<string, string>
+}
+
+export interface LessonTypeConfig {
+  name: string
+  goal_template: GoalTemplate | null
+}
+
 export interface LessonKindConfig {
   code: string
   name: string
-  lesson_type: string
   hour_sources: string[]
   numbered: boolean
-  goal_template: string
+  lesson_types: LessonTypeConfig[]
   enabled: boolean
 }
 
@@ -27,6 +47,7 @@ export interface CalendarPlanLesson {
   source_entry_id: string | null
   semester: number | null
   work_number: number | null
+  goal_data: GoalData | null
   is_locked: boolean
   rp_section_title: string | null
   rp_section_number: number | null
@@ -104,7 +125,8 @@ export interface LessonWritePayload {
   theme_title: string
   hours: number
   lesson_kind: string
-  goal?: string | null
+  lesson_type?: string
+  goal_data?: GoalData | null
   homework?: string | null
   source_theme_id?: string | null
   source_entry_id?: string | null
@@ -114,7 +136,8 @@ export interface LessonPartialPayload {
   theme_title?: string
   hours?: number
   lesson_kind?: string
-  goal?: string | null
+  lesson_type?: string
+  goal_data?: GoalData | null
   homework?: string | null
 }
 
@@ -123,7 +146,8 @@ export interface LessonCreatePayload {
   theme_title?: string
   hours?: number
   lesson_kind?: string
-  goal?: string | null
+  lesson_type?: string
+  goal_data?: GoalData | null
   homework?: string | null
 }
 

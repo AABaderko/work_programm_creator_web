@@ -4,20 +4,44 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class GoalSegment(BaseModel):
+    """Сегмент шаблона цели: статический текст, поле заполнения или выбор варианта."""
+
+    id: str = Field(min_length=1, max_length=50)
+    type: Literal["text", "fill", "choice"]
+    text: str = Field(default="", max_length=1000)
+    options: list[str] = Field(default_factory=list, max_length=10)
+
+
+class GoalTemplate(BaseModel):
+    """Шаблон цели: базовый текст (редактируется в настройках) с местами для заполнения.
+
+    Абзацев может быть несколько; в каждом — последовательность сегментов.
+    """
+
+    paragraphs: list[list[GoalSegment]] = Field(min_length=1, max_length=20)
+
+
+class LessonTypeConfig(BaseModel):
+    """Тип занятия внутри вида: название + свой шаблон цели."""
+
+    name: str = Field(min_length=1, max_length=100)
+    goal_template: GoalTemplate | None = None
+
+
 class LessonKindConfig(BaseModel):
-    """Конфигурация вида занятия КТП."""
+    """Конфигурация вида занятия КТП: один и более типов занятий."""
 
     code: str = Field(min_length=1, max_length=100)
     name: str = Field(min_length=1, max_length=200)
-    lesson_type: str = Field(default="", max_length=100)
     hour_sources: list[str] = Field(default_factory=list)
     numbered: bool = False
-    goal_template: str = Field(default="", max_length=2000)
+    lesson_types: list[LessonTypeConfig] = Field(min_length=1, max_length=20)
     enabled: bool = True
 
 
@@ -36,7 +60,8 @@ class LessonWrite(BaseModel):
     theme_title: str = Field(default="", max_length=1000)
     hours: int = Field(default=0, ge=0)
     lesson_kind: str = Field(default="", max_length=100)
-    goal: str | None = Field(default=None, max_length=5000)
+    lesson_type: str = Field(default="", max_length=100)
+    goal_data: dict[str, Any] | None = None
     homework: str | None = Field(default=None, max_length=5000)
     source_theme_id: uuid.UUID | None = None
     source_entry_id: uuid.UUID | None = None
@@ -48,7 +73,8 @@ class LessonPartialUpdate(BaseModel):
     theme_title: str | None = Field(default=None, max_length=1000)
     hours: int | None = Field(default=None, ge=0, le=1000)
     lesson_kind: str | None = Field(default=None, max_length=100)
-    goal: str | None = Field(default=None, max_length=5000)
+    lesson_type: str | None = Field(default=None, max_length=100)
+    goal_data: dict[str, Any] | None = None
     homework: str | None = Field(default=None, max_length=5000)
 
 
@@ -66,6 +92,7 @@ class LessonRead(BaseModel):
     source_entry_id: uuid.UUID | None
     semester: int | None = None
     work_number: int | None = None
+    goal_data: dict[str, Any] | None = None
     is_locked: bool = False
     rp_section_title: str | None = None
     rp_section_number: int | None = None
@@ -83,7 +110,8 @@ class LessonCreatePayload(BaseModel):
     theme_title: str = Field(default="", max_length=1000)
     hours: int = Field(default=1, ge=0, le=1000)
     lesson_kind: str = Field(default="", max_length=100)
-    goal: str | None = Field(default=None, max_length=5000)
+    lesson_type: str = Field(default="", max_length=100)
+    goal_data: dict[str, Any] | None = None
     homework: str | None = Field(default=None, max_length=5000)
 
 

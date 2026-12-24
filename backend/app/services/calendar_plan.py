@@ -7,6 +7,7 @@ from collections import defaultdict
 from typing import Any, ClassVar
 
 from fastapi import HTTPException, status
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -38,6 +39,7 @@ from app.schemas.calendar_plan import (
     CalendarPlanRead,
     CalendarPlanSettingsRead,
     CalendarPlanUpdate,
+    GoalTemplate,
     HoursTableCell,
     HoursTableRow,
     LessonCreatePayload,
@@ -76,6 +78,51 @@ def _course_for_semester(semester: int) -> int:
     return (max(1, semester) + 1) // 2
 
 
+def _normalize_goal_template(raw: Any) -> dict[str, Any] | None:
+    """Шаблон цели: новая структура или None (старые строковые шаблоны не поддерживаются)."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        return GoalTemplate.model_validate(raw).model_dump()
+    except ValidationError:
+        return None
+
+
+def _normalize_type(raw: Any, fallback_name: str) -> dict[str, Any] | None:
+    """Тип занятия: название + свой шаблон цели (None — шаблона нет)."""
+    if isinstance(raw, dict):
+        name = str(raw.get("name", "")).strip()
+        if not name:
+            return None
+        return {"name": name, "goal_template": _normalize_goal_template(raw.get("goal_template"))}
+    if isinstance(raw, str) and raw.strip():
+        return {"name": raw.strip(), "goal_template": None}
+    if fallback_name:
+        return {"name": fallback_name, "goal_template": None}
+    return None
+
+
+def _normalize_lesson_types(item: dict[str, Any]) -> list[dict[str, Any]]:
+    """Типы вида занятия: минимум один; легаси lesson_type/goal_template -> первый тип."""
+    raw_types = item.get("lesson_types")
+    types: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    legacy_name = str(item.get("lesson_type", "")).strip()
+    fallback = legacy_name or "Основной тип"
+    if isinstance(raw_types, list):
+        for raw in raw_types:
+            normalized = _normalize_type(raw, fallback if not types else "")
+            if normalized is None or normalized["name"] in seen:
+                continue
+            seen.add(str(normalized["name"]))
+            types.append(normalized)
+    if not types:
+        # Легаси: единственный тип из поля lesson_type; шаблон цели вида — ему.
+        legacy_template = _normalize_goal_template(item.get("goal_template"))
+        types = [{"name": fallback, "goal_template": legacy_template}]
+    return types
+
+
 def _normalize_lesson_kinds(kinds: list[dict[str, Any]]) -> list[dict[str, Any]]:
     normalized: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -89,12 +136,11 @@ def _normalize_lesson_kinds(kinds: list[dict[str, Any]]) -> list[dict[str, Any]]
             {
                 "code": code,
                 "name": name,
-                "lesson_type": str(item.get("lesson_type", "")).strip(),
                 "hour_sources": [
                     str(x).strip() for x in (item.get("hour_sources") or []) if str(x).strip()
                 ],
                 "numbered": bool(item.get("numbered", False)),
-                "goal_template": str(item.get("goal_template", "")),
+                "lesson_types": _normalize_lesson_types(item),
                 "enabled": bool(item.get("enabled", True)),
             }
         )
@@ -147,13 +193,62 @@ class CalendarPlanService:
             totals[label] = totals.get(label, 0) + int(hours)
         return " · ".join(f"{label} {hours} ч" for label, hours in totals.items())
 
-    def _goal_for(self, kind: dict[str, Any] | None, topic: str) -> str:
-        if not kind:
+    def _type_config(
+        self, kind: dict[str, Any] | None, type_name: str | None
+    ) -> dict[str, Any] | None:
+        """Конфигурация типа занятия: по названию, иначе первый тип вида."""
+        types = (kind or {}).get("lesson_types") or []
+        if not types:
+            return None
+        for item in types:
+            if isinstance(item, dict) and str(item.get("name", "")) == (type_name or ""):
+                return item
+        return types[0] if isinstance(types[0], dict) else None
+
+    def _default_type_name(self, kind: dict[str, Any] | None) -> str:
+        """Название типа занятия по умолчанию (первый тип вида)."""
+        first = self._type_config(kind, None)
+        return str(first.get("name", "")) if first else ""
+
+    def _compose_goal(
+        self, kind: dict[str, Any] | None, type_name: str | None, goal_data: dict[str, Any] | None
+    ) -> str:
+        """Собрать текст цели из шаблона типа занятия и заполненных полей.
+
+        Базовый текст задаётся шаблоном, пользователь заполняет только поля
+        (`fill`) и выбирает варианты (`choice`). Абзацы разделяются переводом строки.
+        """
+        type_config = self._type_config(kind, type_name)
+        template = (type_config or {}).get("goal_template")
+        if not isinstance(template, dict):
             return ""
-        template = str((kind or {}).get("goal_template") or "")
-        if not template:
-            return ""
-        return template.replace("{{topic}}", topic).replace("{{fill}}", "___")
+        fills = (goal_data or {}).get("fills") or {}
+        choices = (goal_data or {}).get("choices") or {}
+        paragraphs: list[str] = []
+        for segments in template.get("paragraphs") or []:
+            parts: list[str] = []
+            for segment in segments:
+                seg_type = str(segment.get("type", ""))
+                seg_id = str(segment.get("id", ""))
+                if seg_type == "text":
+                    parts.append(str(segment.get("text", "")))
+                elif seg_type == "fill":
+                    parts.append(str(fills.get(seg_id, "")).strip())
+                elif seg_type == "choice":
+                    options = [str(o) for o in (segment.get("options") or [])]
+                    chosen = str(choices.get(seg_id, "")).strip()
+                    parts.append(chosen if chosen in options else (options[0] if options else ""))
+            paragraph = " ".join(" ".join(parts).split())
+            if paragraph:
+                paragraphs.append(paragraph)
+        return "\n".join(paragraphs)
+
+    def _goal_text(self, lesson: CalendarPlanLesson, kind: dict[str, Any] | None) -> str:
+        """Итоговый текст цели занятия: из шаблона выбранного типа или пусто."""
+        template = self._type_config(kind, lesson.lesson_type)
+        if template and isinstance(template.get("goal_template"), dict):
+            return self._compose_goal(kind, lesson.lesson_type, lesson.goal_data)
+        return ""
 
     def _kind_display_name(self, lesson: CalendarPlanLesson, kind: dict[str, Any] | None) -> str:
         """Название вида занятия для документа: с номером при автонумерации.
@@ -253,7 +348,7 @@ class CalendarPlanService:
                         continue
                     kind = self._kind_for_entry(entry.kind, kind_map)
                     kind_code = str(kind["code"]) if kind else entry.kind
-                    lesson_type = str(kind.get("lesson_type", "")) if kind else ""
+                    lesson_type = self._default_type_name(kind)
                     topic = (entry.title or theme.title or "").strip()
                     lessons.append(
                         CalendarPlanLesson(
@@ -263,7 +358,8 @@ class CalendarPlanService:
                             hours=entry.hours,
                             lesson_type=lesson_type,
                             lesson_kind=kind_code,
-                            goal=self._goal_for(kind, topic) or None,
+                            goal=None,
+                            goal_data=None,
                             homework=None,
                             source_theme_id=theme.id,
                             source_entry_id=entry.id,
@@ -454,10 +550,10 @@ class CalendarPlanService:
                     lesson_number=lesson.lesson_number,
                     theme_title=lesson.theme_title,
                     hours=lesson.hours,
-                    lesson_type=lesson.lesson_type
-                    or (str(kind.get("lesson_type", "")) if kind else ""),
+                    lesson_type=lesson.lesson_type or self._default_type_name(kind),
                     lesson_kind=lesson.lesson_kind,
-                    goal=lesson.goal,
+                    goal=self._goal_text(lesson, kind) or None,
+                    goal_data=lesson.goal_data,
                     homework=lesson.homework,
                     source_theme_id=lesson.source_theme_id,
                     source_entry_id=lesson.source_entry_id,
@@ -1010,7 +1106,9 @@ class CalendarPlanService:
             theme_title=payload.theme_title,
             hours=hours,
             lesson_kind=kind_code,
-            goal=payload.goal,
+            lesson_type=payload.lesson_type or self._default_type_name(kinds.get(kind_code)),
+            goal=None,
+            goal_data=payload.goal_data,
             homework=payload.homework,
             source_theme_id=theme_id,
             semester=semester,
@@ -1104,6 +1202,7 @@ class CalendarPlanService:
             hours=payload.hours,
             lesson_kind=lesson.lesson_kind,
             goal=lesson.goal,
+            goal_data=lesson.goal_data,
             homework=None,
             source_theme_id=lesson.source_theme_id,
             source_entry_id=lesson.source_entry_id,
@@ -1292,7 +1391,7 @@ class CalendarPlanService:
             )
         fields = payload.model_fields_set
         if lesson.is_locked and ("hours" in fields or "lesson_kind" in fields):
-            # Занятия аттестации: доступны только название темы и цель.
+            # Занятия аттестации: доступно только название темы.
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="В занятии аттестации часы и вид занятия изменять нельзя",
@@ -1304,13 +1403,13 @@ class CalendarPlanService:
                 lesson.hours = new_hours
         if "theme_title" in fields and payload.theme_title is not None:
             lesson.theme_title = payload.theme_title
+        kinds = self._kind_map(await self._get_settings_kinds())
         if "lesson_kind" in fields and payload.lesson_kind is not None:
             if payload.lesson_kind in ("diff_credit", "credit") and not lesson.is_locked:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="Вид занятия аттестации нельзя выбрать вручную",
                 )
-            kinds = self._kind_map(await self._get_settings_kinds())
             kind = kinds.get(payload.lesson_kind)
             if kind is None:
                 raise HTTPException(
@@ -1318,16 +1417,25 @@ class CalendarPlanService:
                     detail="Неизвестный вид занятия",
                 )
             lesson.lesson_kind = payload.lesson_kind
-            lesson.lesson_type = str(kind.get("lesson_type", ""))
-            if not lesson.goal and kind.get("goal_template"):
-                lesson.goal = self._goal_for(kind, lesson.theme_title)
-        if "goal" in fields:
-            lesson.goal = payload.goal
+            lesson.lesson_type = self._default_type_name(kind)
+            lesson.goal_data = None
+        if "lesson_type" in fields and payload.lesson_type is not None:
+            kind = kinds.get(lesson.lesson_kind)
+            allowed = [str(t.get("name", "")) for t in ((kind or {}).get("lesson_types") or [])]
+            if payload.lesson_type not in allowed:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Неизвестный тип занятия для выбранного вида",
+                )
+            if payload.lesson_type != lesson.lesson_type:
+                lesson.lesson_type = payload.lesson_type
+                lesson.goal_data = None
+        if "goal_data" in fields:
+            lesson.goal_data = payload.goal_data
         if "homework" in fields:
             lesson.homework = payload.homework
-        self._recompute_numbers(
-            list(plan.lessons), self._kind_map(await self._get_settings_kinds())
-        )
+        lesson.goal = self._goal_text(lesson, kinds.get(lesson.lesson_kind)) or None
+        self._recompute_numbers(list(plan.lessons), kinds)
         await self._session.commit()
         return await self.get_detail(plan_id)
 
@@ -1436,7 +1544,10 @@ class CalendarPlanService:
                 theme_title=item.theme_title,
                 hours=item.hours,
                 lesson_kind=item.lesson_kind,
-                goal=item.goal,
+                lesson_type=item.lesson_type
+                or self._default_type_name(kinds.get(item.lesson_kind)),
+                goal=None,
+                goal_data=item.goal_data,
                 homework=item.homework,
                 source_theme_id=item.source_theme_id,
                 source_entry_id=item.source_entry_id,
@@ -1598,9 +1709,8 @@ class CalendarPlanService:
                     "col1": str(lesson.lesson_number),
                     "col2": lesson.theme_title.strip(),
                     "col3": str(lesson.hours),
-                    "col4": lesson.goal or "",
-                    "col5": lesson.lesson_type
-                    or (str(kind.get("lesson_type", "")) if kind else ""),
+                    "col4": self._goal_text(lesson, kind),
+                    "col5": lesson.lesson_type or self._default_type_name(kind),
                     "col6": self._kind_display_name(lesson, kind),
                     "col7": lesson.homework or "",
                 }
@@ -1680,7 +1790,7 @@ class CalendarPlanService:
                     "number": lesson.lesson_number,
                     "theme_title": lesson.theme_title.strip(),
                     "hours": lesson.hours,
-                    "goal": lesson.goal or "",
+                    "goal": self._goal_text(lesson, kinds.get(lesson.lesson_kind)),
                     "lesson_type": lesson.lesson_type,
                     "lesson_kind": lesson.lesson_kind,
                     "homework": lesson.homework or "",
