@@ -5,14 +5,11 @@ import type { Cmk } from '@/entities/cmk/types'
 import type { Position } from '@/entities/position/types'
 import type { Role } from '@/entities/role/types'
 import { Button } from '@/shared/ui/button'
+import { Combobox } from '@/shared/ui/combobox'
 import { FormError } from '@/shared/ui/form-error'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Switch } from '@/shared/ui/switch'
-
-/** Значение пункта «не выбрано»: Radix Select не поддерживает пустую строку. */
-const NONE_VALUE = '__none__'
 
 export interface UserFormValues {
   login: string
@@ -118,18 +115,17 @@ export function UserForm({
             control={form.control}
             name="role_id"
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="user-role">
-                  <SelectValue placeholder="Выберите роль" />
-                </SelectTrigger>
-                <SelectContent>
-                  {roles.map((role) => (
-                    <SelectItem key={role.id} value={role.id}>
-                      {role.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Combobox
+                id="user-role"
+                value={field.value || null}
+                onChangeValue={(next) => field.onChange(next)}
+                options={roles.map((role) => ({
+                  value: role.id,
+                  label: role.name,
+                  hint: role.code,
+                }))}
+                placeholder="Выберите роль"
+              />
             )}
           />
           <FormError message={errors.role_id?.message} />
@@ -141,22 +137,18 @@ export function UserForm({
             control={form.control}
             name="position_id"
             render={({ field }) => (
-              <Select
-                value={field.value || NONE_VALUE}
-                onValueChange={(value) => field.onChange(value === NONE_VALUE ? '' : value)}
-              >
-                <SelectTrigger id="user-position">
-                  <SelectValue placeholder="Без должности" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE_VALUE}>Без должности</SelectItem>
-                  {positions.map((position) => (
-                    <SelectItem key={position.id} value={position.id}>
-                      {position.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Combobox
+                id="user-position"
+                value={field.value || null}
+                onChangeValue={(next) => field.onChange(next)}
+                options={positions.map((position) => ({
+                  value: position.id,
+                  label: position.name,
+                  hint: position.code,
+                }))}
+                noneLabel="Без должности"
+                placeholder="Без должности"
+              />
             )}
           />
           <FormError message={errors.position_id?.message} />
@@ -168,22 +160,18 @@ export function UserForm({
             control={form.control}
             name="cmk_id"
             render={({ field }) => (
-              <Select
-                value={field.value || NONE_VALUE}
-                onValueChange={(value) => field.onChange(value === NONE_VALUE ? '' : value)}
-              >
-                <SelectTrigger id="user-cmk">
-                  <SelectValue placeholder="Без ЦМК" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE_VALUE}>Без ЦМК</SelectItem>
-                  {cmks.map((cmk) => (
-                    <SelectItem key={cmk.id} value={cmk.id}>
-                      {cmk.code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Combobox
+                id="user-cmk"
+                value={field.value || null}
+                onChangeValue={(next) => field.onChange(next)}
+                options={cmks.map((cmk) => ({
+                  value: cmk.id,
+                  label: cmk.code,
+                  hint: cmk.name,
+                }))}
+                noneLabel="Без ЦМК"
+                placeholder="Без ЦМК"
+              />
             )}
           />
           <FormError message={errors.cmk_id?.message} />

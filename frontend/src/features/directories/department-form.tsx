@@ -3,13 +3,10 @@ import { Controller, useForm } from 'react-hook-form'
 import { departmentFormSchema, type DepartmentFormValues } from '@/entities/department/schema'
 import type { UserShort } from '@/entities/user/types'
 import { Button } from '@/shared/ui/button'
+import { Combobox } from '@/shared/ui/combobox'
 import { FormError } from '@/shared/ui/form-error'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
-
-/** Значение пункта «не назначен»: Radix Select не поддерживает пустую строку. */
-const NONE_VALUE = '__none__'
 
 interface DepartmentFormProps {
   defaultValues: DepartmentFormValues
@@ -58,22 +55,18 @@ export function DepartmentForm({
           control={form.control}
           name="head_id"
           render={({ field }) => (
-            <Select
-              value={field.value || NONE_VALUE}
-              onValueChange={(value) => field.onChange(value === NONE_VALUE ? '' : value)}
-            >
-              <SelectTrigger id="department-head">
-                <SelectValue placeholder="Без заведующего" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE_VALUE}>Без заведующего</SelectItem>
-                {users.map((user) => (
-                  <SelectItem key={user.id} value={user.id}>
-                    {user.short_name} ({user.login})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Combobox
+              id="department-head"
+              value={field.value || null}
+              onChangeValue={(next) => field.onChange(next)}
+              options={users.map((user) => ({
+                value: user.id,
+                label: user.short_name,
+                hint: user.login,
+              }))}
+              noneLabel="Без заведующего"
+              placeholder="Без заведующего"
+            />
           )}
         />
         <FormError message={errors.head_id?.message} />

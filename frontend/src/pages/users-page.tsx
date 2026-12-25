@@ -7,9 +7,9 @@ import { useUsersQuery } from '@/entities/user/hooks'
 import { CreateUserDialog } from '@/features/users/create-user-dialog'
 import { UsersTable } from '@/features/users/users-table'
 import { Button } from '@/shared/ui/button'
+import { Combobox } from '@/shared/ui/combobox'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { useDebouncedValue } from '@/shared/lib/useDebouncedValue'
 import { Spinner } from '@/shared/ui/spinner'
 
@@ -77,22 +77,19 @@ export default function UsersPage(): JSX.Element {
                 onChange={(event) => setParam('search', event.target.value)}
               />
             </div>
-            <Select
-              value={roleId || '__all__'}
-              onValueChange={(value) => setParam('role_id', value === '__all__' ? '' : value)}
-            >
-              <SelectTrigger className="sm:w-56" aria-label="Фильтр по роли">
-                <SelectValue placeholder="Все роли" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">Все роли</SelectItem>
-                {rolesQuery.data?.map((role) => (
-                  <SelectItem key={role.id} value={role.id}>
-                    {role.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="sm:w-56">
+              <Combobox
+                value={roleId || null}
+                onChangeValue={(value) => setParam('role_id', value)}
+                options={(rolesQuery.data ?? []).map((role) => ({
+                  value: role.id,
+                  label: role.name,
+                  hint: role.code,
+                }))}
+                noneLabel="Все роли"
+                placeholder="Все роли"
+              />
+            </div>
           </div>
 
           {usersQuery.isPending ? <Spinner label="Загружаем пользователей..." /> : null}

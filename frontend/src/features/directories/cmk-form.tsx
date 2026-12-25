@@ -3,13 +3,10 @@ import { Controller, useForm } from 'react-hook-form'
 import { cmkFormSchema, type CmkFormValues } from '@/entities/cmk/schema'
 import type { UserShort } from '@/entities/user/types'
 import { Button } from '@/shared/ui/button'
+import { Combobox } from '@/shared/ui/combobox'
 import { FormError } from '@/shared/ui/form-error'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
-
-/** Значение пункта «не назначен»: Radix Select не поддерживает пустую строку. */
-const NONE_VALUE = '__none__'
 
 interface CmkFormProps {
   defaultValues: CmkFormValues
@@ -58,22 +55,18 @@ export function CmkForm({
           control={form.control}
           name="chair_id"
           render={({ field }) => (
-            <Select
-              value={field.value || NONE_VALUE}
-              onValueChange={(value) => field.onChange(value === NONE_VALUE ? '' : value)}
-            >
-              <SelectTrigger id="cmk-chair">
-                <SelectValue placeholder="Без председателя" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE_VALUE}>Без председателя</SelectItem>
-                {users.map((user) => (
-                  <SelectItem key={user.id} value={user.id}>
-                    {user.short_name} ({user.login})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Combobox
+              id="cmk-chair"
+              value={field.value || null}
+              onChangeValue={(next) => field.onChange(next)}
+              options={users.map((user) => ({
+                value: user.id,
+                label: user.short_name,
+                hint: user.login,
+              }))}
+              noneLabel="Без председателя"
+              placeholder="Без председателя"
+            />
           )}
         />
         <FormError message={errors.chair_id?.message} />
