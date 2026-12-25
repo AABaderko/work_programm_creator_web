@@ -250,6 +250,7 @@ export function Combobox({
                     isSelected && 'bg-green-100 font-medium text-green-900',
                   )}
                   onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setHighlightIndex(index)}
                   onClick={() => select(option)}
                 >
                   <span className="truncate">{option.label}</span>

@@ -105,4 +105,14 @@ describe('Combobox', () => {
     expect(selected?.className).toContain('bg-green-100')
     expect(selected).toHaveAttribute('aria-selected', 'true')
   })
+
+  it('подсвечивает пункт под курсором', () => {
+    setup()
+    fireEvent.focus(screen.getByRole('combobox'))
+    const items = screen.getAllByRole('option')
+    const target = items.find((item) => item.textContent?.includes('Гаврилов'))
+    expect(target).not.toBeNull()
+    fireEvent.mouseEnter(target as HTMLElement)
+    expect(target?.className).toContain('bg-accent')
+  })
 })
