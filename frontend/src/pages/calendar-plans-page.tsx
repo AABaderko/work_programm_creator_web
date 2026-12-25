@@ -19,6 +19,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader } from '@/shared/ui/card'
 import { DeleteDirectoryDialog } from '@/features/directories/delete-directory-dialog'
+import { useLocalStorageState } from '@/shared/lib/useLocalStorageState'
 import { Label } from '@/shared/ui/label'
 import { Spinner } from '@/shared/ui/spinner'
 import { Switch } from '@/shared/ui/switch'
@@ -91,9 +92,28 @@ export default function CalendarPlansPage(): JSX.Element {
   const meQuery = useMeQuery()
   const privileged = isPrivileged(meQuery.data)
   const [onlyOwn, setOnlyOwn] = useState(false)
-  const [openYear, setOpenYear] = useState<number | null>(null)
-  const [openPlanByYear, setOpenPlanByYear] = useState<Record<number, string | null>>({})
-  const [openProgramId, setOpenProgramId] = useState<string | null>(null)
+  const [openYear, setOpenYear] = useLocalStorageState<number | null>(
+    'ui.calendar-plans.open-year',
+    null,
+    {
+      validate: (value): value is number => typeof value === 'number' && Number.isInteger(value),
+    },
+  )
+  const [openPlanByYear, setOpenPlanByYear] = useLocalStorageState<Record<number, string | null>>(
+    'ui.calendar-plans.open-plan-by-year',
+    {},
+    {
+      validate: (value): value is Record<number, string | null> =>
+        typeof value === 'object' && value !== null && !Array.isArray(value),
+    },
+  )
+  const [openProgramId, setOpenProgramId] = useLocalStorageState<string | null>(
+    'ui.calendar-plans.open-program',
+    null,
+    {
+      validate: (value): value is string | null => value === null || typeof value === 'string',
+    },
+  )
   const [pendingKey, setPendingKey] = useState<string | null>(null)
 
   const programsQuery = useWorkProgramsQuery({
@@ -115,7 +135,10 @@ export default function CalendarPlansPage(): JSX.Element {
     return map
   }, [plansQuery.data?.items])
 
-  const effectiveOpenYear = openYear ?? groups[0]?.year ?? null
+  const effectiveOpenYear =
+    openYear !== null && groups.some((g) => g.year === openYear)
+      ? openYear
+      : (groups[0]?.year ?? null)
 
   const toggleYear = (year: number): void => {
     const next = effectiveOpenYear === year ? null : year
@@ -224,9 +247,12 @@ export default function CalendarPlansPage(): JSX.Element {
               {yearOpen ? (
                 <CardContent className="space-y-3 border-t pt-4">
                   {yearGroup.plans.map((planGroup) => {
-                    const planOpen =
-                      (openPlanByYear[yearGroup.year] ?? yearGroup.plans[0]?.key ?? null) ===
-                      planGroup.key
+                    const storedPlanKey = openPlanByYear[yearGroup.year]
+                    const effectivePlanKey =
+                      storedPlanKey != null && yearGroup.plans.some((p) => p.key === storedPlanKey)
+                        ? storedPlanKey
+                        : (yearGroup.plans[0]?.key ?? null)
+                    const planOpen = effectivePlanKey === planGroup.key
                     return (
                       <div key={planGroup.key} className="rounded-md border bg-muted/20">
                         <button

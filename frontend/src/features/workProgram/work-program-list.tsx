@@ -1,10 +1,10 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, Clock, FileCheck2, FileText } from 'lucide-react'
 import { useDeleteWorkProgramMutation } from '@/entities/workProgram/hooks'
 import type { WorkProgram } from '@/entities/workProgram/types'
 import { DeleteDirectoryDialog } from '@/features/directories/delete-directory-dialog'
 import { formatDate } from '@/shared/lib/date'
+import { useLocalStorageState } from '@/shared/lib/useLocalStorageState'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader } from '@/shared/ui/card'
@@ -190,14 +190,28 @@ export function WorkProgramList({
 }): JSX.Element {
   const groups = groupPrograms(programs)
   const deleteContext: DeleteContext = { currentUserId, privileged }
-  const [openYear, setOpenYear] = useState<number | null>(() => groups[0]?.year ?? null)
-  const [openPlanByYear, setOpenPlanByYear] = useState<Record<number, string | null>>(() => {
-    const first = groups[0]
-    return first ? { [first.year]: first.plans[0]?.key ?? null } : {}
-  })
+  const [openYear, setOpenYear] = useLocalStorageState<number | null>(
+    'ui.work-programs.open-year',
+    null,
+    {
+      validate: (value): value is number => typeof value === 'number' && Number.isInteger(value),
+    },
+  )
+  const [openPlanByYear, setOpenPlanByYear] = useLocalStorageState<Record<number, string | null>>(
+    'ui.work-programs.open-plan-by-year',
+    {},
+    {
+      validate: (value): value is Record<number, string | null> =>
+        typeof value === 'object' && value !== null && !Array.isArray(value),
+    },
+  )
 
+  const effectiveOpenYear =
+    openYear !== null && groups.some((g) => g.year === openYear)
+      ? openYear
+      : (groups[0]?.year ?? null)
   const toggleYear = (year: number): void => {
-    const next = openYear === year ? null : year
+    const next = effectiveOpenYear === year ? null : year
     setOpenYear(next)
     if (next !== null && openPlanByYear[next] === undefined) {
       const group = groups.find((item) => item.year === next)
@@ -212,11 +226,18 @@ export function WorkProgramList({
       [year]: current[year] === planKey ? null : planKey,
     }))
   }
+  const effectivePlanKey = (year: number, plans: PlanGroup[]): string | null => {
+    const storedPlanKey = openPlanByYear[year]
+    if (storedPlanKey != null && plans.some((item) => item.key === storedPlanKey)) {
+      return storedPlanKey
+    }
+    return plans[0]?.key ?? null
+  }
 
   return (
     <div className="space-y-4">
       {groups.map((yearGroup) => {
-        const yearOpen = openYear === yearGroup.year
+        const yearOpen = effectiveOpenYear === yearGroup.year
         return (
           <Card key={yearGroup.year}>
             <CardHeader className="pb-3">
@@ -238,7 +259,7 @@ export function WorkProgramList({
                   <PlanDisclosure
                     key={plan.key}
                     plan={plan}
-                    open={openPlanByYear[yearGroup.year] === plan.key}
+                    open={effectivePlanKey(yearGroup.year, yearGroup.plans) === plan.key}
                     onToggle={() => togglePlan(yearGroup.year, plan.key)}
                     deleteContext={deleteContext}
                   />
