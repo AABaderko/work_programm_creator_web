@@ -247,7 +247,7 @@ export function Combobox({
                   className={cn(
                     'flex h-9 w-full items-center justify-between gap-2 px-3 text-left text-sm',
                     index === highlightIndex && 'bg-accent text-accent-foreground',
-                    isSelected && 'bg-green-100 font-medium text-green-900',
+                    isSelected && 'bg-primary/10 font-medium text-primary',
                   )}
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setHighlightIndex(index)}

@@ -94,7 +94,7 @@ describe('Combobox', () => {
     expect(input).toHaveValue('Бадерко А.А.')
   })
 
-  it('при открытии показывает весь список и подсвечивает выбранное зелёным', () => {
+  it('при открытии показывает весь список и подсвечивает выбранное цветом темы', () => {
     setup({ value: 'u2' })
     const input = screen.getByRole('combobox')
     fireEvent.focus(input)
@@ -102,7 +102,7 @@ describe('Combobox', () => {
     expect(items.length).toBe(8) // весь список, не только выбранное
     const selected = items.find((item) => item.textContent?.includes('Васильев'))
     expect(selected).not.toBeNull()
-    expect(selected?.className).toContain('bg-green-100')
+    expect(selected?.className).toContain('bg-primary/10')
     expect(selected).toHaveAttribute('aria-selected', 'true')
   })
 
