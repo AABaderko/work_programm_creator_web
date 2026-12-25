@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Lock, Save } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Lock } from 'lucide-react'
 import { toast } from 'sonner'
 import { getErrorMessage } from '@/api/errors'
 import {
@@ -32,7 +32,7 @@ function sameErrors(left: string[] | undefined, right: string[]): boolean {
 export function WorkProgramEditor({ detail }: { detail: WorkProgramDetail }): JSX.Element {
   const [activeStep, setActiveStep] = useState(() => Math.min(detail.current_step, STEPS.length))
   const [errorsByStep, setErrorsByStep] = useState<Record<number, string[]>>({})
-  const { save, flush, isSaving } = useWorkProgramAutosave(detail.id)
+  const { save, flush } = useWorkProgramAutosave(detail.id)
   const advanceMutation = useAdvanceWorkProgramMutation(detail.id)
   const generateMutation = useGenerateWorkProgramMutation(detail.id)
 
@@ -159,19 +159,6 @@ export function WorkProgramEditor({ detail }: { detail: WorkProgramDetail }): JS
           ) : (
             <Badge variant="secondary">Черновик</Badge>
           )}
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            {isSaving ? (
-              <>
-                <Loader2 className="h-3 w-3 animate-spin" />
-                Сохранение...
-              </>
-            ) : (
-              <>
-                <Save className="h-3 w-3" />
-                Сохранено
-              </>
-            )}
-          </span>
           {detail.is_completed &&
           detail.has_docx &&
           detail.docx_file_name &&

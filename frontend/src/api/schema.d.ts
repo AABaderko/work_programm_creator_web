@@ -1961,6 +1961,12 @@ export interface components {
             lessons?: components["schemas"]["LessonRead"][];
             /** Hours Table */
             hours_table?: components["schemas"]["HoursTableRow"][];
+            /** Hours Mismatches */
+            hours_mismatches?: string[];
+            /** Theme Hours Status */
+            theme_hours_status?: components["schemas"]["ThemeHoursStatus"][];
+            /** Section Hours Status */
+            section_hours_status?: components["schemas"]["SectionHoursStatus"][];
             /** Linked Teacher Name */
             linked_teacher_name?: string | null;
             /** Linked Deputy Director Name */
@@ -3104,6 +3110,11 @@ export interface components {
             /** Exceeded */
             exceeded: boolean;
             /**
+             * Underfilled
+             * @default false
+             */
+            underfilled: boolean;
+            /**
              * Split
              * @default true
              */
@@ -3256,6 +3267,8 @@ export interface components {
             rp_section_title?: string | null;
             /** Rp Section Number */
             rp_section_number?: number | null;
+            /** Rp Section Id */
+            rp_section_id?: string | null;
             /** Rp Section Hours Text */
             rp_section_hours_text?: string | null;
             /** Rp Theme Title */
@@ -4052,6 +4065,23 @@ export interface components {
             contents?: components["schemas"]["SampleContentRead"][];
         };
         /**
+         * SectionHoursStatus
+         * @description Итог часов по разделу РП по видам часов (сумма по его темам).
+         */
+        SectionHoursStatus: {
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Underfilled */
+            underfilled: boolean;
+            /** Exceeded */
+            exceeded: boolean;
+            /** Cells */
+            cells: components["schemas"]["ThemeHoursCell"][];
+        };
+        /**
          * SectionRead
          * @description Сохранённый раздел с вычисленными номерами и часами.
          */
@@ -4300,6 +4330,37 @@ export interface components {
              * @default 0
              */
             hours: number;
+        };
+        /**
+         * ThemeHoursCell
+         * @description Часы вида внутри темы: план из РП и выставлено в занятиях.
+         */
+        ThemeHoursCell: {
+            /** Source */
+            source: string;
+            /** Label */
+            label: string;
+            /** Plan */
+            plan: number;
+            /** Used */
+            used: number;
+        };
+        /**
+         * ThemeHoursStatus
+         * @description Итог часов по теме РП по видам часов (как в сводной таблице).
+         */
+        ThemeHoursStatus: {
+            /**
+             * Theme Id
+             * Format: uuid
+             */
+            theme_id: string;
+            /** Underfilled */
+            underfilled: boolean;
+            /** Exceeded */
+            exceeded: boolean;
+            /** Cells */
+            cells: components["schemas"]["ThemeHoursCell"][];
         };
         /**
          * ThemeRead

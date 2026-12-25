@@ -17,11 +17,13 @@ vi.mock('@/api/token', () => ({
 }))
 
 import { useWorkProgramAutosave } from './use-work-program-autosave'
+import { notifySaved, resetSaveStatus, useSaveStatus } from '@/shared/ui/save-status'
 
 describe('useWorkProgramAutosave', () => {
   beforeEach(() => {
     mutation.mutateAsync.mockClear()
     mutation.mutate.mockClear()
+    resetSaveStatus()
   })
 
   it('отправляет накопленные изменения при выгрузке страницы через fetch keepalive', () => {
@@ -65,5 +67,86 @@ describe('useWorkProgramAutosave', () => {
     })
 
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('публикует статус сохранения в глобальный индикатор', async () => {
+    vi.useFakeTimers()
+    let resolveSave: ((value: unknown) => void) | null = null
+    mutation.mutateAsync.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve
+        }),
+    )
+
+    const statusHook = renderHook(() => useSaveStatus())
+    const { result } = renderHook(() => useWorkProgramAutosave('wp-1'))
+
+    act(() => {
+      result.current.save({
+        responsible: [{ label: 'Председатель ЦМК', full_name: 'Иванов Иван' }],
+      })
+    })
+
+    let flushPromise: Promise<void> | null = null
+    act(() => {
+      flushPromise = result.current.flush()
+    })
+    expect(statusHook.result.current).toBe('saving')
+
+    await act(async () => {
+      resolveSave?.({})
+      await flushPromise
+    })
+
+    expect(statusHook.result.current).toBe('saved')
+
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(statusHook.result.current).toBe('idle')
+
+    vi.useRealTimers()
+  })
+
+  it('публикует статус ошибки, если сохранение не удалось', async () => {
+    vi.useFakeTimers()
+    let rejectSave: ((error: unknown) => void) | null = null
+    mutation.mutateAsync.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectSave = reject
+        }),
+    )
+
+    const statusHook = renderHook(() => useSaveStatus())
+    const { result } = renderHook(() => useWorkProgramAutosave('wp-1'))
+
+    act(() => {
+      result.current.save({
+        responsible: [{ label: 'Председатель ЦМК', full_name: 'Иванов Иван' }],
+      })
+    })
+
+    let flushPromise: Promise<void> | null = null
+    act(() => {
+      flushPromise = result.current.flush().catch(() => undefined)
+    })
+    expect(statusHook.result.current).toBe('saving')
+
+    await act(async () => {
+      rejectSave?.(new Error('network'))
+      await flushPromise
+    })
+
+    expect(statusHook.result.current).toBe('error')
+
+    act(() => {
+      notifySaved()
+      vi.advanceTimersByTime(2000)
+    })
+    expect(statusHook.result.current).toBe('idle')
+
+    vi.useRealTimers()
   })
 })

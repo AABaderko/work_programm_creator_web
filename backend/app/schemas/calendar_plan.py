@@ -96,6 +96,7 @@ class LessonRead(BaseModel):
     is_locked: bool = False
     rp_section_title: str | None = None
     rp_section_number: int | None = None
+    rp_section_id: uuid.UUID | None = None
     rp_section_hours_text: str | None = None
     rp_theme_title: str | None = None
     rp_theme_number: str | None = None
@@ -165,7 +166,36 @@ class HoursTableRow(BaseModel):
     total_plan: int
     total_used: int
     exceeded: bool
+    # Часы недобраны: в каком-то семестре выставлено меньше плана.
+    underfilled: bool = False
     split: bool = True
+
+
+class ThemeHoursCell(BaseModel):
+    """Часы вида внутри темы: план из РП и выставлено в занятиях."""
+
+    source: str
+    label: str
+    plan: int
+    used: int
+
+
+class ThemeHoursStatus(BaseModel):
+    """Итог часов по теме РП по видам часов (как в сводной таблице)."""
+
+    theme_id: uuid.UUID
+    underfilled: bool
+    exceeded: bool
+    cells: list[ThemeHoursCell]
+
+
+class SectionHoursStatus(BaseModel):
+    """Итог часов по разделу РП по видам часов (сумма по его темам)."""
+
+    section_id: uuid.UUID
+    underfilled: bool
+    exceeded: bool
+    cells: list[ThemeHoursCell]
 
 
 class CalendarPlanRead(BaseModel):
@@ -196,6 +226,10 @@ class CalendarPlanRead(BaseModel):
 class CalendarPlanDetail(CalendarPlanRead):
     lessons: list[LessonRead] = Field(default_factory=list)
     hours_table: list[HoursTableRow] = Field(default_factory=list)
+    # Расхождения выставленных часов с планом: непустой список запрещает генерацию.
+    hours_mismatches: list[str] = Field(default_factory=list)
+    theme_hours_status: list[ThemeHoursStatus] = Field(default_factory=list)
+    section_hours_status: list[SectionHoursStatus] = Field(default_factory=list)
     linked_teacher_name: str | None = None
     linked_deputy_director_name: str | None = None
     linked_cmk_chair_name: str | None = None

@@ -51,6 +51,7 @@ export interface CalendarPlanLesson {
   is_locked: boolean
   rp_section_title: string | null
   rp_section_number: number | null
+  rp_section_id: string | null
   rp_section_hours_text: string | null
   rp_theme_title: string | null
   rp_theme_number: string | null
@@ -97,6 +98,9 @@ export interface CalendarPlan {
 export interface CalendarPlanDetail extends CalendarPlan {
   lessons: CalendarPlanLesson[]
   hours_table: HoursTableRow[]
+  hours_mismatches: string[]
+  theme_hours_status: ThemeHoursStatus[]
+  section_hours_status: SectionHoursStatus[]
   linked_teacher_name: string | null
   linked_deputy_director_name: string | null
   linked_cmk_chair_name: string | null
@@ -170,5 +174,28 @@ export interface HoursTableRow {
   total_plan: number
   total_used: number
   exceeded: boolean
+  /** Часы недобраны: в каком-то семестре выставлено меньше плана. */
+  underfilled: boolean
   split: boolean
+}
+
+export interface ThemeHoursCell {
+  source: string
+  label: string
+  plan: number
+  used: number
+}
+
+export interface ThemeHoursStatus {
+  theme_id: string
+  underfilled: boolean
+  exceeded: boolean
+  cells: ThemeHoursCell[]
+}
+
+export interface SectionHoursStatus {
+  section_id: string
+  underfilled: boolean
+  exceeded: boolean
+  cells: ThemeHoursCell[]
 }

@@ -49,6 +49,9 @@ from app.schemas.calendar_plan import (
     LessonRead,
     LessonSplitPayload,
     LessonWrite,
+    SectionHoursStatus,
+    ThemeHoursCell,
+    ThemeHoursStatus,
 )
 from app.services.pdf_converter import PdfConverter
 from app.services.stored_file import StoredFileService
@@ -551,6 +554,7 @@ class CalendarPlanService:
         section_by_theme: dict[uuid.UUID, tuple[str, str]] = {}
         theme_hours: dict[uuid.UUID, str] = {}
         section_hours_by_theme: dict[uuid.UUID, str] = {}
+        section_ids: dict[uuid.UUID, uuid.UUID] = {}
         for section_index, section in enumerate(_ordered_sections(wp), start=1):
             section_hours_text = self._hours_text(
                 {entry.kind: entry.hours for theme in section.themes for entry in theme.entries}
@@ -559,11 +563,11 @@ class CalendarPlanService:
                 theme_numbers[theme.id] = f"{section_index}.{theme_index}"
                 section_by_theme[theme.id] = (section.title, theme.title)
                 section_numbers[theme.id] = section_index
+                section_ids[theme.id] = section.id
                 theme_hours[theme.id] = self._hours_text(
                     {entry.kind: entry.hours for entry in theme.entries}
                 )
                 section_hours_by_theme[theme.id] = section_hours_text
-        hours_table = await self._hours_table(plan, wp, kinds)
         theme_available = self._theme_available_kinds(plan, wp, kinds)
         lessons: list[LessonRead] = []
         for lesson in sorted(plan.lessons, key=lambda x: x.position):
@@ -594,6 +598,9 @@ class CalendarPlanService:
                     is_locked=lesson.is_locked,
                     rp_section_title=section_title or None,
                     rp_section_number=section_number,
+                    rp_section_id=(
+                        section_ids.get(lesson.source_theme_id) if lesson.source_theme_id else None
+                    ),
                     rp_section_hours_text=(
                         section_hours_by_theme.get(lesson.source_theme_id)
                         if lesson.source_theme_id
@@ -612,12 +619,21 @@ class CalendarPlanService:
                 )
             )
         hours_table = await self._hours_table(plan, wp, kinds)
+        attestation_plan, has_attestation = await self._attestation_plan(wp, plan.semesters or [])
+        hours_mismatches = self._hours_mismatches(
+            plan, wp, kinds, attestation_plan, has_attestation
+        )
+        theme_hours_status = self._theme_hours_status(plan, wp, kinds)
+        section_hours_status = self._section_hours_status(plan, wp, kinds)
         base = self.to_read(plan)
         rp = self._rp_title_values(wp)
         return CalendarPlanDetail(
             **base.model_dump(),
             lessons=lessons,
             hours_table=hours_table,
+            hours_mismatches=hours_mismatches,
+            theme_hours_status=theme_hours_status,
+            section_hours_status=section_hours_status,
             linked_teacher_name=rp["teacher_name"],
             linked_deputy_director_name=await self._deputy_director_doc_name(),
             linked_cmk_chair_name=rp["cmk_chair_name"],
@@ -1013,15 +1029,8 @@ class CalendarPlanService:
         has_hours = bool(plan) or total > 0
         return plan, has_hours
 
-    async def _hours_table(
-        self, plan: CalendarPlan, wp: WorkProgram, kinds: dict[str, dict[str, Any]]
-    ) -> list[HoursTableRow]:
-        """Сводная таблица: план из РП против выставленного в КТП."""
-        semesters = plan.semesters or []
-        plan_hours = self._plan_hours(wp, semesters, kinds)
-        used_hours = self._used_hours(plan, kinds)
-        attestation_plan, has_attestation = await self._attestation_plan(wp, semesters)
-        labels: dict[str, str] = {
+    def _hours_row_labels(self, wp: WorkProgram) -> dict[str, str]:
+        return {
             "lecture_hours": "Занятия на уроках",
             "practice_hours": "Практические занятия",
             "lab_hours": "Лабораторные занятия",
@@ -1030,6 +1039,26 @@ class CalendarPlanService:
             "attestation": "Промежуточная аттестация",
             "consultation_hours": "Консультации",
         }
+
+    async def _hours_table(
+        self, plan: CalendarPlan, wp: WorkProgram, kinds: dict[str, dict[str, Any]]
+    ) -> list[HoursTableRow]:
+        """Сводная таблица: план из РП против выставленного в КТП."""
+        attestation_plan, has_attestation = await self._attestation_plan(wp, plan.semesters or [])
+        return self._hours_table_rows(plan, wp, kinds, attestation_plan, has_attestation)
+
+    def _hours_table_rows(
+        self,
+        plan: CalendarPlan,
+        wp: WorkProgram,
+        kinds: dict[str, dict[str, Any]],
+        attestation_plan: dict[int, int],
+        has_attestation: bool,
+    ) -> list[HoursTableRow]:
+        semesters = plan.semesters or []
+        plan_hours = self._plan_hours(wp, semesters, kinds)
+        used_hours = self._used_hours(plan, kinds)
+        labels = self._hours_row_labels(wp)
 
         def make_row(
             source: str, plan_map: dict[int, int], used_map: dict[int, int], split: bool
@@ -1051,6 +1080,7 @@ class CalendarPlanService:
                 total_plan=total_plan,
                 total_used=total_used,
                 exceeded=split and any(cell.used > cell.plan for cell in cells),
+                underfilled=split and any(cell.used < cell.plan for cell in cells),
                 split=split,
             )
 
@@ -1072,6 +1102,164 @@ class CalendarPlanService:
             # Консультации не распределяются — часы показываются целиком.
             rows.append(make_row(source, plan_map, used_map, source != "consultation_hours"))
         return rows
+
+    def _hours_mismatches(
+        self,
+        plan: CalendarPlan,
+        wp: WorkProgram,
+        kinds: dict[str, dict[str, Any]],
+        attestation_plan: dict[int, int],
+        has_attestation: bool,
+    ) -> list[str]:
+        """Расхождения выставленных часов с планом — по типам и семестрам.
+
+        Консультации не распределяются по занятиям и не проверяются. Пустой
+        список означает, что КТП можно формировать.
+        """
+        semesters = plan.semesters or []
+        plan_hours = self._plan_hours(wp, semesters, kinds)
+        used_hours = self._used_hours(plan, kinds)
+        labels = self._hours_row_labels(wp)
+        mismatches: list[str] = []
+        for source in self._HOURS_ROW_ORDER:
+            if source == "consultation_hours":
+                continue
+            if source == "attestation":
+                plan_map = attestation_plan
+                used_map: dict[int, int] = defaultdict(int)
+                for lesson in plan.lessons:
+                    if lesson.is_locked and lesson.semester is not None:
+                        used_map[lesson.semester] += lesson.hours
+                if not has_attestation and not used_map:
+                    continue
+            else:
+                plan_map = plan_hours.get(source, {})
+                used_map = used_hours.get(source, {})
+                if not plan_map and not used_map:
+                    continue
+            label = labels.get(source, source)
+            for sem in sorted(set(plan_map) | set(used_map)):
+                planned = int(plan_map.get(sem, 0))
+                actual = int(used_map.get(sem, 0))
+                if planned != actual:
+                    mismatches.append(
+                        f"{label} (семестр {sem}): по плану {planned} ч, выставлено {actual} ч"
+                    )
+        return mismatches
+
+    def _theme_source_labels(self) -> dict[str, str]:
+        """Короткие подписи видов часов для строки темы (как в РП)."""
+        return {
+            "lecture_hours": "Лекции",
+            "practice_hours": "Практические",
+            "lab_hours": "Лабораторные",
+            "self_study_hours": "Самостоятельная работа",
+            "course_project_hours": "Курсовой проект",
+            "consultation_hours": "Консультации",
+            "seminar_hours": "Семинары",
+            "individual_hours": "Индивидуальные занятия",
+            "group_hours": "Групповые занятия",
+        }
+
+    def _theme_hours_maps(
+        self, plan: CalendarPlan, wp: WorkProgram, kinds: dict[str, dict[str, Any]]
+    ) -> tuple[
+        dict[uuid.UUID, dict[str, int]], dict[uuid.UUID, dict[str, int]], dict[uuid.UUID, uuid.UUID]
+    ]:
+        """План и выставлено по каждой теме и виду часов; тема -> её раздел."""
+        theme_plan: dict[uuid.UUID, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+        theme_to_section: dict[uuid.UUID, uuid.UUID] = {}
+        for section in _ordered_sections(wp):
+            for theme in section.themes:
+                theme_to_section[theme.id] = section.id
+                for entry in theme.entries:
+                    for source in self._entry_sources(entry.kind, kinds):
+                        theme_plan[theme.id][source] += entry.hours
+        theme_used: dict[uuid.UUID, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+        sources_map = self._lesson_sources_map(plan, kinds)
+        for lesson in plan.lessons:
+            if lesson.source_theme_id is None:
+                continue
+            for source in sources_map.get(lesson.id, set()):
+                theme_used[lesson.source_theme_id][source] += lesson.hours
+        return theme_plan, theme_used, theme_to_section
+
+    def _status_cells(
+        self,
+        plan_map: dict[str, int],
+        used_map: dict[str, int],
+        labels: dict[str, str],
+        kinds: dict[str, dict[str, Any]],
+    ) -> list[ThemeHoursCell]:
+        """Ячейки «план / выставлено» по видам часов в порядке сводной таблицы."""
+        return [
+            ThemeHoursCell(
+                source=source,
+                label=labels.get(source, source),
+                plan=plan_map.get(source, 0),
+                used=used_map.get(source, 0),
+            )
+            for source in self._hour_sources_order(kinds)
+            if plan_map.get(source, 0) > 0 or used_map.get(source, 0) > 0
+        ]
+
+    def _theme_hours_status(
+        self, plan: CalendarPlan, wp: WorkProgram, kinds: dict[str, dict[str, Any]]
+    ) -> list[ThemeHoursStatus]:
+        """Часы каждой темы РП по видам: план из записей и выставлено в занятиях.
+
+        Сравнение идёт по каждому виду часов отдельно, как в сводной таблице:
+        перебор по одному виду не маскируется недобором по другому.
+        """
+        theme_plan, theme_used, _ = self._theme_hours_maps(plan, wp, kinds)
+        labels = self._theme_source_labels()
+        result: list[ThemeHoursStatus] = []
+        for section in _ordered_sections(wp):
+            for theme in section.themes:
+                cells = self._status_cells(
+                    theme_plan[theme.id], theme_used[theme.id], labels, kinds
+                )
+                if not cells:
+                    continue
+                result.append(
+                    ThemeHoursStatus(
+                        theme_id=theme.id,
+                        underfilled=any(cell.used < cell.plan for cell in cells),
+                        exceeded=any(cell.used > cell.plan for cell in cells),
+                        cells=cells,
+                    )
+                )
+        return result
+
+    def _section_hours_status(
+        self, plan: CalendarPlan, wp: WorkProgram, kinds: dict[str, dict[str, Any]]
+    ) -> list[SectionHoursStatus]:
+        """Часы каждого раздела РП по видам: сумма планов и выставленного по его темам."""
+        theme_plan, theme_used, theme_to_section = self._theme_hours_maps(plan, wp, kinds)
+        labels = self._theme_source_labels()
+        section_plan: dict[uuid.UUID, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+        section_used: dict[uuid.UUID, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+        for theme_id, section_id in theme_to_section.items():
+            for source, hours in theme_plan[theme_id].items():
+                section_plan[section_id][source] += hours
+            for source, hours in theme_used[theme_id].items():
+                section_used[section_id][source] += hours
+        result: list[SectionHoursStatus] = []
+        for section in _ordered_sections(wp):
+            cells = self._status_cells(
+                section_plan[section.id], section_used[section.id], labels, kinds
+            )
+            if not cells:
+                continue
+            result.append(
+                SectionHoursStatus(
+                    section_id=section.id,
+                    underfilled=any(cell.used < cell.plan for cell in cells),
+                    exceeded=any(cell.used > cell.plan for cell in cells),
+                    cells=cells,
+                )
+            )
+        return result
 
     def _lesson_sources_map(
         self, plan: CalendarPlan, kinds: dict[str, dict[str, Any]]
@@ -1499,25 +1687,35 @@ class CalendarPlanService:
     async def _validate_hours(
         self, plan: CalendarPlan, lesson: CalendarPlanLesson, new_hours: int
     ) -> None:
-        """Проверить, что часы занятия не выходят за рамки темы, раздела и семестра."""
+        """Проверить, что часы занятия не выходят за рамки темы, раздела и семестра.
+
+        При превышении ошибка содержит `allowed_hours` — максимально допустимое
+        значение, чтобы клиент мог сам поправить введённое число.
+        """
         if new_hours == lesson.hours:
             return
         kinds = self._kind_map(await self._get_settings_kinds())
         kind = kinds.get(lesson.lesson_kind)
         sources = [str(s) for s in ((kind or {}).get("hour_sources") or [])] or [lesson.lesson_kind]
-        delta = new_hours - lesson.hours
+        wp = await self._get_work_program(plan.work_program_id)
+
+        allowed: int | None = None
+        message: str | None = None
+
+        def check(text: str, limit: int) -> None:
+            nonlocal allowed, message
+            if allowed is None or limit < allowed:
+                allowed = limit
+                message = text
 
         # 1) Ограничение по элементу темы РП (точный источник занятия).
-        wp = await self._get_work_program(plan.work_program_id)
         if lesson.source_entry_id is not None:
             entry_hours = self._entry_hours(wp, lesson.source_entry_id, lesson.lesson_kind)
-            if entry_hours is not None and new_hours > entry_hours:
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail=(
-                        "Часы занятия не могут превышать часы элемента темы "
-                        f"в рабочей программе ({entry_hours} ч)"
-                    ),
+            if entry_hours is not None:
+                check(
+                    "Часы занятия не могут превышать часы элемента темы "
+                    f"в рабочей программе ({entry_hours} ч)",
+                    entry_hours,
                 )
 
         # 2) Ограничения по семестру (плановые часы РП по типам часов).
@@ -1530,12 +1728,9 @@ class CalendarPlanService:
                 if limit <= 0:
                     continue
                 used = used_hours.get(source, {}).get(sem, 0)
-                if used + delta > limit:
-                    label = HOUR_SOURCE_RU.get(source, source)
-                    raise HTTPException(
-                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                        detail=(f"Превышены часы семестра: {label} ({used + delta} из {limit} ч)"),
-                    )
+                max_hours = max(0, limit - used + lesson.hours)
+                label = HOUR_SOURCE_RU.get(source, source)
+                check(f"Превышены часы семестра: {label} (максимум {max_hours} ч)", max_hours)
 
         # 3) Ограничение по теме РП (часы тем по типам часов).
         if lesson.source_theme_id is not None:
@@ -1545,14 +1740,18 @@ class CalendarPlanService:
                 if theme_limit is None:
                     continue
                 used = self._used_hours_in_theme(plan, lesson, source, kinds)
-                if used + delta > theme_limit:
-                    label = HOUR_SOURCE_RU.get(source, source)
-                    raise HTTPException(
-                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                        detail=(
-                            f"Превышены часы темы: {label} ({used + delta} из {theme_limit} ч)"
-                        ),
-                    )
+                max_hours = max(0, theme_limit - used + lesson.hours)
+                label = HOUR_SOURCE_RU.get(source, source)
+                check(f"Превышены часы темы: {label} (максимум {max_hours} ч)", max_hours)
+
+        if allowed is not None and new_hours > allowed:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={
+                    "message": message or "Часы занятия превышают лимит",
+                    "allowed_hours": allowed,
+                },
+            )
 
     def _entry_hours(self, wp: WorkProgram, entry_id: uuid.UUID, lesson_kind: str) -> int | None:
         for section in wp.sections:
@@ -1670,6 +1869,15 @@ class CalendarPlanService:
         await self._refresh_title_from_work_program(plan)
 
         wp = await self._get_work_program(plan.work_program_id)
+        # Часы занятий должны совпадать с планом: иначе документ разойдётся с РП.
+        attestation_plan, has_attestation = await self._attestation_plan(wp, plan.semesters or [])
+        mismatches = self._hours_mismatches(plan, wp, kinds, attestation_plan, has_attestation)
+        if mismatches:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Нельзя сформировать КТП, пока часы занятий не совпадут с планом: "
+                + "; ".join(mismatches),
+            )
         context = self._build_docx_context(plan, wp, kinds)
 
         _, template_bytes = await self._files.read(template.file_id)

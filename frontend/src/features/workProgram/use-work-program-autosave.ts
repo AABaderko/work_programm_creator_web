@@ -3,6 +3,7 @@ import { tokenStorage } from '@/api/token'
 import { useUpdateWorkProgramMutation } from '@/entities/workProgram/hooks'
 import type { UpdateWorkProgramRequest } from '@/entities/workProgram/types'
 import { env } from '@/shared/config/env'
+import { notifySaveError, notifySaved, notifySaving } from '@/shared/ui/save-status'
 
 const SAVE_DELAY_MS = 700
 
@@ -32,7 +33,16 @@ export function useWorkProgramAutosave(workProgramId: string) {
     const payload = pendingRef.current
     pendingRef.current = {}
     if (Object.keys(payload).length === 0) return
-    const request = mutationRef.current.mutateAsync(payload)
+    notifySaving()
+    const request = mutationRef.current
+      .mutateAsync(payload)
+      .then(() => {
+        notifySaved()
+      })
+      .catch((error: unknown) => {
+        notifySaveError()
+        throw error
+      })
     flightPayloadRef.current = payload
     inFlightRef.current = request
       .catch(() => undefined)
