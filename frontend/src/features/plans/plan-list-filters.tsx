@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react'
+import { Combobox } from '@/shared/ui/combobox'
 import { Input } from '@/shared/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 interface PlanListFiltersProps {
   search: string
   year: string
@@ -28,19 +28,16 @@ export function PlanListFilters({
           onChange={(event) => onSearchChange(event.target.value)}
         />
       </div>
-      <Select value={year || '__all__'} onValueChange={onYearChange}>
-        <SelectTrigger className="sm:w-56" aria-label="Фильтр по году начала">
-          <SelectValue placeholder="Все" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="__all__">Все</SelectItem>
-          {years.map((item) => (
-            <SelectItem key={item} value={String(item)}>
-              {item}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div className="sm:w-56">
+        <Combobox
+          ariaLabel="Фильтр по году начала"
+          value={year || null}
+          onChangeValue={(value) => onYearChange(value)}
+          options={years.map((item) => ({ value: String(item), label: String(item) }))}
+          noneLabel="Все"
+          placeholder="Все"
+        />
+      </div>
     </div>
   )
 }

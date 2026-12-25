@@ -50,7 +50,8 @@ describe('SpecialtyDepartmentsTable', () => {
     expect(screen.getByText('44.02.02')).toBeInTheDocument()
     expect(screen.getByText('Сетевое и системное администрирование')).toBeInTheDocument()
     expect(screen.getByText('Преподавание в начальных классах')).toBeInTheDocument()
-    expect(screen.getByText('АИТ')).toBeInTheDocument()
+    expect(screen.getByLabelText('Отделение для 44.02.02')).toHaveValue('АИТ')
+    expect(screen.getByLabelText('Отделение для 09.02.06')).toHaveValue('Не задано')
   })
 
   it('отправляет выбранное отделение в API', async () => {
@@ -60,7 +61,7 @@ describe('SpecialtyDepartmentsTable', () => {
       <SpecialtyDepartmentsTable specialties={specialties} departments={departments} canManage />,
     )
     fireEvent.keyDown(screen.getByLabelText('Отделение для 09.02.06'), { key: 'ArrowDown' })
-    const option = await screen.findByRole('option', { name: 'ТПОП' })
+    const option = await screen.findByRole('option', { name: /ТПОП/ })
     fireEvent.click(option)
     await waitFor(() => expect(mutateMock).toHaveBeenCalledTimes(1))
     expect(mutateMock).toHaveBeenCalledWith({

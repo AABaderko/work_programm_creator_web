@@ -14,6 +14,7 @@ import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Spinner } from '@/shared/ui/spinner'
 import { useDebouncedValue } from '@/shared/lib/useDebouncedValue'
+import { useLocalStorageState } from '@/shared/lib/useLocalStorageState'
 const PAGE_SIZE = 20
 /** Список учебных планов: поиск, фильтр по году начала, пагинация и загрузка файлов. */
 export default function EducationalPlansPage(): JSX.Element {
@@ -21,23 +22,43 @@ export default function EducationalPlansPage(): JSX.Element {
   const meQuery = useMeQuery()
   const search = searchParams.get('search') ?? ''
   const yearParam = searchParams.get('year_begin') ?? ''
-  const year = /^\d{4}$/.test(yearParam) ? yearParam : ''
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
   const canManage = can(meQuery.data, 'plans:manage')
   const debouncedSearch = useDebouncedValue(search)
+
+  // Фильтр по году: приоритет у URL, иначе — сохранённый выбор пользователя
+  const [savedYear, setSavedYear] = useLocalStorageState<string | null>(
+    'ui.educational-plans.year-filter',
+    null,
+    {
+      validate: (value): value is string | null => value === null || typeof value === 'string',
+    },
+  )
+  const yearsQuery = useEducationalPlanYearsQuery()
+  const years = yearsQuery.data ?? []
+  const storedYearValid =
+    savedYear !== null && /^\d{4}$/.test(savedYear) && years.includes(Number(savedYear))
+  const year = /^\d{4}$/.test(yearParam)
+    ? yearParam
+    : yearParam === '' && storedYearValid
+      ? savedYear
+      : ''
   const plansQuery = useEducationalPlansQuery({
     search: debouncedSearch || undefined,
     year_begin: year ? Number(year) : undefined,
     skip: (page - 1) * PAGE_SIZE,
     limit: PAGE_SIZE,
   })
-  const yearsQuery = useEducationalPlanYearsQuery()
   const setParam = (key: string, value: string): void => {
     const next = new URLSearchParams(searchParams)
     if (value) next.set(key, value)
     else next.delete(key)
     if (key !== 'page') next.delete('page')
     setSearchParams(next, { replace: true })
+  }
+  const setYear = (value: string): void => {
+    setParam('year_begin', value)
+    setSavedYear(value || null)
   }
   const plans = plansQuery.data?.items ?? []
   const total = plansQuery.data?.total ?? 0
@@ -70,9 +91,9 @@ export default function EducationalPlansPage(): JSX.Element {
           <PlanListFilters
             search={search}
             year={year}
-            years={yearsQuery.data ?? []}
+            years={years}
             onSearchChange={(value) => setParam('search', value)}
-            onYearChange={(value) => setParam('year_begin', value === '__all__' ? '' : value)}
+            onYearChange={(value) => setYear(value)}
           />
           {plansQuery.isPending ? <Spinner label="Загружаем учебные планы..." /> : null}
           {plansQuery.isError ? (

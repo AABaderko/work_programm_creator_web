@@ -14,6 +14,8 @@ export interface ComboboxOption {
 
 interface ComboboxProps {
   id?: string
+  /** Accessible-имя поля, когда label визуально не привязан (фильтры, ячейки таблиц). */
+  ariaLabel?: string
   /** Текущее значение; null — не выбрано. */
   value: string | null
   onChangeValue: (value: string | '') => void
@@ -44,6 +46,7 @@ function matchesFilter(option: ComboboxOption, filter: string): boolean {
  */
 export function Combobox({
   id,
+  ariaLabel,
   value,
   onChangeValue,
   options,
@@ -193,6 +196,7 @@ export function Combobox({
         id={id}
         ref={inputRef}
         role="combobox"
+        aria-label={ariaLabel}
         autoComplete="off"
         disabled={disabled}
         placeholder={placeholder}

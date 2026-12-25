@@ -11,6 +11,7 @@ import { Combobox } from '@/shared/ui/combobox'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { useDebouncedValue } from '@/shared/lib/useDebouncedValue'
+import { useLocalStorageState } from '@/shared/lib/useLocalStorageState'
 import { Spinner } from '@/shared/ui/spinner'
 
 const PAGE_SIZE = 20
@@ -18,12 +19,26 @@ const PAGE_SIZE = 20
 export default function UsersPage(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams()
   const meQuery = useMeQuery()
-  const rolesQuery = useRolesQuery()
 
   const search = searchParams.get('search') ?? ''
-  const roleId = searchParams.get('role_id') ?? ''
+  const roleIdParam = searchParams.get('role_id') ?? ''
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
   const debouncedSearch = useDebouncedValue(search)
+  const rolesQuery = useRolesQuery()
+
+  // Фильтр по роли: приоритет у URL, иначе — сохранённый выбор пользователя
+  const [savedRoleId, setSavedRoleId] = useLocalStorageState<string | null>(
+    'ui.users.role-filter',
+    null,
+    {
+      validate: (value): value is string | null => value === null || typeof value === 'string',
+    },
+  )
+  const roles = rolesQuery.data ?? []
+  const roleId =
+    roleIdParam || (savedRoleId !== null && roles.some((role) => role.id === savedRoleId))
+      ? roleIdParam || savedRoleId
+      : ''
 
   const usersQuery = useUsersQuery({
     search: debouncedSearch || undefined,
@@ -80,8 +95,11 @@ export default function UsersPage(): JSX.Element {
             <div className="sm:w-56">
               <Combobox
                 value={roleId || null}
-                onChangeValue={(value) => setParam('role_id', value)}
-                options={(rolesQuery.data ?? []).map((role) => ({
+                onChangeValue={(value) => {
+                  setParam('role_id', value)
+                  setSavedRoleId(value || null)
+                }}
+                options={roles.map((role) => ({
                   value: role.id,
                   label: role.name,
                   hint: role.code,

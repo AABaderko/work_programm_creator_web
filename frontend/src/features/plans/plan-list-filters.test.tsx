@@ -14,14 +14,14 @@ function renderFilters(onSearchChange = vi.fn(), onYearChange = vi.fn()) {
   return { onSearchChange, onYearChange }
 }
 describe('PlanListFilters', () => {
-  it('показывает Все и года из базы вместо фильтра по группе', () => {
+  it('в закрытом поле показывает «Все», после открытия — года из базы', () => {
     renderFilters()
-    expect(screen.getByRole('combobox', { name: 'Фильтр по году начала' })).toBeInTheDocument()
-    expect(screen.getByText('Все')).toBeInTheDocument()
-    expect(screen.queryByPlaceholderText('Фильтр по группе')).toBeNull()
-    fireEvent.click(screen.getByRole('combobox', { name: 'Фильтр по году начала' }))
+    const combobox = screen.getByRole('combobox', { name: 'Фильтр по году начала' })
+    expect(combobox).toHaveValue('Все')
+    fireEvent.click(combobox)
     expect(screen.getByRole('option', { name: '2027' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: '2026' })).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('Фильтр по группе')).toBeNull()
   })
   it('сообщает введённый поиск без запроса к API', () => {
     const { onSearchChange } = renderFilters()
@@ -32,8 +32,12 @@ describe('PlanListFilters', () => {
   })
   it('позволяет выбрать год и вернуть Все', () => {
     const { onYearChange } = renderFilters()
-    fireEvent.click(screen.getByRole('combobox', { name: 'Фильтр по году начала' }))
+    const combobox = screen.getByRole('combobox', { name: 'Фильтр по году начала' })
+    fireEvent.click(combobox)
     fireEvent.click(screen.getByRole('option', { name: '2027' }))
     expect(onYearChange).toHaveBeenCalledWith('2027')
+    fireEvent.click(combobox)
+    fireEvent.click(screen.getByRole('option', { name: 'Все' }))
+    expect(onYearChange).toHaveBeenCalledWith('')
   })
 })

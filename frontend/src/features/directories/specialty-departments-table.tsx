@@ -4,11 +4,8 @@ import { getErrorMessage } from '@/api/errors'
 import type { Department } from '@/entities/department/types'
 import { useAssignSpecialtyDepartmentMutation } from '@/entities/specialtyDepartment/hooks'
 import type { SpecialtyDepartment } from '@/entities/specialtyDepartment/types'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { Combobox } from '@/shared/ui/combobox'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
-
-/** Radix Select не допускает пустую строку в качестве значения. */
-const NONE_VALUE = '__none__'
 
 interface SpecialtyDepartmentsTableProps {
   specialties: SpecialtyDepartment[]
@@ -29,7 +26,7 @@ export function SpecialtyDepartmentsTable({
     try {
       await assignMutation.mutateAsync({
         id,
-        payload: { department_id: value === NONE_VALUE ? null : value },
+        payload: { department_id: value === '' ? null : value },
       })
       toast.success('Отделение обновлено')
     } catch (error) {
@@ -54,23 +51,21 @@ export function SpecialtyDepartmentsTable({
             <TableCell className="font-medium">{specialty.spec_code}</TableCell>
             <TableCell>{specialty.spec_name ?? '—'}</TableCell>
             <TableCell>
-              <Select
-                value={specialty.department_id ?? NONE_VALUE}
-                onValueChange={(value) => void handleChange(specialty.id, value)}
-                disabled={!canManage || pendingId === specialty.id}
-              >
-                <SelectTrigger className="w-72" aria-label={`Отделение для ${specialty.spec_code}`}>
-                  <SelectValue placeholder="Не задано" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE_VALUE}>Не задано</SelectItem>
-                  {departments.map((department) => (
-                    <SelectItem key={department.id} value={department.id}>
-                      {department.code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="w-72">
+                <Combobox
+                  ariaLabel={`Отделение для ${specialty.spec_code}`}
+                  value={specialty.department_id ?? null}
+                  onChangeValue={(value) => void handleChange(specialty.id, value)}
+                  options={departments.map((department) => ({
+                    value: department.id,
+                    label: department.code,
+                    hint: department.name,
+                  }))}
+                  noneLabel="Не задано"
+                  placeholder="Не задано"
+                  disabled={!canManage || pendingId === specialty.id}
+                />
+              </div>
             </TableCell>
           </TableRow>
         ))}

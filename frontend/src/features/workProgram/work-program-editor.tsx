@@ -11,6 +11,7 @@ import type { WorkProgramDetail } from '@/entities/workProgram/types'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader } from '@/shared/ui/card'
+import { useLocalStorageState } from '@/shared/lib/useLocalStorageState'
 import { DownloadWorkProgramFileButton } from './download-work-program-file-button'
 import { useWorkProgramAutosave } from './use-work-program-autosave'
 import { StepAssessment } from './steps/step-assessment'
@@ -30,7 +31,16 @@ function sameErrors(left: string[] | undefined, right: string[]): boolean {
 
 /** Пошаговый редактор рабочей программы с автосохранением. */
 export function WorkProgramEditor({ detail }: { detail: WorkProgramDetail }): JSX.Element {
-  const [activeStep, setActiveStep] = useState(() => Math.min(detail.current_step, STEPS.length))
+  // Последний этап пользователя для конкретной РП; протухший/невалидный откатывается к серверному
+  const [storedStep, setStoredStep] = useLocalStorageState<number>(
+    `ui.work-programs.${detail.id}.step`,
+    Math.min(detail.current_step, STEPS.length),
+    {
+      validate: (value): value is number =>
+        typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= STEPS.length,
+    },
+  )
+  const activeStep = Math.min(storedStep, Math.max(detail.current_step, 1))
   const [errorsByStep, setErrorsByStep] = useState<Record<number, string[]>>({})
   const { save, flush } = useWorkProgramAutosave(detail.id)
   const advanceMutation = useAdvanceWorkProgramMutation(detail.id)
@@ -93,11 +103,11 @@ export function WorkProgramEditor({ detail }: { detail: WorkProgramDetail }): JS
     try {
       await flush()
       if (isCurrentStepPassed) {
-        setActiveStep((step) => Math.min(step + 1, STEPS.length))
+        setStoredStep((step) => Math.min(step + 1, STEPS.length))
         return
       }
       await advanceMutation.mutateAsync(activeStep)
-      setActiveStep((step) => Math.min(step + 1, STEPS.length))
+      setStoredStep((step) => Math.min(step + 1, STEPS.length))
     } catch (error) {
       toast.error(getErrorMessage(error, 'Не удалось перейти к следующему этапу'))
     }
@@ -129,7 +139,7 @@ export function WorkProgramEditor({ detail }: { detail: WorkProgramDetail }): JS
     } catch {
       // Ошибку сохранения уже покажет мутация; переключение не блокируем.
     }
-    setActiveStep(step)
+    setStoredStep(step)
   }
 
   return (
