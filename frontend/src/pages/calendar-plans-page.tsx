@@ -4,7 +4,11 @@ import { ChevronDown, Clock, Download, Eye, FileCheck2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { getErrorMessage } from '@/api/errors'
 import { calendarPlansApi } from '@/entities/calendarPlan/api'
-import { useCalendarPlansQuery, useCreateCalendarPlanMutation } from '@/entities/calendarPlan/hooks'
+import {
+  useCalendarPlansQuery,
+  useCreateCalendarPlanMutation,
+  useDeleteCalendarPlanMutation,
+} from '@/entities/calendarPlan/hooks'
 import { useMeQuery } from '@/entities/session/hooks'
 import { isPrivileged } from '@/entities/user/lib/permissions'
 import { useWorkProgramsQuery } from '@/entities/workProgram/hooks'
@@ -14,6 +18,7 @@ import { formatDate } from '@/shared/lib/date'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader } from '@/shared/ui/card'
+import { DeleteDirectoryDialog } from '@/features/directories/delete-directory-dialog'
 import { Label } from '@/shared/ui/label'
 import { Spinner } from '@/shared/ui/spinner'
 import { Switch } from '@/shared/ui/switch'
@@ -97,6 +102,8 @@ export default function CalendarPlansPage(): JSX.Element {
   })
   const plansQuery = useCalendarPlansQuery({ only_own: privileged ? onlyOwn : undefined })
   const createMutation = useCreateCalendarPlanMutation()
+  const deleteMutation = useDeleteCalendarPlanMutation()
+  const currentUserId = meQuery.data?.id ?? null
 
   const programs = useMemo(() => programsQuery.data?.items ?? [], [programsQuery.data?.items])
   const groups = useMemo(() => groupPrograms(programs), [programs])
@@ -300,6 +307,10 @@ export default function CalendarPlansPage(): JSX.Element {
                                           const key = `${program.id}:${course}`
                                           const pending =
                                             pendingKey === key && createMutation.isPending
+                                          const canDelete =
+                                            privileged ||
+                                            (currentUserId !== null &&
+                                              program.created_by_id === currentUserId)
                                           return (
                                             <div
                                               key={course}
@@ -363,8 +374,25 @@ export default function CalendarPlansPage(): JSX.Element {
                                                   disabled={pending}
                                                   onClick={() => void openOrCreate(program, course)}
                                                 >
-                                                  {pending ? 'Открытие...' : 'Редактировать'}
+                                                  {pending
+                                                    ? 'Открытие...'
+                                                    : existing
+                                                      ? 'Редактировать'
+                                                      : 'Создать'}
                                                 </Button>
+                                                {existing && canDelete ? (
+                                                  <DeleteDirectoryDialog
+                                                    entityLabel="календарно-тематический план"
+                                                    name={`${program.discipline_name}, ${course} курс`}
+                                                    successMessage="КТП удалён"
+                                                    errorMessage="Не удалось удалить КТП"
+                                                    isPending={deleteMutation.isPending}
+                                                    ariaLabel={`Удалить КТП: ${program.discipline_name}, ${course} курс`}
+                                                    onConfirm={() =>
+                                                      deleteMutation.mutateAsync(existing.id)
+                                                    }
+                                                  />
+                                                ) : null}
                                               </div>
                                             </div>
                                           )
