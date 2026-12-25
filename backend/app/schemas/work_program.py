@@ -187,7 +187,9 @@ class ThemeEntryWrite(BaseModel):
     # уместить в одном занятии десятки тем и пунктов, поэтому лимит
     # значительно больше типичных заголовков.
     title: str | None = Field(default=None, max_length=10_000)
-    hours: int = Field(default=0, ge=0)
+    # Занятие не может быть пустым: минимум 1 час (строка «Содержание» —
+    # отдельное поле темы и допускает ноль).
+    hours: int = Field(default=1, ge=1, le=1000)
 
     @field_validator("title")
     @classmethod

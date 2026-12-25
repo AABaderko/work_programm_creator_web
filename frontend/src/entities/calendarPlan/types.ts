@@ -153,6 +153,8 @@ export interface LessonCreatePayload {
   lesson_type?: string
   goal_data?: GoalData | null
   homework?: string | null
+  /** Для занятий курсового проектирования — семестр размещения. */
+  semester?: number | null
 }
 
 export interface LessonSplitPayload {

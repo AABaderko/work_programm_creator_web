@@ -3136,7 +3136,8 @@ export interface components {
         };
         /**
          * LessonCreatePayload
-         * @description Создание занятия внутри темы (после указанного занятия или в конце).
+         * @description Создание занятия: для занятий в темах указывается занятие-якорь,
+         *     для занятий курсового проектирования — семестр.
          */
         LessonCreatePayload: {
             /** After Lesson Id */
@@ -3167,6 +3168,8 @@ export interface components {
             } | null;
             /** Homework */
             homework?: string | null;
+            /** Semester */
+            semester?: number | null;
         };
         /**
          * LessonKindConfig

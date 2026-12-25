@@ -185,6 +185,41 @@ def test_attestation_hours_must_match_locked_lessons() -> None:
     assert mismatches == ["Промежуточная аттестация (семестр 1): по плану 3 ч, выставлено 2 ч"]
 
 
+def test_plan_hours_includes_course_project_from_semester() -> None:
+    service = _service()
+    wp, _theme_id, _section_id = _wp_with_plan_hours({"lecture": 10, "practice": 6})
+    wp.discipline.course_project_hours = 14
+    wp.discipline.semesters[0].course_project_hours = 14
+
+    plan_hours = service._plan_hours(wp, [1], _kinds())
+
+    assert plan_hours.get("course_project_hours", {}).get(1) == 14
+
+
+def test_display_attestation_rows_shown_like_consultations() -> None:
+    service = _service()
+    wp, theme_id, _section_id = _wp_with_plan_hours({"lecture": 10, "practice": 6})
+    plan = _plan(
+        [_lesson("lecture", 10, theme_id=theme_id), _lesson("practice", 6, theme_id=theme_id)]
+    )
+
+    # Экзамен и «Другое» не учитываются в КТП, но показываются в таблице
+    # часов отдельными строками целиком (split=False, без подсветки).
+    display = [("Экзамен", {1: 2}), ("Другое", {1: 1})]
+    rows = service._hours_table_rows(plan, wp, _kinds(), {}, False, display)
+
+    exam = next(row for row in rows if row.label == "Экзамен")
+    assert exam.split is False
+    assert exam.exceeded is False and exam.underfilled is False
+    assert exam.total_plan == 2 and exam.total_used == 0
+
+    other = next(row for row in rows if row.label == "Другое")
+    assert other.split is False and other.total_plan == 1
+
+    # Они не влияют на сверку часов: без ошибок генерация разрешена.
+    assert service._hours_mismatches(plan, wp, _kinds(), {}, False) == []
+
+
 def test_hours_table_marks_underfilled_rows() -> None:
     service = _service()
     wp, _theme_id, _section_id = _wp_with_plan_hours({"lecture": 10, "practice": 6})

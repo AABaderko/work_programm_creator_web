@@ -305,13 +305,36 @@ def _bold_cell(cell: ET.Element) -> None:
                 ET.SubElement(r_pr, W + "bCs")
 
 
+def _center_cell(cell: ET.Element) -> None:
+    """Выравнивание по центру всех абзацев ячейки таблицы."""
+    _set_cell_alignment(cell, "center")
+
+
+def _justify_cell(cell: ET.Element) -> None:
+    """Выравнивание по ширине всех абзацев ячейки таблицы."""
+    _set_cell_alignment(cell, "both")
+
+
+def _set_cell_alignment(cell: ET.Element, value: str) -> None:
+    for paragraph in cell.iter(W + "p"):
+        p_pr = paragraph.find(W + "pPr")
+        if p_pr is None:
+            p_pr = ET.Element(W + "pPr")
+            paragraph.insert(0, p_pr)
+        jc = p_pr.find(W + "jc")
+        if jc is None:
+            jc = ET.SubElement(p_pr, W + "jc")
+        jc.set(W + "val", value)
+
+
 def _apply_row_features(row: ET.Element, item: Any) -> None:
-    """Объединение ячеек и жирный текст по ключам элемента цикла.
+    """Объединение ячеек, жирный текст и центрирование по ключам элемента цикла.
 
     Поддерживаются необязательные ключи: `merge_columns` — первая ячейка
     растягивается на N столбцов; `vmerge` — `restart`/`continue` вертикально
     объединяет первую и последнюю ячейки; `bold_cells` — индексы ячеек
-    (после объединения столбцов), которые выделяются жирным.
+    (после объединения столбцов), которые выделяются жирным; `center_cells` —
+    индексы ячеек, абзацы которых выравниваются по центру.
     """
     if not isinstance(item, Mapping):
         return
@@ -334,6 +357,16 @@ def _apply_row_features(row: ET.Element, item: Any) -> None:
         for index in bold_cells:
             if isinstance(index, int) and -len(cells) <= index < len(cells):
                 _bold_cell(cells[index])
+    center_cells = item.get("center_cells")
+    if isinstance(center_cells, (list, tuple)):
+        for index in center_cells:
+            if isinstance(index, int) and -len(cells) <= index < len(cells):
+                _center_cell(cells[index])
+    justify_cells = item.get("justify_cells")
+    if isinstance(justify_cells, (list, tuple)):
+        for index in justify_cells:
+            if isinstance(index, int) and -len(cells) <= index < len(cells):
+                _justify_cell(cells[index])
 
 
 def _render_table(table: ET.Element, context: Mapping[str, Any]) -> None:

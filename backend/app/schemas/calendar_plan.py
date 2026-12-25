@@ -58,7 +58,7 @@ class CalendarPlanSettingsUpdate(BaseModel):
 
 class LessonWrite(BaseModel):
     theme_title: str = Field(default="", max_length=1000)
-    hours: int = Field(default=0, ge=0)
+    hours: int = Field(default=1, ge=1, le=1000)
     lesson_kind: str = Field(default="", max_length=100)
     lesson_type: str = Field(default="", max_length=100)
     goal_data: dict[str, Any] | None = None
@@ -71,7 +71,7 @@ class LessonPartialUpdate(BaseModel):
     """Автосохранение одного занятия: все поля опциональны."""
 
     theme_title: str | None = Field(default=None, max_length=1000)
-    hours: int | None = Field(default=None, ge=0, le=1000)
+    hours: int | None = Field(default=None, ge=1, le=1000)
     lesson_kind: str | None = Field(default=None, max_length=100)
     lesson_type: str | None = Field(default=None, max_length=100)
     goal_data: dict[str, Any] | None = None
@@ -105,15 +105,17 @@ class LessonRead(BaseModel):
 
 
 class LessonCreatePayload(BaseModel):
-    """Создание занятия внутри темы (после указанного занятия или в конце)."""
+    """Создание занятия: для занятий в темах указывается занятие-якорь,
+    для занятий курсового проектирования — семестр."""
 
     after_lesson_id: uuid.UUID | None = None
     theme_title: str = Field(default="", max_length=1000)
-    hours: int = Field(default=1, ge=0, le=1000)
+    hours: int = Field(default=1, ge=1, le=1000)
     lesson_kind: str = Field(default="", max_length=100)
     lesson_type: str = Field(default="", max_length=100)
     goal_data: dict[str, Any] | None = None
     homework: str | None = Field(default=None, max_length=5000)
+    semester: int | None = None
 
 
 class LessonSplitPayload(BaseModel):

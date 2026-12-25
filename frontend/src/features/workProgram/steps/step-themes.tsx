@@ -1131,14 +1131,14 @@ export function StepThemes({ detail, save, reportErrors }: WorkProgramStepProps)
             <div className="flex items-center gap-1">
               <Input
                 type="number"
-                min={0}
+                min={1}
                 className="h-8 w-20"
                 value={entry.hours === 0 ? '' : String(entry.hours)}
                 aria-label={`Часы: ${label || 'занятие'}`}
                 onChange={(event) => {
                   const parsed = Number.parseInt(event.target.value, 10)
                   updateEntry(section.key, theme.key, entry.key, {
-                    hours: Number.isNaN(parsed) ? 0 : Math.max(0, parsed),
+                    hours: Number.isNaN(parsed) ? 1 : Math.max(1, parsed),
                   })
                 }}
               />

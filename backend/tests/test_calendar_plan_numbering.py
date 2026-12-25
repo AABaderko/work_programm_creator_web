@@ -2,7 +2,7 @@
 
 import uuid
 
-from app.models.calendar_plan import CalendarPlanLesson
+from app.models.calendar_plan import CalendarPlan, CalendarPlanLesson
 from app.services.calendar_plan import CalendarPlanService, _normalize_lesson_kinds
 
 LECTURE_TEMPLATE: dict[str, object] = {
@@ -79,6 +79,45 @@ def test_unknown_kind_falls_back_to_code() -> None:
     lesson = _lesson("custom_kind")
 
     assert service._kind_display_name(lesson, None) == "custom_kind"
+
+
+def test_generated_file_name_group_discipline_year() -> None:
+    service = _service()
+    plan = CalendarPlan(
+        work_program_id=uuid.uuid4(),
+        course=1,
+        semesters=[1, 2],
+        discipline_name="Индивидуальное проектирование",
+        group_name="756",
+    )
+    academic_year = "2026/2027"
+
+    expected = "КТП 756 Индивидуальное проектирование 2026/2027"
+    assert service._generated_file_base_name(plan, academic_year) == expected
+
+
+def test_generated_file_name_skips_missing_parts() -> None:
+    service = _service()
+    plan = CalendarPlan(
+        work_program_id=uuid.uuid4(),
+        course=1,
+        semesters=[1, 2],
+        discipline_name="Дисциплина",
+        group_name=None,
+    )
+
+    assert service._generated_file_base_name(plan, None) == "КТП Дисциплина"
+
+
+def test_academic_year_depends_on_course() -> None:
+    service = _service()
+
+    # 2026 год начала обучения, 1 курс → «2026/2027».
+    assert service._academic_year(2026, 1) == "2026/2027"
+    # 2 курс → начало смещается на год обучения: «2027/2028».
+    assert service._academic_year(2026, 2) == "2027/2028"
+    assert service._academic_year(2026, 4) == "2029/2030"
+    assert service._academic_year(None, 1) is None
 
 
 # --------------------------------------------------------------------- цели

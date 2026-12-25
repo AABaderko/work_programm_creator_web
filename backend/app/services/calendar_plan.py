@@ -30,6 +30,7 @@ from app.models.work_program import (
     WorkProgramTheme,
 )
 from app.repositories.calendar_plan import CalendarPlanRepository
+from app.repositories.college_profile import CollegeProfileRepository
 from app.repositories.document_template import DocumentTemplateRepository
 from app.repositories.position import PositionRepository
 from app.repositories.user import UserRepository
@@ -55,12 +56,28 @@ from app.schemas.calendar_plan import (
 )
 from app.services.pdf_converter import PdfConverter
 from app.services.stored_file import StoredFileService
-from app.services.work_program import _ordered_entries, _ordered_sections, _ordered_themes
+from app.services.work_program import (
+    _ordered_entries,
+    _ordered_sections,
+    _ordered_themes,
+    _plan_kind_context,
+)
 
 CREDIT_CONTROL_TYPE: int = 2  # Зачет (CONTROL_TYPES в plan_constants).
+EXAM_CONTROL_TYPE: int = 1  # Экзамен (CONTROL_TYPES в plan_constants).
+OTHER_CONTROL_TYPE: int = 100  # «Другое» (CONTROL_TYPES в plan_constants).
 
 # Системные виды занятия: назначаются по типу контроля РП, пользователем не выбираются.
 ATTESTATION_KIND_CODES: tuple[str, ...] = ("diff_credit", "credit")
+
+# Аттестация, отображаемая в КТП отдельными пунктами без часов: в часах КТП
+# учитываются только зачет и дифференцированный зачет.
+DISPLAY_ONLY_CONTROL_TYPES: tuple[int, ...] = (EXAM_CONTROL_TYPE, OTHER_CONTROL_TYPE)
+
+# Виды курсового проектирования: автоматически добавляются в настройки,
+# применяется один из них — по типу, указанному в рабочей программе.
+COURSE_PROJECT_KIND_CODES: tuple[str, ...] = ("course_project", "course_work")
+AUTO_ADD_KIND_CODES: tuple[str, ...] = (*ATTESTATION_KIND_CODES, *COURSE_PROJECT_KIND_CODES)
 
 DOCX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PDF_CONTENT_TYPE = "application/pdf"
@@ -178,8 +195,9 @@ class CalendarPlanService:
         """Виды занятий из настроек пользователя.
 
         Пользователь может свободно добавлять и удалять виды. Автоматически
-        восстанавливаются только системные виды аттестации: они не выбираются
-        вручную, а назначаются по типу контроля из рабочей программы.
+        восстанавливаются системные виды: аттестация (не выбираются вручную,
+        назначаются по типу контроля РП) и виды курсового проектирования
+        (выбор определяется типом, указанным в РП).
         """
         settings = await self._repo.get_settings()
         if settings is None or not settings.lesson_kinds:
@@ -187,7 +205,7 @@ class CalendarPlanService:
         normalized = _normalize_lesson_kinds(settings.lesson_kinds)
         existing = {k["code"] for k in normalized}
         for kind in _default_kinds():
-            if kind["code"] in ATTESTATION_KIND_CODES and kind["code"] not in existing:
+            if kind["code"] in AUTO_ADD_KIND_CODES and kind["code"] not in existing:
                 normalized.append(kind)
         return normalized
 
@@ -218,6 +236,10 @@ class CalendarPlanService:
 
     def _resolved_type_name(self, lesson: CalendarPlanLesson, kind: dict[str, Any] | None) -> str:
         """Тип занятия: сохранённый, если ещё есть в настройках вида, иначе первый."""
+        if kind is None:
+            # Вид неизвестен (например, отображаемая аттестация) — тип сохранён
+            # на самом занятии и не может быть подменён настройками.
+            return lesson.lesson_type
         types = (kind or {}).get("lesson_types") or []
         for item in types:
             if isinstance(item, dict) and str(item.get("name", "")) == lesson.lesson_type:
@@ -403,8 +425,69 @@ class CalendarPlanService:
                         )
                     )
                     position += 1
+        # Часы курсового проектирования: занятие на семестр с часами КП
+        # (после тем; пользователь может делить и править его как обычное).
+        course_project_kind = self._course_project_kind_code(wp)
+        course_project_type = self._default_type_name(kind_map.get(course_project_kind))
+        for semester_number in course_semesters:
+            semester_data = next(
+                (s for s in wp.discipline.semesters if s.number == semester_number), None
+            )
+            hours = int((semester_data.course_project_hours if semester_data else 0) or 0)
+            if hours <= 0:
+                continue
+            lessons.append(
+                CalendarPlanLesson(
+                    position=position,
+                    lesson_number=position + 1,
+                    theme_title="Курсовое проектирование",
+                    hours=hours,
+                    lesson_kind=course_project_kind,
+                    lesson_type=course_project_type,
+                    goal=None,
+                    goal_data=None,
+                    homework=None,
+                    source_theme_id=None,
+                    source_entry_id=None,
+                    semester=semester_number,
+                    work_number=None,
+                )
+            )
+            position += 1
         self._recompute_numbers(lessons, kind_map)
         return lessons
+
+    def _reorder_course_lessons(
+        self,
+        lessons: list[CalendarPlanLesson],
+        semesters: list[int],
+        kind_map: dict[str, dict[str, Any]],
+    ) -> None:
+        """Порядок занятий: темы по семестрам, затем курсовое проектирование,
+        затем аттестация своего семестра."""
+        ordered = sorted(lessons, key=lambda x: x.position)
+        result: list[CalendarPlanLesson] = []
+        for sem in semesters:
+            result.extend(
+                lesson
+                for lesson in ordered
+                if not lesson.is_locked
+                and lesson.semester == sem
+                and lesson.source_theme_id is not None
+            )
+            result.extend(
+                lesson
+                for lesson in ordered
+                if not lesson.is_locked
+                and lesson.semester == sem
+                and lesson.source_theme_id is None
+            )
+            result.extend(
+                lesson for lesson in ordered if lesson.is_locked and lesson.semester == sem
+            )
+        result.extend(lesson for lesson in ordered if lesson.semester not in semesters)
+        self._reassign_positions(result)
+        self._recompute_numbers(result, kind_map)
 
     def _kind_for_entry(
         self, entry_kind: str, kind_map: dict[str, dict[str, Any]]
@@ -491,7 +574,7 @@ class CalendarPlanService:
                 specialty_name=rp["specialty_name"] or None,
                 specialty_title=rp["specialty_title"] or None,
                 group_name=wp.group_name,
-                academic_year=f"{wp.year_begin}-{wp.year_begin + 1}" if wp.year_begin else None,
+                academic_year=self._academic_year(wp.year_begin, course_num),
                 teacher_name=rp["teacher_name"],
                 deputy_director_name=await self._deputy_director_doc_name(),
                 cmk_chair_name=rp["cmk_chair_name"],
@@ -627,8 +710,14 @@ class CalendarPlanService:
         section_hours_status = self._section_hours_status(plan, wp, kinds)
         base = self.to_read(plan)
         rp = self._rp_title_values(wp)
+        values = base.model_dump()
+        # Учебный год считается от года начала обучения и курса, а не берётся
+        # из сохранённого значения: старые КТП тоже показываются по правилу.
+        values["academic_year"] = (
+            self._academic_year(wp.year_begin, plan.course) or base.academic_year
+        )
         return CalendarPlanDetail(
-            **base.model_dump(),
+            **values,
             lessons=lessons,
             hours_table=hours_table,
             hours_mismatches=hours_mismatches,
@@ -710,7 +799,7 @@ class CalendarPlanService:
         plan.specialty_name = rp["specialty_name"] or None
         plan.specialty_title = rp["specialty_title"] or None
         plan.group_name = wp.group_name
-        plan.academic_year = f"{wp.year_begin}-{wp.year_begin + 1}" if wp.year_begin else None
+        plan.academic_year = self._academic_year(wp.year_begin, plan.course)
         if sync_signatures:
             if not plan.teacher_overridden:
                 plan.teacher_name = rp["teacher_name"]
@@ -739,9 +828,9 @@ class CalendarPlanService:
 
         Занятия ставятся в конце своего семестра. Часы: из аттестационных часов
         семестра учебного плана, а при их отсутствии — из переноса последней
-        лекции в диф. зачет (логика рабочей программы). Виды, не являющиеся
-        зачетом/диф. зачетом (экзамен, «другое», курсовой проект), в таблицу
-        занятий не попадают — только в часы.
+        лекции в диф. зачет (логика рабочей программы). Экзамен и «Другое» в
+        часах КТП не участвуют: в таблице занятий их нет, в таблице часов они
+        показываются отдельными строками (см. `_display_attestation_hours`).
         """
         controls = (
             (
@@ -757,6 +846,22 @@ class CalendarPlanService:
             .all()
         )
         semester_by_id = {s.id: s for s in wp.discipline.semesters}
+        created_new = False
+
+        # Вид занятий курсового проектирования определяется типом, указанным
+        # в рабочей программе («Курсовой проект» или «Курсовая работа»):
+        # выравниваем сохранённые занятия. Сами занятия добавляются при
+        # создании КТП и редактируются пользователем (создание/удаление/часы).
+        applicable_kind = self._course_project_kind_code(wp)
+        for lesson in plan.lessons:
+            if (
+                not lesson.is_locked
+                and lesson.source_theme_id is None
+                and lesson.lesson_kind in COURSE_PROJECT_KIND_CODES
+                and lesson.lesson_kind != applicable_kind
+            ):
+                lesson.lesson_kind = applicable_kind
+
         attestation_total = int(wp.discipline.attestation_hours or 0)
         moved_by_semester: dict[int, int] = {}
         if attestation_total <= 0:
@@ -783,7 +888,6 @@ class CalendarPlanService:
             DIFF_CREDIT_CONTROL_TYPE: "diff_credit",
             CREDIT_CONTROL_TYPE: "credit",
         }
-        created_new = False
         for control in controls:
             kind_code = attestation_kinds.get(control.control_type)
             if kind_code is None:
@@ -826,23 +930,21 @@ class CalendarPlanService:
             )
             plan.lessons.append(lesson)
             created_new = True
-        if created_new:
-            # Упорядочить: обычные уроки по семестрам, занятия аттестации —
-            # в конце своего семестра.
-            ordered = sorted(plan.lessons, key=lambda x: x.position)
-            result: list[CalendarPlanLesson] = []
-            for sem in plan.semesters or []:
-                result.extend(
-                    lesson for lesson in ordered if not lesson.is_locked and lesson.semester == sem
-                )
-                result.extend(
-                    lesson for lesson in ordered if lesson.is_locked and lesson.semester == sem
-                )
-            result.extend(
-                lesson for lesson in ordered if lesson.semester not in (plan.semesters or [])
+
+        # Отображаемые пункты аттестации (экзамен, «Другое») больше не создаются:
+        # они показываются строками таблицы часов, а не занятиями. Ранее
+        # созданные такие строки (без вида) удаляем.
+        display_only = [
+            lesson for lesson in plan.lessons if lesson.is_locked and lesson.lesson_kind == ""
+        ]
+        for lesson in display_only:
+            plan.lessons.remove(lesson)
+        if created_new or display_only:
+            self._reorder_course_lessons(
+                list(plan.lessons),
+                plan.semesters or [],
+                self._kind_map(await self._get_settings_kinds()),
             )
-            self._reassign_positions(result)
-            self._recompute_numbers(result, self._kind_map(await self._get_settings_kinds()))
             await self._session.commit()
 
     # Плановые часы РП по типам (источник — элементы тематического плана).
@@ -853,6 +955,7 @@ class CalendarPlanService:
         "lab_hours": "lab_hours",
         "self_study_hours": "self_study_hours",
         "consultation_hours": "consultation_hours",
+        "course_project_hours": "course_project_hours",
         "individual_hours": "individual_hours",
         "seminar_hours": "seminar_hours",
         "group_hours": "group_hours",
@@ -964,8 +1067,18 @@ class CalendarPlanService:
         "consultation_hours",
     )
 
+    def _course_project_kind_code(self, wp: WorkProgram) -> str:
+        """Вид занятия курсового проектирования по типу, указанному в РП."""
+        attestation_type = (wp.hours or {}).get("attestation_type")
+        return "course_work" if attestation_type == "работа" else "course_project"
+
     def _course_project_label(self, wp: WorkProgram) -> str:
-        """Название строки курсового проектирования по типу из РП."""
+        """Название строки курсового проектирования: как в часах РП, иначе по типу."""
+        for row in (wp.hours or {}).get("rows") or []:
+            if isinstance(row, dict) and row.get("key") == "course_project":
+                label = row.get("label")
+                if label:
+                    return str(label)
         attestation_type = (wp.hours or {}).get("attestation_type")
         if attestation_type == "работа":
             return "Курсовая работа"
@@ -978,6 +1091,8 @@ class CalendarPlanService:
     ) -> tuple[dict[int, int], bool]:
         """Плановые часы промежуточной аттестации по семестрам.
 
+        В часах КТП учитываются только зачет и дифференцированный зачет:
+        семестры, где аттестация — экзамен или «другое», в план не попадают.
         Если в учебном плане заданы аттестационные часы — по семестрам;
         иначе по переносу последней лекции в диф. зачет. Возвращает
         {номер семестра: часы} и признак наличия часов аттестации.
@@ -991,22 +1106,40 @@ class CalendarPlanService:
         semester_by_id = {s.id: s for s in wp.discipline.semesters}
         total = int(wp.discipline.attestation_hours or 0)
         plan: dict[int, int] = {}
+        relevant_semesters: set[int] = {
+            semester_by_id[control.semester_id].number
+            for control in controls
+            if control.control_type in (DIFF_CREDIT_CONTROL_TYPE, CREDIT_CONTROL_TYPE)
+            and control.semester_id in semester_by_id
+        }
+        relevant_semesters &= {s.number for s in wp.discipline.semesters}
         if total > 0:
-            semester_hours = {
-                semester.number: int(semester.attestation_hours or 0)
-                for semester in wp.discipline.semesters
-            }
-            if sum(semester_hours.values()) == total:
-                plan = {number: hours for number, hours in semester_hours.items() if hours}
-            else:
-                types_by_semester: dict[int, int] = defaultdict(int)
-                for control in controls:
-                    semester = semester_by_id.get(control.semester_id)
-                    if semester is not None and semester.number in semesters:
-                        types_by_semester[semester.number] += 1
-                share, extra = divmod(total, max(1, len(types_by_semester)))
-                for index, number in enumerate(sorted(types_by_semester)):
-                    plan[number] = share + (1 if index < extra else 0)
+            if relevant_semesters:
+                semester_hours = {
+                    semester.number: int(semester.attestation_hours or 0)
+                    for semester in wp.discipline.semesters
+                    if semester.number in relevant_semesters
+                }
+                if any(semester_hours.values()):
+                    plan = {number: hours for number, hours in semester_hours.items() if hours}
+                else:
+                    # Часы аттестации не заданы по семестрам: распределяем поровну
+                    # по семестрам с зачетом/диф. зачетом.
+                    types_by_semester: dict[int, int] = defaultdict(int)
+                    for control in controls:
+                        if control.control_type not in (
+                            DIFF_CREDIT_CONTROL_TYPE,
+                            CREDIT_CONTROL_TYPE,
+                        ):
+                            continue
+                        semester = semester_by_id.get(control.semester_id)
+                        if semester is not None and semester.number in semesters:
+                            types_by_semester[semester.number] += 1
+                    share, extra = divmod(total, max(1, len(types_by_semester)))
+                    for index, number in enumerate(sorted(types_by_semester)):
+                        plan[number] = share + (1 if index < extra else 0)
+            # Иначе аттестация — экзамен или «Другое»: в часы КТП не входит,
+            # план не формируется (строки-«консультации» показывают их отдельно).
         else:
             moved_by_field_semester: dict[uuid.UUID, dict[str, int]] = defaultdict(
                 lambda: defaultdict(int)
@@ -1026,8 +1159,44 @@ class CalendarPlanService:
                 semester = semester_by_id.get(semester_id)
                 if semester is not None and semester.number in semesters:
                     plan[semester.number] = sum(moved.values())
-        has_hours = bool(plan) or total > 0
+        has_hours = bool(plan)
         return plan, has_hours
+
+    async def _display_attestation_hours(
+        self, wp: WorkProgram, semesters: list[int]
+    ) -> list[tuple[str, dict[int, int]]]:
+        """Часы аттестации, не учитываемой в КТП (экзамен, «Другое»), по семестрам.
+
+        Показываются в таблице часов отдельными строками целиком — как
+        консультации: на генерацию и сверку часов не влияют. Семестры, где
+        есть зачет/диф. зачет, уже учтены в строке «Промежуточная аттестация»
+        и здесь не повторяются.
+        """
+        controls_result = await self._session.execute(
+            select(DisciplineControl)
+            .join(DisciplineSemester, DisciplineControl.semester_id == DisciplineSemester.id)
+            .where(DisciplineControl.discipline_id == wp.discipline_id)
+        )
+        controls = list(controls_result.scalars().all())
+        semester_by_id = {s.id: s for s in wp.discipline.semesters}
+        accounted_semesters = {
+            semester_by_id[control.semester_id].number
+            for control in controls
+            if control.control_type in (DIFF_CREDIT_CONTROL_TYPE, CREDIT_CONTROL_TYPE)
+            and control.semester_id in semester_by_id
+        }
+        rows: dict[str, dict[int, int]] = {}
+        for control in controls:
+            if control.control_type not in DISPLAY_ONLY_CONTROL_TYPES:
+                continue
+            semester = semester_by_id.get(control.semester_id)
+            if semester is None or semester.number not in semesters:
+                continue
+            if semester.number in accounted_semesters:
+                continue
+            label = str(CONTROL_TYPES.get(control.control_type, ""))
+            rows.setdefault(label, {})[semester.number] = int(semester.attestation_hours or 0)
+        return list(rows.items())
 
     def _hours_row_labels(self, wp: WorkProgram) -> dict[str, str]:
         return {
@@ -1045,7 +1214,10 @@ class CalendarPlanService:
     ) -> list[HoursTableRow]:
         """Сводная таблица: план из РП против выставленного в КТП."""
         attestation_plan, has_attestation = await self._attestation_plan(wp, plan.semesters or [])
-        return self._hours_table_rows(plan, wp, kinds, attestation_plan, has_attestation)
+        display_attestation = await self._display_attestation_hours(wp, plan.semesters or [])
+        return self._hours_table_rows(
+            plan, wp, kinds, attestation_plan, has_attestation, display_attestation
+        )
 
     def _hours_table_rows(
         self,
@@ -1054,6 +1226,7 @@ class CalendarPlanService:
         kinds: dict[str, dict[str, Any]],
         attestation_plan: dict[int, int],
         has_attestation: bool,
+        display_attestation: list[tuple[str, dict[int, int]]] | None = None,
     ) -> list[HoursTableRow]:
         semesters = plan.semesters or []
         plan_hours = self._plan_hours(wp, semesters, kinds)
@@ -1089,7 +1262,11 @@ class CalendarPlanService:
             if source == "attestation":
                 locked_used: dict[int, int] = defaultdict(int)
                 for lesson in plan.lessons:
-                    if lesson.is_locked and lesson.semester is not None:
+                    if (
+                        lesson.is_locked
+                        and lesson.lesson_kind in ATTESTATION_KIND_CODES
+                        and lesson.semester is not None
+                    ):
                         locked_used[lesson.semester] += lesson.hours
                 if not has_attestation and not locked_used:
                     continue
@@ -1101,6 +1278,12 @@ class CalendarPlanService:
                 continue
             # Консультации не распределяются — часы показываются целиком.
             rows.append(make_row(source, plan_map, used_map, source != "consultation_hours"))
+        # Экзамен и «Другое» — отдельными строками целиком, как консультации:
+        # они не участвуют в часах КТП и не подсвечиваются.
+        for label, cells_map in display_attestation or []:
+            if not any(cells_map.values()):
+                continue
+            rows.append(make_row(label, cells_map, {}, False))
         return rows
 
     def _hours_mismatches(
@@ -1128,7 +1311,11 @@ class CalendarPlanService:
                 plan_map = attestation_plan
                 used_map: dict[int, int] = defaultdict(int)
                 for lesson in plan.lessons:
-                    if lesson.is_locked and lesson.semester is not None:
+                    if (
+                        lesson.is_locked
+                        and lesson.lesson_kind in ATTESTATION_KIND_CODES
+                        and lesson.semester is not None
+                    ):
                         used_map[lesson.semester] += lesson.hours
                 if not has_attestation and not used_map:
                     continue
@@ -1323,26 +1510,44 @@ class CalendarPlanService:
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Занятие для вставки не найдено",
                 )
-        semester = (
-            anchor.semester
-            if anchor is not None
-            else (plan.semesters[0] if plan.semesters else None)
-        )
-        theme_id = anchor.source_theme_id if anchor is not None else None
-        if theme_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Занятие можно добавить только внутри темы из рабочей программы",
-            )
         wp = await self._get_work_program(plan.work_program_id)
         hours = payload.hours
         kind_code = payload.lesson_kind
-        if not kind_code:
-            # Вид занятия — по доступным часам темы (порядок источников — как в настройках).
-            kind_code, remaining = self._pick_available_kind(wp, plan, theme_id, ordered, kinds)
-            # Указанные в запросе часы не перебиваем остатком темы.
+        if kind_code in COURSE_PROJECT_KIND_CODES:
+            # Занятие курсового проектирования: без темы РП, вид определяется
+            # типом, указанным в РП, семестр можно указать в запросе.
+            kind_code = self._course_project_kind_code(wp)
+            semester = payload.semester or (
+                anchor.semester if anchor is not None and not anchor.is_locked else None
+            )
+            if semester is None:
+                semester = plan.semesters[0] if plan.semesters else None
+            if semester is None or semester not in (plan.semesters or []):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Не удалось определить семестр занятия курсового проектирования",
+                )
+            theme_id = None
             if not hours:
-                hours = remaining
+                hours = 1
+        else:
+            semester = (
+                anchor.semester
+                if anchor is not None
+                else (plan.semesters[0] if plan.semesters else None)
+            )
+            theme_id = anchor.source_theme_id if anchor is not None else None
+            if theme_id is None:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Занятие можно добавить только внутри темы из рабочей программы",
+                )
+            if not kind_code:
+                # Вид занятия — по доступным часам темы (порядок источников — как в настройках).
+                kind_code, remaining = self._pick_available_kind(wp, plan, theme_id, ordered, kinds)
+                # Указанные в запросе часы не перебиваем остатком темы.
+                if not hours:
+                    hours = remaining
         lesson = CalendarPlanLesson(
             position=0,
             lesson_number=0,
@@ -1359,8 +1564,7 @@ class CalendarPlanService:
         index = ordered.index(anchor) + 1 if anchor is not None else len(ordered)
         ordered.insert(index, lesson)
         plan.lessons.append(lesson)
-        self._reassign_positions(ordered)
-        self._recompute_numbers(ordered, kinds)
+        self._reorder_course_lessons(list(plan.lessons), plan.semesters or [], kinds)
         if hours and hours > 0:
             await self._validate_new_hours(plan, lesson, hours)
         await self._clear_generated_files(plan)
@@ -1510,7 +1714,24 @@ class CalendarPlanService:
                 detail="Занятие уже в крайнем положении",
             )
         target = ordered[target_index]
-        if target.source_theme_id != ordered[index].source_theme_id:
+        if target.is_locked:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Перемещать занятие можно только между обычными занятиями",
+            )
+        moving_project = (
+            ordered[index].source_theme_id is None
+            and ordered[index].lesson_kind in COURSE_PROJECT_KIND_CODES
+        )
+        target_project = (
+            target.source_theme_id is None and target.lesson_kind in COURSE_PROJECT_KIND_CODES
+        )
+        if moving_project != target_project:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Перемещать занятие можно только внутри своего блока занятий",
+            )
+        if not moving_project and target.source_theme_id != ordered[index].source_theme_id:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Перемещать занятие можно только в пределах его темы",
@@ -1649,6 +1870,17 @@ class CalendarPlanService:
             lesson.theme_title = payload.theme_title
         kinds = self._kind_map(await self._get_settings_kinds())
         if "lesson_kind" in fields and payload.lesson_kind is not None:
+            kind_locked_to_project = (
+                lesson.source_theme_id is None
+                and not lesson.is_locked
+                and payload.lesson_kind != lesson.lesson_kind
+            )
+            if kind_locked_to_project:
+                # Занятие курсового проектирования несёт часы КП — вид менять нельзя.
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Вид занятия курсового проектирования изменить нельзя",
+                )
             if payload.lesson_kind in ("diff_credit", "credit") and not lesson.is_locked:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -1852,6 +2084,20 @@ class CalendarPlanService:
 
     # --------------------------------------------------------------- generate
 
+    @staticmethod
+    def _academic_year(year_begin: int | None, course: int) -> str | None:
+        """Учебный год курса: начало = год начала обучения + (курс − 1), конец = начало + 1."""
+        if not year_begin:
+            return None
+        start = year_begin + course - 1
+        return f"{start}/{start + 1}"
+
+    @staticmethod
+    def _generated_file_base_name(plan: CalendarPlan, academic_year: str | None) -> str:
+        """Имя файлов КТП: «КТП <группа> <дисциплина> <учебный год>»."""
+        parts = [plan.group_name, plan.discipline_name, academic_year]
+        return " ".join(["КТП", *(str(part) for part in parts if part)])
+
     async def generate(self, plan_id: uuid.UUID) -> CalendarPlanRead:
         plan = await self._repo.get_by_id(plan_id)
         if plan is None:
@@ -1878,12 +2124,14 @@ class CalendarPlanService:
                 detail="Нельзя сформировать КТП, пока часы занятий не совпадут с планом: "
                 + "; ".join(mismatches),
             )
-        context = self._build_docx_context(plan, wp, kinds)
+        context = await self._build_docx_context(plan, wp, kinds)
 
         _, template_bytes = await self._files.read(template.file_id)
         rendered = self._renderer.render(context, template_bytes=template_bytes)
 
-        base_name = f"КТП {plan.discipline_name} {plan.group_name or ''} {plan.course} курс".strip()
+        base_name = self._generated_file_base_name(
+            plan, self._academic_year(wp.year_begin, plan.course)
+        )
         docx_name = f"{base_name}.docx"
         pdf_name = f"{base_name}.pdf"
         prepared = await self._converter.prepare(rendered, file_name=docx_name)
@@ -1908,19 +2156,24 @@ class CalendarPlanService:
         assert refreshed is not None
         return self.to_read(refreshed)
 
-    def _build_docx_context(
+    async def _build_docx_context(
         self, plan: CalendarPlan, wp: WorkProgram, kinds: dict[str, dict[str, Any]]
     ) -> dict[str, object]:
         lessons_rows: list[dict[str, object]] = []
         current_semester: int | None = None
-        current_section: str | None = None
-        current_theme: str | None = None
+        current_section: uuid.UUID | None = None
+        current_theme: uuid.UUID | None = None
 
-        plan_hours = self._plan_hours(wp, plan.semesters or [], kinds)
         section_by_theme: dict[uuid.UUID, tuple[str, int]] = {}
-        for section in _ordered_sections(wp):
-            for theme in section.themes:
+        section_numbers: dict[uuid.UUID, int] = {}
+        theme_numbers: dict[uuid.UUID, str] = {}
+        section_id_by_theme: dict[uuid.UUID, uuid.UUID] = {}
+        for section_index, section in enumerate(_ordered_sections(wp), start=1):
+            for theme_index, theme in enumerate(section.themes, start=1):
                 section_by_theme[theme.id] = (section.title, section.semester)
+                section_numbers[theme.id] = section_index
+                theme_numbers[theme.id] = f"{section_index}.{theme_index}"
+                section_id_by_theme[theme.id] = section.id
 
         sorted_lessons = sorted(plan.lessons, key=lambda x: x.position)
         semester_totals: dict[int, int] = defaultdict(int)
@@ -1928,21 +2181,42 @@ class CalendarPlanService:
             kind = kinds.get(lesson.lesson_kind)
             semester_totals[lesson.semester or 0] += lesson.hours
 
+        cp_header_done = False
         for lesson in sorted_lessons:
             kind = kinds.get(lesson.lesson_kind)
             if lesson.semester != current_semester and lesson.semester is not None:
                 current_semester = lesson.semester
                 current_section = None
                 current_theme = None
+                cp_header_done = False
                 lessons_rows.append(
                     {
                         "merge_columns": 7,
                         "bold_cells": [0],
-                        "col1": f"СЕМЕСТР {current_semester}",
+                        "center_cells": [0],
+                        "col1": f"Семестр {current_semester}",
+                    }
+                )
+            if (
+                not lesson.is_locked
+                and lesson.source_theme_id is None
+                and lesson.lesson_kind == "course_project"
+                and not cp_header_done
+            ):
+                # Блок курсового проектирования: после всех разделов, перед
+                # промежуточной аттестацией.
+                cp_header_done = True
+                lessons_rows.append(
+                    {
+                        "merge_columns": 7,
+                        "bold_cells": [0],
+                        "center_cells": [0],
+                        "col1": "Курсовое проектирование",
                     }
                 )
             if lesson.source_theme_id is not None:
                 section_title, _sem = section_by_theme.get(lesson.source_theme_id, ("", None))
+                section_id = section_id_by_theme.get(lesson.source_theme_id)
                 wp_theme: WorkProgramTheme | None = next(
                     (
                         t
@@ -1952,22 +2226,28 @@ class CalendarPlanService:
                     ),
                     None,
                 )
-                if section_title != current_section and section_title:
-                    current_section = section_title
+                if section_id is not None and section_id != current_section:
+                    current_section = section_id
+                    section_number = section_numbers.get(lesson.source_theme_id)
+                    number_prefix = f"{section_number}. " if section_number is not None else ""
                     lessons_rows.append(
                         {
                             "merge_columns": 7,
                             "bold_cells": [0],
-                            "col1": f"Раздел: {section_title}",
+                            "center_cells": [0],
+                            "col1": f"Раздел {number_prefix}{section_title}",
                         }
                     )
-                if wp_theme is not None and wp_theme.title != current_theme:
-                    current_theme = wp_theme.title
+                if wp_theme is not None and wp_theme.id != current_theme:
+                    current_theme = wp_theme.id
+                    theme_number = theme_numbers.get(lesson.source_theme_id)
+                    theme_prefix = f"{theme_number}. " if theme_number is not None else ""
                     lessons_rows.append(
                         {
                             "merge_columns": 7,
                             "bold_cells": [0],
-                            "col1": f"Тема: {theme.title}",
+                            "center_cells": [0],
+                            "col1": f"Тема {theme_prefix}{wp_theme.title}",
                         }
                     )
             lessons_rows.append(
@@ -1977,53 +2257,101 @@ class CalendarPlanService:
                     "col3": str(lesson.hours),
                     "col4": self._goal_text(lesson, kind),
                     "col5": self._resolved_type_name(lesson, kind),
-                    "col6": self._kind_display_name(lesson, kind),
+                    "col6": self._kind_display_name(lesson, kind)
+                    or (lesson.theme_title if lesson.is_locked else ""),
                     "col7": lesson.homework or "",
                 }
             )
-        for sem in plan.semesters or []:
-            lessons_rows.append(
+        # Итог по всем семестрам: одна строка, выравнивание по ширине.
+        total_hours = sum(semester_totals.get(sem, 0) for sem in (plan.semesters or []))
+        lessons_rows.append(
+            {
+                "merge_columns": 7,
+                "bold_cells": [0],
+                "justify_cells": [0],
+                "col1": f"ИТОГО: {total_hours}",
+            }
+        )
+
+        # Часы КТП: только выставленные — по видам часов (строки) и семестрам
+        # (колонки) с итогом за год; подписи колонок содержат номер семестра
+        # и сумму выставленных за него часов.
+        semesters = plan.semesters or []
+        used_hours = self._used_hours(plan, kinds)
+        labels = self._hours_row_labels(wp)
+        first_semester = semesters[0] if semesters else None
+        second_semester = semesters[1] if len(semesters) > 1 else None
+
+        def used_by_semester(source: str) -> dict[int, int]:
+            if source == "attestation":
+                locked: dict[int, int] = defaultdict(int)
+                for lesson in sorted_lessons:
+                    if (
+                        lesson.is_locked
+                        and lesson.lesson_kind in ATTESTATION_KIND_CODES
+                        and lesson.semester is not None
+                    ):
+                        locked[lesson.semester] += lesson.hours
+                return locked
+            return {sem: used_hours.get(source, {}).get(sem, 0) for sem in semesters}
+
+        def semester_header(semester: int | None) -> str:
+            if semester is None:
+                return ""
+            return f"{semester} семестр - {semester_totals.get(semester, 0)}"
+
+        hours_rows: list[dict[str, object]] = []
+        for source in self._HOURS_ROW_ORDER:
+            per_semester = used_by_semester(source)
+            total_used = sum(per_semester.values())
+            if total_used <= 0:
+                continue
+            hours_rows.append(
                 {
-                    "merge_columns": 7,
-                    "bold_cells": [0],
-                    "col1": f"ИТОГО за семестр {sem}: {semester_totals.get(sem, 0)} ч",
+                    "col1": labels.get(source, source),
+                    "col2": per_semester.get(first_semester, 0) if first_semester else "",
+                    "col3": per_semester.get(second_semester, 0) if second_semester else "",
+                    "col4": total_used,
+                }
+            )
+        # Аттестация, не учитываемая в КТП (экзамен, «Другое») — как консультации:
+        # отдельные строки, часы показываются целиком.
+        for label, per_semester in await self._display_attestation_hours(wp, semesters):
+            total = sum(per_semester.values())
+            if total <= 0:
+                continue
+            hours_rows.append(
+                {
+                    "col1": label,
+                    "col2": per_semester.get(first_semester, 0) if first_semester else "",
+                    "col3": per_semester.get(second_semester, 0) if second_semester else "",
+                    "col4": total,
                 }
             )
 
-        semester_hours_rows = [
-            {
-                "semester": sem,
-                "lecture_hours": self._plan_cell(plan_hours, "lecture_hours", sem),
-                "practice_hours": self._plan_cell(plan_hours, "practice_hours", sem),
-                "lab_hours": self._plan_cell(plan_hours, "lab_hours", sem),
-                "self_study_hours": self._plan_cell(plan_hours, "self_study_hours", sem),
-                "consultation_hours": self._plan_cell(plan_hours, "consultation_hours", sem),
-                "course_project_hours": self._plan_cell(plan_hours, "course_project_hours", sem),
-                "individual_hours": self._plan_cell(plan_hours, "individual_hours", sem),
-                "seminar_hours": self._plan_cell(plan_hours, "seminar_hours", sem),
-                "total_hours": sum(
-                    self._plan_cell(plan_hours, source, sem)
-                    for source in (
-                        "lecture_hours",
-                        "practice_hours",
-                        "lab_hours",
-                        "self_study_hours",
-                        "consultation_hours",
-                        "course_project_hours",
-                        "individual_hours",
-                        "seminar_hours",
-                    )
-                ),
-            }
-            for sem in plan.semesters or []
-        ]
-
         author = plan.created_by
-        cmk_chair = author.cmk.chair if author is not None and author.cmk else None
+        cmk = author.cmk if author is not None else None
+        cmk_chair = cmk.chair if cmk is not None else None
+        college_profile = await CollegeProfileRepository(self._session).get_singleton()
+        deputy_position = await PositionRepository(self._session).get_by_code(
+            DEPUTY_UR_POSITION_CODE
+        )
+        year_total = sum(semester_totals.get(sem, 0) for sem in semesters)
+        program_kind = _plan_kind_context(wp.plan.document_type, wp.plan.program_kind)
         return {
-            "college": {},
+            "college": {
+                "ministry_name": college_profile.ministry_name if college_profile else None,
+                "organization_name": (
+                    college_profile.organization_name if college_profile else None
+                ),
+                "organization_short_name": (
+                    college_profile.organization_short_name if college_profile else None
+                ),
+            },
             "title": {
-                "academic_year": plan.academic_year or "",
+                "academic_year": self._academic_year(wp.year_begin, plan.course)
+                or plan.academic_year
+                or "",
                 "discipline_code": plan.discipline_code or "",
                 "discipline_name": plan.discipline_name or "",
                 "specialty_code": plan.specialty_code or "",
@@ -2035,21 +2363,34 @@ class CalendarPlanService:
                 "deputy_director_name": plan.deputy_director_name or "",
                 "cmk_chair_name": plan.cmk_chair_name or "",
             },
-            "positions": {},
-            "user": {"full_name": author.full_name if author is not None else ""},
-            "cmk": {
-                "name": author.cmk.name if author is not None and author.cmk else None,
-                "chair": {"full_name": cmk_chair.doc_name if cmk_chair is not None else None},
+            "positions": {
+                "deputy_ur": {
+                    "name": deputy_position.name if deputy_position else None,
+                    "full_name": plan.deputy_director_name or None,
+                },
+            },
+            "user": {
+                "full_name": author.full_name if author is not None else "",
+                "cmk": {
+                    "code": cmk.code if cmk is not None else None,
+                    "name": cmk.name if cmk is not None else None,
+                    "chair": {"full_name": cmk_chair.doc_name if cmk_chair is not None else None},
+                },
             },
             "plan": {
                 "spec_code": plan.specialty_code or "",
                 "spec_name": plan.specialty_name or "",
+                "year_begin": wp.year_begin,
+                "program_type_nominative": program_kind["program_type_nominative"],
             },
             "discipline": {
                 "index": plan.discipline_code or "",
                 "name": plan.discipline_name or "",
             },
-            "semesters_hours": semester_hours_rows,
+            "hours_rows": hours_rows,
+            "sem1_header": semester_header(first_semester),
+            "sem2_header": semester_header(second_semester),
+            "year_header": f"Год - {year_total}",
             "lesson_rows": lessons_rows,
             "lessons": [
                 {
@@ -2065,9 +2406,6 @@ class CalendarPlanService:
             ],
             "meta": {},
         }
-
-    def _plan_cell(self, plan_hours: dict[str, dict[int, int]], source: str, semester: int) -> int:
-        return plan_hours.get(source, {}).get(semester, 0)
 
     async def get_file(self, plan_id: uuid.UUID, kind: str) -> tuple[StoredFile, bytes]:
         plan = await self._repo.get_by_id(plan_id)

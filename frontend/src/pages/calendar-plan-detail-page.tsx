@@ -85,9 +85,11 @@ interface ThemeGroup {
 
 interface SemesterGroup {
   key: string
+  semester: number
   title: string
   usedHours: number
   sections: SectionGroup[]
+  courseProject: LessonRow[]
   attestation: LessonRow[]
 }
 
@@ -209,8 +211,11 @@ function buildGroups(detail: CalendarPlanDetail): SemesterGroup[] {
       const allRows = bySemester.get(sem) ?? []
       const rows = allRows.filter((row) => !row.locked)
       const attestation = allRows.filter((row) => row.locked)
+      // Занятия курсового проектирования — вне разделов, но учитываются в часах.
+      const courseProject = rows.filter((row) => row.sourceThemeId === null)
+      const themedRows = rows.filter((row) => row.sourceThemeId !== null)
       const bySection = new Map<string, LessonRow[]>()
-      for (const row of rows) {
+      for (const row of themedRows) {
         const key = `${row.rpSectionNumber ?? 'x'}:${row.rpSectionTitle ?? ''}`
         const list = bySection.get(key) ?? []
         list.push(row)
@@ -218,6 +223,7 @@ function buildGroups(detail: CalendarPlanDetail): SemesterGroup[] {
       }
       return {
         key: `sem-${sem}`,
+        semester: sem,
         title: `Семестр ${sem}`,
         usedHours: hoursUsed(rows),
         sections: [...bySection.entries()].map(([, sectionRows]) => {
@@ -248,6 +254,7 @@ function buildGroups(detail: CalendarPlanDetail): SemesterGroup[] {
             }),
           }
         }),
+        courseProject,
         attestation,
       }
     })
@@ -315,6 +322,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
     return groups.map((sem) => ({
       ...sem,
       attestation: sem.attestation.map(apply),
+      courseProject: sem.courseProject.map(apply),
       sections: sem.sections.map((section) => ({
         ...section,
         themes: section.themes.map((theme) => ({
@@ -370,6 +378,9 @@ export default function CalendarPlanDetailPage(): JSX.Element {
               prev.map((sem) => ({
                 ...sem,
                 attestation: sem.attestation.map((row) =>
+                  row.id === lessonId && row.hours > allowed ? { ...row, hours: allowed } : row,
+                ),
+                courseProject: sem.courseProject.map((row) =>
                   row.id === lessonId && row.hours > allowed ? { ...row, hours: allowed } : row,
                 ),
                 sections: sem.sections.map((section) => ({
@@ -431,6 +442,7 @@ export default function CalendarPlanDetailPage(): JSX.Element {
       prev.map((sem) => ({
         ...sem,
         attestation: sem.attestation.map(apply),
+        courseProject: sem.courseProject.map(apply),
         sections: sem.sections.map((section) => ({
           ...section,
           themes: section.themes.map((theme) => ({
@@ -499,6 +511,20 @@ export default function CalendarPlanDetailPage(): JSX.Element {
       .catch((error) => onError(error, 'Не удалось добавить занятие'))
   }
 
+  const onAddCourseProject = (sem: SemesterGroup) => {
+    const last = sem.courseProject[sem.courseProject.length - 1]
+    // Вид занятия определяется на сервере по типу из РП.
+    createLessonMutation
+      .mutateAsync({
+        after_lesson_id: last?.id ?? null,
+        theme_title: '',
+        hours: 1,
+        lesson_kind: 'course_project',
+        semester: sem.semester,
+      })
+      .catch((error) => onError(error, 'Не удалось добавить занятие'))
+  }
+
   const onSplit = () => {
     if (!splitTarget) return
     const hours = Number(splitHours)
@@ -542,7 +568,11 @@ export default function CalendarPlanDetailPage(): JSX.Element {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `ktp-${plan?.discipline_name ?? ''}-${plan?.course ?? ''}.${kind}`
+      // Имя как у сформированного файла: «КТП <группа> <дисциплина> <учебный год>».
+      const nameParts = [plan?.group_name, plan?.discipline_name, plan?.academic_year].filter(
+        Boolean,
+      )
+      a.download = `КТП ${nameParts.join(' ')}.${kind}`
       a.click()
       URL.revokeObjectURL(url)
     } catch (error) {
@@ -1045,11 +1075,13 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                                     ) : (
                                       <Input
                                         type="number"
-                                        min={0}
+                                        min={1}
                                         className="w-full min-w-0 px-1.5 text-xs"
                                         value={row.hours}
                                         onChange={(e) =>
-                                          patchLesson(row, { hours: Number(e.target.value) })
+                                          patchLesson(row, {
+                                            hours: Math.max(1, Number(e.target.value) || 1),
+                                          })
                                         }
                                       />
                                     )}
@@ -1175,6 +1207,177 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                       </Fragment>
                     )
                   })}
+                  {(() => {
+                    // Блок курсового проектирования: после всех разделов,
+                    // перед промежуточной аттестацией. Часы — план/выставлено
+                    // из сводной таблицы, занятия редактируются как обычные.
+                    const cpHoursRow = plan?.hours_table.find(
+                      (r) => r.source === 'course_project_hours',
+                    )
+                    const cpCell = cpHoursRow?.cells.find((c) => c.semester === sem.semester)
+                    const cpPlan = cpCell?.plan ?? 0
+                    const cpUsed = cpCell?.used ?? 0
+                    if (sem.courseProject.length === 0 && cpPlan <= 0) return null
+                    return (
+                      <Fragment key={`cp-${sem.key}`}>
+                        <tr
+                          className={cn(
+                            'border-b bg-muted/10',
+                            cpUsed > cpPlan && 'bg-amber-100/60 dark:bg-amber-950/30',
+                            cpUsed < cpPlan && cpPlan > 0 && 'bg-sky-100/60 dark:bg-sky-950/30',
+                          )}
+                        >
+                          <td colSpan={8} className="p-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-medium text-muted-foreground">
+                                {cpHoursRow?.label ?? 'Курсовое проектирование'}
+                                <span className="ml-2 inline-flex items-center gap-1 align-middle">
+                                  <HoursPair plan={cpPlan} used={cpUsed} />
+                                </span>
+                              </span>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={createLessonMutation.isPending}
+                                aria-label="Добавить занятие в курсовое проектирование"
+                                onClick={() => onAddCourseProject(sem)}
+                              >
+                                <Plus className="h-4 w-4" />
+                                Добавить занятие
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                        {sem.courseProject.map((row, cpIndex) => {
+                          const kind = kindMap.get(row.lessonKind)
+                          const typeConfig =
+                            kind?.lesson_types.find((t) => t.name === row.lessonType) ??
+                            kind?.lesson_types[0]
+                          return (
+                            <tr key={row.id} className="border-b last:border-b-0 align-top">
+                              <td className="p-2 text-xs">
+                                <div className="flex flex-col items-center gap-0.5 text-xs">
+                                  <button
+                                    type="button"
+                                    className="text-muted-foreground hover:text-foreground disabled:opacity-30"
+                                    aria-label="Занятие выше"
+                                    title="Переместить занятие выше"
+                                    disabled={moveLessonMutation.isPending || cpIndex === 0}
+                                    onClick={() => onMove(row, 'up')}
+                                  >
+                                    <ChevronUp className="h-4 w-4" />
+                                  </button>
+                                  <span className="text-muted-foreground tabular-nums">
+                                    {row.number}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="text-muted-foreground hover:text-foreground disabled:opacity-30"
+                                    aria-label="Занятие ниже"
+                                    title="Переместить занятие ниже"
+                                    disabled={
+                                      moveLessonMutation.isPending ||
+                                      cpIndex === sem.courseProject.length - 1
+                                    }
+                                    onClick={() => onMove(row, 'down')}
+                                  >
+                                    <ChevronDown className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              </td>
+                              <td className="p-1.5">
+                                <Textarea
+                                  rows={1}
+                                  className="text-xs"
+                                  value={row.themeTitle}
+                                  onChange={(e) => patchLesson(row, { themeTitle: e.target.value })}
+                                />
+                              </td>
+                              <td className="p-1.5 text-xs">
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  className="w-full min-w-0 px-1.5 text-xs"
+                                  value={row.hours}
+                                  onChange={(e) =>
+                                    patchLesson(row, {
+                                      hours: Math.max(1, Number(e.target.value) || 1),
+                                    })
+                                  }
+                                />
+                              </td>
+                              <td className="p-1.5">
+                                {typeConfig?.goal_template ? (
+                                  <GoalTemplateEditor
+                                    template={typeConfig.goal_template}
+                                    data={row.goalData}
+                                    onChange={(next) => patchLesson(row, { goalData: next })}
+                                  />
+                                ) : null}
+                              </td>
+                              <td className="p-1.5 text-muted-foreground">
+                                <div className="w-full text-center text-xs">
+                                  {row.lessonType || '—'}
+                                </div>
+                              </td>
+                              <td className="p-1.5">
+                                <div className="w-full text-center text-xs font-medium">
+                                  {kindMap.get(row.lessonKind)?.name ?? row.lessonKind}
+                                </div>
+                              </td>
+                              <td className="p-1.5">
+                                <Textarea
+                                  rows={1}
+                                  className="text-xs"
+                                  value={row.homework}
+                                  onChange={(e) => patchLesson(row, { homework: e.target.value })}
+                                />
+                              </td>
+                              <td className="p-1.5">
+                                <div className="flex flex-col items-center gap-1">
+                                  <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-7 w-7"
+                                    aria-label="Разбить занятие на две строки"
+                                    title="Разбить занятие на две строки"
+                                    disabled={
+                                      deleteLessonMutation.isPending ||
+                                      splitLessonMutation.isPending ||
+                                      row.hours < 2
+                                    }
+                                    onClick={() => {
+                                      setSplitTarget(row)
+                                      setSplitHours('1')
+                                    }}
+                                  >
+                                    <Scissors className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-7 w-7"
+                                    aria-label="Удалить занятие"
+                                    title="Удалить занятие"
+                                    disabled={
+                                      deleteLessonMutation.isPending ||
+                                      splitLessonMutation.isPending
+                                    }
+                                    onClick={() => onDelete(row)}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </Fragment>
+                    )
+                  })()}
+
                   {sem.attestation.length > 0 ? (
                     <Fragment key={`attest-${sem.key}`}>
                       <tr className="border-b bg-muted/20">
@@ -1242,7 +1445,9 @@ export default function CalendarPlanDetailPage(): JSX.Element {
                           </td>
                           <td className="p-1.5">
                             <div className="w-full text-center text-xs font-medium">
-                              {kindMap.get(row.lessonKind)?.name ?? row.lessonKind}
+                              {/* Аттестация без вида (экзамен, «Другое») — только отображается. */}
+                              {kindMap.get(row.lessonKind)?.name ??
+                                (row.lessonKind || (row.locked ? row.themeTitle : ''))}
                             </div>
                           </td>
                           <td className="p-1.5"></td>

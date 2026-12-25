@@ -17,6 +17,11 @@ LECTURE_GOAL_TEMPLATE: dict[str, object] = {
     ]
 }
 
+# Цель занятия по курсовому проектированию: свободный текст, заполняет преподаватель.
+COURSE_PROJECT_GOAL_TEMPLATE: dict[str, object] = {
+    "paragraphs": [[{"id": "goal_fill1", "type": "fill"}]]
+}
+
 
 def _type(name: str, goal_template: dict[str, object] | None = None) -> dict[str, object]:
     return {"name": name, "goal_template": goal_template}
@@ -68,7 +73,17 @@ DEFAULT_LESSON_KINDS: list[dict[str, object]] = [
         "name": "Курсовой проект",
         "hour_sources": ["course_project_hours"],
         "numbered": True,
-        "lesson_types": [_type("Занятие по курсовому проектированию")],
+        "lesson_types": [
+            _type("Занятие по курсовому проектированию", COURSE_PROJECT_GOAL_TEMPLATE)
+        ],
+        "enabled": True,
+    },
+    {
+        "code": "course_work",
+        "name": "Курсовая работа",
+        "hour_sources": ["course_project_hours"],
+        "numbered": True,
+        "lesson_types": [_type("Занятие по курсовой работе", COURSE_PROJECT_GOAL_TEMPLATE)],
         "enabled": True,
     },
     {
