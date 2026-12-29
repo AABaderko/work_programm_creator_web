@@ -3309,7 +3309,7 @@ export interface components {
             theme_title: string;
             /**
              * Hours
-             * @default 0
+             * @default 1
              */
             hours: number;
             /**
@@ -4303,7 +4303,7 @@ export interface components {
             title?: string | null;
             /**
              * Hours
-             * @default 0
+             * @default 1
              */
             hours: number;
             /**
@@ -4330,7 +4330,7 @@ export interface components {
             title?: string | null;
             /**
              * Hours
-             * @default 0
+             * @default 1
              */
             hours: number;
         };
